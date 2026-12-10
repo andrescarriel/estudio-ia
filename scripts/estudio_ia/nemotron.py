@@ -5,7 +5,7 @@ from pathlib import Path
 from . import politica, registro, red as http
 
 MAX_ENTRADA = 24_000      # caracteres de material por llamada
-MAX_TOKENS = 1_500
+MAX_TOKENS = 2_500
 MAX_IMAGEN = 4 * 1024 * 1024
 
 SISTEMA = (
@@ -69,7 +69,7 @@ def criticar(*, problema: str, restricciones: str = "", evidencia: str = "", cla
     registro.exigir_sin_pausa("nvidia", raiz)
     cuerpo = json.dumps({"model": aut["modelo"], "messages": _mensajes(problema, restricciones, evidencia, modo),
                          "max_tokens": MAX_TOKENS, "temperature": 0.2, "stream": False,
-                         "reasoning_effort": "low"}).encode()
+                         "reasoning_effort": "none"}).encode()
     try:
         r = http.solicitar("POST", f"https://{aut['host']}{aut['ruta']}", host_permitido=aut["host"],
                            cabeceras={"Content-Type": "application/json"}, cuerpo=cuerpo, timeout=timeout_s, rid=rid)
@@ -89,6 +89,9 @@ def criticar(*, problema: str, restricciones: str = "", evidencia: str = "", cla
     registro.anotar(raiz, **base, estado="ok", http=r.estado, duracion_s=round(r.duracion, 2),
                     uso={k: uso.get(k) for k in ("prompt_tokens", "completion_tokens", "total_tokens")},
                     version_resultado=registro.sha256(texto)[:16])
+    if not texto.strip():
+        return {"simulada": False, "id": rid, "error": "respuesta_vacia", "uso": uso,
+                "detalle": f"el modelo no devolvió contenido (fin: {(d.get('choices') or [{}])[0].get('finish_reason')}); no se reintenta solo"}
     return {"simulada": False, "id": rid, "modelo": d.get("model", aut["modelo"]), "duracion_s": round(r.duracion, 2),
             "uso": uso, "estructura_valida": bool(datos) and all(k in datos for k in CLAVES),
             "resultado": datos, "texto": None if datos else texto[:6000],

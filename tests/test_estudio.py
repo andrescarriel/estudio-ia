@@ -344,6 +344,14 @@ class Fallos(Base):
         self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "completo")
         self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 1)
 
+    def test_respuesta_vacia_por_razonamiento_se_informa(self):
+        f = self.red((200, {}, json.dumps({"choices": [{"finish_reason": "length", "message": {"content": None, "reasoning_content": "…"}}],
+                                           "usage": {"completion_tokens": 2500}}).encode()), OK_CHAT)
+        r = nemotron.criticar(problema="p", clasificacion="sintetico")
+        self.assertEqual(r["error"], "respuesta_vacia"); self.assertEqual(len(f.llamadas), 1)
+        self.assertEqual(json.loads(f.llamadas[0][3])["reasoning_effort"], "none")
+        self.assertNotIn("reasoning_content", json.dumps(r))
+
     def test_falsa_cuota_no_pausa(self):
         self.red((500, {}, b"internal error near quota table"))
         self.assertEqual(nemotron.criticar(problema="p", clasificacion="sintetico")["error"], "proveedor_caido")

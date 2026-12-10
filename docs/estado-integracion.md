@@ -20,7 +20,7 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Caso de precio y mapa de proceso (objeción comprobable, condición de revisión, excepción con dueño) | probada en simulación | pruebas `Calidad` con datos sintéticos | 0 | — |
 | Memoria local por proyecto (versiones, estados, búsqueda, hash) | verificada en vivo (local) | pruebas `Memoria` | 0 | — |
 | Edición con FFmpeg (maqueta rotulada, montaje, subtítulos, verificación) | verificada en vivo (local) | MP4 de 6 s 1280×720 con pista de subtítulos; fotograma inspeccionado | 0 | — |
-| Nemotron Super VL (crítica) | **bloqueada** | el Network secret para `integrate.api.nvidia.com` ya existe (cabecera `Authorization`), pero 4 llamadas reales devolvieron 401 «Unauthorized access», una tras esperar más de un minuto. Modelo presente en `/v1/models` | cuota gratuita de evaluación (40 rpm) | revisar el valor del secreto: solo la clave, sin la palabra `Bearer`; o generar otra clave |
+| Nemotron Super VL (crítica) | **verificada en vivo** | llamada real `5c4e37d5…` con datos sintéticos: HTTP 200, 7,2 s, 961 tokens, estructura completa (alternativas, objeción, supuesto frágil, refutación, experimento). El modelo que responde se identifica como `private/nvidia/nemotron-3.5-super-120b-a12b` | cuota gratuita de evaluación (40 rpm); sin cargo | — |
 | Nemotron Parse (OCR) | **bloqueada** | sin probar con clave; formato confirmado en documentación | cuota gratuita | Network secret para `ai.api.nvidia.com` |
 | Wan 2.2 (un clip) | **bloqueada** | protocolo de cola real probado: el Space aceptó el trabajo y respondió que las llamadas anónimas no tienen cuota. No se generó video | ZeroGPU gratuito: 5 min/día con cuenta gratuita | Network secret `X-HF-Authorization` para `kingnish-wan2-2-fast.hf.space` |
 | Voz ElevenLabs | **bloqueada** | consulta de cuota devolvió 401. No se usó ningún crédito | cuota del plan actual; sobreconsumo bloqueado en código | Network secret `xi-api-key`; `voice_id` y derechos en la política |
@@ -32,7 +32,7 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Oracle Always Free | lista sin probar | cuota confirmada en documentación (2 OCPU, 12 GB, 200 GB); scripts sin ejecutar: no hay acceso a la consola | US$0 si la cuenta es Always Free | ejecutar `servidor/oracle/comprobar.sh` en Cloud Shell |
 | Nemotron Nano en CPU (Ollama) | lista sin probar | instalador y evaluación de 5 tareas escritos; modelo no descargado | 0 | tras la VM: `instalar_ollama.sh` y `evaluar_nano.py` |
 
-Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores hasta ahora: NVIDIA (401 en todos los intentos), ElevenLabs (401 en la consulta de cuota) y Wan (rechazado por anónimo). Ninguna produjo resultado ni consumió cuota de pago.
+Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores hasta ahora: NVIDIA (varios 401 iniciales y después 3 correctas, una de ellas vacía por razonamiento), ElevenLabs (401 en la consulta de cuota) y Wan (rechazado por anónimo). Ninguna consumió cuota de pago.
 
 ## Hechos verificados en documentación oficial (2026-12-10)
 
@@ -53,12 +53,13 @@ Límites conocidos que quedan:
 
 ## Bloqueos y decisiones del usuario
 
-- El usuario cerró el primer formulario de credenciales de NVIDIA y después pidió reabrirlo. Hay un secreto guardado para ese host, pero NVIDIA lo rechaza (401). Pendiente de que el usuario revise el valor.
+- Diagnóstico del 401 de NVIDIA (resuelto): el código no envía `Authorization`, no usa SDK ni claves ficticias, y no hay variables ni `.curlrc`. Un control contra un host de NVIDIA sin secreto devolvió exactamente el mismo texto («Unauthorized access»), así que los 401 iniciales significaban que la credencial aún no llegaba a NVIDIA, no que el código la pisara. Minutos después la misma petición sin cabecera manual dio 200.
+- Defecto propio encontrado en la primera llamada correcta: el modelo razona por defecto y agotó los tokens sin dejar respuesta. Corregido con `reasoning_effort: none`; una respuesta vacía se informa como `respuesta_vacia`.
 - El usuario envió la guía de NVIDIA para usar Nemotron como modelo principal mediante una pasarela. No se aplicó: contradice el encargo (no sustituir el modelo principal ni cambiar la URL base), requiere terminal local y una pasarela sin costo verificado.
 
 ## Siguiente acción
 
-1. Usuario: corregir el secreto de NVIDIA y añadir los otros tres Network secrets (tabla de `README.md`) en el entorno `estudio-IA`.
+1. Usuario: añadir los tres Network secrets que faltan (`ai.api.nvidia.com`, `kingnish-wan2-2-fast.hf.space`, `api.elevenlabs.io`; tabla de `README.md`) en el entorno `estudio-IA`.
 2. Claude: `estudio diagnostico --sondear`; una llamada real de crítica con datos sintéticos; un único clip de 2 s; actualizar esta tabla.
 3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
 4. Opcional: Oracle (`servidor/LEEME.md`).
