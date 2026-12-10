@@ -363,6 +363,15 @@ class Fallos(Base):
         self.assertEqual(wan.generar(p=wan.plan(prompt="Plano sintético anónimo"), clasificacion="sintetico")["estado"], "configuracion")
         self.assertEqual(registro.leer_pausas(), {})
 
+    def test_video_sin_gpu_no_pausa_y_permite_reintento(self):
+        p = wan.plan(prompt="Plano sintético sin GPU libre")
+        sin = (200, {}, iter([SSE(msg="process_completed", event_id="e", success=False, output={"error": "No GPU was available after 60s. Subscribe to Hugging Face PRO"})]))
+        f = self.red(CFG, EV(), sin, CFG, EV(), (200, {}, iter([SSE(msg="close_stream")])))
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "sin_gpu")
+        self.assertEqual(registro.leer_pausas(), {})
+        wan.generar(p=p, clasificacion="sintetico", timeout_s=20)
+        self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 2)
+
     def test_video_esquema_cambiado_no_envia(self):
         f = self.red((200, {}, json.dumps({"dependencies": [{"id": 2, "api_name": "generate_video", "inputs": [1, 2]}]}).encode()))
         with self.assertRaises(politica.Denegado):

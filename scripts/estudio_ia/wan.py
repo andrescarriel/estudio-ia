@@ -117,6 +117,9 @@ def _seguir(t: dict, aut: dict, timeout_s: float, raiz) -> dict:
         if re.search(r"(?i)authenticate with a hugging face token", msg):
             # llamada anónima: falta el Network secret del host del Space. No es una cuota agotada del usuario.
             t["estado"] = "configuracion"
+        elif re.search(r"(?i)no gpu was available", msg):
+            # cola de ZeroGPU saturada: no hubo render ni consumo. Se puede reintentar más tarde; no es cuota agotada.
+            t["estado"] = "sin_gpu"
         elif re.search(r"(?i)quota|zerogpu|gpu limit|exceeded", msg):
             hasta = _pausa_desde(msg)
             registro.pausar("wan", hasta, msg, raiz)

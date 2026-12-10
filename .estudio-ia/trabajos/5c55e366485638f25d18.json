@@ -1,0 +1,21 @@
+{
+ "actualizado": "2026-12-10T23:13:21Z",
+ "clave": "5c55e366485638f25d18",
+ "creado": "2026-12-10T23:12:19Z",
+ "detalle": "No GPU was available after 60s. Subscribe to Hugging Face PRO to get the highest priority in ZeroGPU queues - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+ "estado": "sin_gpu",
+ "event_id": "3b927eb4d85e46b4a0d46b5b2f89b103",
+ "id": "e061d425bb454f668f2152dfd8b240af",
+ "parametros": {
+  "alto": 480,
+  "ancho": 832,
+  "clave": "5c55e366485638f25d18",
+  "duracion": 2.0,
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "A small paper lighthouse on a wooden desk at sunrise, soft warm light, slow camera push-in, stop-motion craft style",
+  "semilla": 42
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "sesion": "c6b67ac822ec480e9fbf881d45875518"
+}
