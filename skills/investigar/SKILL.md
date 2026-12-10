@@ -5,7 +5,7 @@ description: Investiga una pregunta con fuentes primarias verificables. Úsala c
 
 # Investigar
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. Una pregunta trivial se responde directamente, sin este proceso.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`. Una pregunta trivial se responde directamente, sin este proceso.
 
 1. **Encuadre** (dos o tres líneas): qué decisión depende de esto, alcance, y **qué dato la cambiaría**.
 2. **Memoria primero**: `estudio memoria buscar "<términos>"`. Lo aprobado y vigente manda; una propuesta no lo sustituye.

@@ -37,14 +37,8 @@ def main() -> int:
     def copiar(src: Path, rel: str, texto: bool = False) -> None:
         dst = repo / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if texto:   # rutas portables: en el proyecto los adaptadores viven en .claude/estudio-ia
-            t = src.read_text(encoding="utf-8").replace("${CLAUDE_PLUGIN_ROOT}", RAIZ_PROYECTO)
-            t = t.replace("La herramienta es `estudio` (está en el PATH cuando el plugin está cargado; si no, usa",
-                          "La herramienta es `.claude/estudio-ia/bin/estudio` desde la raíz del repositorio (alias `estudio`;")
-            t = t.replace("Bash(estudio ", "Bash(.claude/estudio-ia/bin/estudio ")
-            t = t.replace("\nestudio ", "\n.claude/estudio-ia/bin/estudio ").replace("`estudio ", "`.claude/estudio-ia/bin/estudio ")
-            t = t.replace("   estudio ", "   .claude/estudio-ia/bin/estudio ").replace("  estudio ", "  .claude/estudio-ia/bin/estudio ")
-            dst.write_text(t, encoding="utf-8")
+        if texto:   # rutas portables: en el proyecto los adaptadores viven en .claude/estudio-ia (ruta relativa a la raíz del repo)
+            dst.write_text(src.read_text(encoding="utf-8").replace("${CLAUDE_PLUGIN_ROOT}", RAIZ_PROYECTO), encoding="utf-8")
         else:
             shutil.copy2(src, dst)
         puestos.append(rel)
@@ -54,13 +48,12 @@ def main() -> int:
     for s in sorted((ORIGEN / "skills").iterdir()):
         copiar(s / "SKILL.md", f".claude/skills/{s.name}/SKILL.md", True)
     copiar(ORIGEN / "referencia/reglas.md", f"{RAIZ_PROYECTO}/referencia/reglas.md", True)
-    copiar(ORIGEN / "bin/estudio", f"{RAIZ_PROYECTO}/bin/estudio")
     for f in sorted((ORIGEN / "scripts").rglob("*.py")):
         copiar(f, f"{RAIZ_PROYECTO}/scripts/{f.relative_to(ORIGEN / 'scripts')}")
     version = json.loads((ORIGEN / ".claude-plugin/plugin.json").read_text())["version"]
     marca.write_text(json.dumps({"version": version, "archivos": puestos + [MARCA]}, indent=1))
     print(f"estudio-ia {version} instalado en {repo}/.claude ({len(puestos)} archivos).")
-    print("Siguiente: .claude/estudio-ia/bin/estudio proyecto iniciar <id>  (todas las salidas quedan desactivadas)")
+    print("Siguiente: python3 .claude/estudio-ia/scripts/estudio.py proyecto iniciar <id>  (todas las salidas quedan desactivadas)")
     return 0
 
 

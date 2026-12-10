@@ -5,7 +5,7 @@ description: Mapea y rediseña un proceso o flujo de trabajo. Úsala cuando el u
 
 # Mapear procesos
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`.
 
 1. **Flujo actual**: pasos, entradas, decisiones, responsables y tiempos. Distingue lo observado (con fuente) de lo supuesto.
 2. **Cuellos de botella**: dónde se acumula trabajo, esperas, reprocesos y puntos con un solo responsable.

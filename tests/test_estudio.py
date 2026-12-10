@@ -459,6 +459,12 @@ class Video(Base):
 
 
 class Paquete(unittest.TestCase):
+    def test_plugin_sin_bin_y_con_comando_completo(self):
+        raiz = Path(__file__).resolve().parents[1]
+        self.assertFalse((raiz / "bin").exists())                    # claude.ai rechaza plugins con bin/
+        for f in list((raiz / "skills").glob("*/SKILL.md")) + list((raiz / "agents").glob("*.md")):
+            self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"', f.read_text(), f)
+
     def test_sin_secretos_en_el_codigo(self):
         import re
         raiz = Path(__file__).resolve().parents[1]

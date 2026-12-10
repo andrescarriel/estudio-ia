@@ -1,12 +1,11 @@
 ---
 name: diagnostico
 description: Revisa el estado de estudio-ia sin gastar nada. Úsala cuando el usuario pida un diagnóstico, pregunte «¿qué funciona?», «¿está conectado Nemotron/Wan/ElevenLabs?», «¿cargó el plugin?», o antes de adoptar el plugin en un repositorio. Solo lectura y sin consumo de inferencia, video ni voz.
-allowed-tools: Bash(estudio diagnostico:*), Bash(estudio proyecto ver:*), Bash(estudio pausa ver:*), Bash(estudio bitacora:*), Bash(estudio wan estado:*)
 ---
 
 # Diagnóstico (solo lectura)
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`.
 
 1. `estudio diagnostico` — herramientas, proyecto reconocido, modo de cada destino, pausas por cuota y recuento de llamadas reales frente a simulaciones. No usa la red.
 2. Solo si el usuario quiere comprobar conexiones: `estudio diagnostico --sondear`. Hace peticiones GET sin costo (lista de modelos, esquema del Space, suscripción de voz). **No genera texto, video ni voz y no gasta créditos.** No sondea destinos desactivados.

@@ -5,7 +5,7 @@ description: Somete un modelo, plan, precio o conclusión a una crítica indepen
 
 # Desafiar
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. Si la tarea es trivial, resuélvela sin Nemotron.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`. Si la tarea es trivial, resuélvela sin Nemotron.
 
 1. Formula tu propia conclusión, pero **no se la muestres a Nemotron**.
 2. Prepara problema, restricciones y **evidencia mínima permitida**; clasifícala. Si es interna o más sensible, no hay crítica externa: hazla tú y dilo, o usa una versión sintética que conserve la estructura del problema (cifras ficticias, sin nombres).

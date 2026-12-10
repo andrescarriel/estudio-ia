@@ -6,7 +6,7 @@ Plugin personal de Claude Code para pedir en lenguaje natural «investiga», «a
 |---|---|
 | Skills | `diagnostico`, `investigar`, `documentos`, `desafiar`, `mapear`, `video`, `memoria` (se activan por intención o con `/estudio-ia:<nombre>`) |
 | Subagentes | `analista-nemotron` (crítica independiente con NVIDIA Nemotron por API) y `productor-wan` (clips con Wan 2.2, voz opcional y montaje con FFmpeg). Son subagentes de Claude con herramientas; no sustituyen al modelo principal. |
-| Adaptadores | `bin/estudio` → `scripts/estudio_ia/` (Python estándar, HTTPS acotado; sin MCP, contenedores ni base vectorial) |
+| Adaptadores | `scripts/estudio.py` → `scripts/estudio_ia/` (Python estándar, HTTPS acotado; sin MCP, contenedores ni base vectorial) |
 | Memoria | Registros versionados por proyecto en `.estudio-ia/memoria/` del repositorio + índice SQLite FTS5 |
 | Servidor opcional | `servidor/` (no forma parte del plugin ni es dependencia) |
 
@@ -24,7 +24,7 @@ Si la cuenta no lo carga, usa la alternativa por proyecto (mismas piezas dentro 
 
 ## Adopción en un repositorio
 
-Ver `docs/adopcion.md`. En corto: `estudio proyecto iniciar <id>`, decidir la política en `.estudio-ia/proyecto.json` y confirmar esa carpeta en la rama del proyecto.
+Ver `docs/adopcion.md`. En corto: pedir «inicia estudio-ia en este repositorio como `<id>`», decidir la política en `.estudio-ia/proyecto.json` y confirmar esa carpeta en la rama del proyecto.
 
 ## Network secrets (los escribe el usuario, nunca en el chat)
 

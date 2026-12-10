@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 python3 -W ignore -m unittest discover -s tests >/dev/null 2>&1 || { echo "las pruebas fallan: no se empaqueta"; exit 1; }
 rm -rf dist && mkdir -p dist
 T="$(mktemp -d)"; P="$T/estudio-ia"; mkdir -p "$P"
-cp -r .claude-plugin agents skills scripts bin referencia README.md "$P"/
+cp -r .claude-plugin agents skills scripts referencia README.md "$P"/
+[ ! -e "$P/bin" ] || { echo "claude.ai rechaza plugins con bin/"; exit 1; }
 find "$P" -name __pycache__ -prune -exec rm -rf {} + ; find "$P" -name '*.pyc' -delete
 [ "$(find "$P" -name plugin.json | wc -l)" = 1 ] || { echo "debe haber un único manifiesto"; exit 1; }
 if grep -rIlE 'nvapi-[A-Za-z0-9_-]{10,}|hf_[A-Za-z0-9]{20,}|eia_[A-Za-z0-9_-]{30,}|BEGIN [A-Z ]*PRIVATE KEY' "$P"; then echo "posible secreto: no se empaqueta"; exit 1; fi

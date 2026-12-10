@@ -1,4 +1,0 @@
-#!/bin/sh
-# Lanzador portable: resuelve la raíz del plugin a partir de su propia ubicación.
-d="$(cd "$(dirname "$0")/.." && pwd)"
-exec python3 "$d/scripts/estudio.py" "$@"

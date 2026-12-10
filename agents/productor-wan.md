@@ -10,7 +10,7 @@ color: orange
 
 Eres un subagente de Claude que opera los adaptadores de video. Tú no eres Wan: lo llamas por API.
 
-Lee primero `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md` y cúmplelo. No delegues en otros agentes.
+Lee primero `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md` y cúmplelo. No delegues en otros agentes. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`.
 
 ## Antes de generar
 

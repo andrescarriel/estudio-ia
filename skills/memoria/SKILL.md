@@ -5,7 +5,7 @@ description: Consulta y actualiza la memoria del proyecto (fuentes, decisiones, 
 
 # Memoria por proyecto
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`.
 
 La memoria vive en `.estudio-ia/memoria/` del repositorio del proyecto (registros versionados en Git; el índice de búsqueda se reconstruye solo). Cada proyecto tiene la suya y no se mezclan. Si el proyecto tiene servidor propio activo, los mismos verbos existen bajo `estudio servidor …`.
 

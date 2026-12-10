@@ -5,7 +5,7 @@ description: Analiza reportes, hojas de cálculo, PDF y documentos con extracci�
 
 # Documentos y reportes
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`.
 
 1. **Permiso antes de abrir**. Si el archivo está en una ruta vedada o el usuario no ha autorizado que Claude lo lea, no lo abras. `estudio` deniega rutas fuera del proyecto, enlaces simbólicos y carpetas privadas; no lo rodees con `cat` ni Read.
 2. **Extrae con herramientas deterministas**: `estudio doc extraer <archivo>`. Excel conserva `hoja!celda` y fórmula; PDF conserva página; DOCX conserva párrafo.

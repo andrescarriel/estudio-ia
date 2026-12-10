@@ -1,6 +1,6 @@
 # Reglas comunes de estudio-ia
 
-La herramienta es `estudio` (está en el PATH cuando el plugin está cargado; si no, usa `${CLAUDE_PLUGIN_ROOT}/bin/estudio`). Siempre devuelve JSON. Código de salida 3 = **denegado por política: no se envió nada**.
+La herramienta es `scripts/estudio.py` del plugin (la skill o el agente que te trajo aquí indica el comando completo; `estudio` es su abreviatura). Siempre devuelve JSON. Código de salida 3 = **denegado por política: no se envió nada**.
 
 ## Límites que no se negocian
 

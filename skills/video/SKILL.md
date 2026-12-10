@@ -5,7 +5,7 @@ description: Crea un video corto o su borrador (guion, planos, clips con Wan 2.2
 
 # Video
 
-Reglas: `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`.
+Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estudio` abrevia este comando (úsalo completo): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/estudio.py"`.
 
 1. **Pide solo lo imprescindible que falte**: audiencia, objetivo, duración, formato y derechos sobre los materiales. Nada de rostros ni voces de personas reales.
 2. Comprueba el estado sin gastar: `estudio diagnostico` (modo de `wan` y `elevenlabs`, pausas por cuota).
