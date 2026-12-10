@@ -1,0 +1,54 @@
+# Estado de la integración estudio-ia
+
+Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizardly-mendel-1suo0o` · sin secretos en este archivo.
+
+**Frase para reanudar en una sesión nueva:** «Lee `docs/estado-integracion.md` en la rama `claude/wizardly-mendel-1suo0o` de `andrescarriel/estudio-ia`, ejecuta el diagnóstico con sondeo y continúa desde "Siguiente acción" sin repetir lo ya instalado.»
+
+## Diagnóstico de partida
+
+- Repositorio vacío al empezar: no había `CLAUDE.md`, `AGENTS.md`, agentes, enrutador, auditor ni compuertas previas que preservar **en este repositorio**. Los de otros proyectos (LÜM, Estantiva, senda-wellness) no son accesibles desde aquí y no se tocaron.
+- Sesión: Claude Code 2.1.341 en entorno web `estudio-IA` (personal, red sin restricción, sin variables, sin script de inicio, **sin Network secrets**). Python 3.13, FFmpeg 6.1, SQLite con FTS5, openpyxl y pypdf presentes.
+- Plugin de cuenta ya cargado en la sesión: `lum-consejo` (no se modificó). No se detectaron restricciones administradas que impidan plugins.
+- Distinción: *instrucciones escritas* = este repositorio; *herramientas detectadas* = las anteriores; *conexiones probadas* = tabla siguiente.
+
+## Estado por función
+
+| Función | Estado | Evidencia | Costo | Paso manual mínimo |
+|---|---|---|---|---|
+| Política, presupuesto US$0 y privacidad en código | probada en simulación | 29 pruebas sin red (`tests/`) + denegación real por clasificación (salida 3, nada enviado) | 0 | — |
+| Documentos y recálculo (12 × US$20 vs. US$260 → US$240, diferencia US$20) | verificada en vivo (local) | prueba `Reporte` y `estudio doc recalcular` | 0 | — |
+| Caso de precio y mapa de proceso (objeción comprobable, condición de revisión, excepción con dueño) | probada en simulación | pruebas `Calidad` con datos sintéticos | 0 | — |
+| Memoria local por proyecto (versiones, estados, búsqueda, hash) | verificada en vivo (local) | pruebas `Memoria` | 0 | — |
+| Edición con FFmpeg (maqueta rotulada, montaje, subtítulos, verificación) | verificada en vivo (local) | MP4 de 6 s 1280×720 con pista de subtítulos; fotograma inspeccionado | 0 | — |
+| Nemotron Super VL (crítica) | **bloqueada** | llamada real devolvió 401: falta el secreto. Modelo presente en `/v1/models` | cuota gratuita de evaluación (40 rpm) | Network secret para `integrate.api.nvidia.com` |
+| Nemotron Parse (OCR) | **bloqueada** | sin probar con clave; formato confirmado en documentación | cuota gratuita | Network secret para `ai.api.nvidia.com` |
+| Wan 2.2 (un clip) | **bloqueada** | protocolo de cola real probado: el Space aceptó el trabajo y respondió que las llamadas anónimas no tienen cuota. No se generó video | ZeroGPU gratuito: 5 min/día con cuenta gratuita | Network secret `X-HF-Authorization` para `kingnish-wan2-2-fast.hf.space` |
+| Voz ElevenLabs | **bloqueada** | consulta de cuota devolvió 401. No se usó ningún crédito | cuota del plan actual; sobreconsumo bloqueado en código | Network secret `xi-api-key`; `voice_id` y derechos en la política |
+| Fallos: sin clave, cuota agotada, video en estado desconocido, proveedor caído | probada en simulación | pruebas `Fallos`: ninguna reintenta ni duplica | 0 | — |
+| Plugin: validación oficial | verificada en vivo | `claude plugin validate .` → aprobado | 0 | — |
+| Plugin cargado en la cuenta / otros repositorios | lista sin probar | ZIP generado; no se puede subir desde la sesión | 0 | subir `dist/estudio-ia.zip` en claude.ai/customize/plugins y abrir sesión nueva |
+| Alternativa por proyecto (`.claude/`) | probada en simulación | instalación y retirada en un repositorio temporal | 0 | — |
+| Servidor propio (repositorio, API, descargas, copias) | probada en simulación | 11 pruebas en loopback con datos ficticios (`servidor/pruebas/`) | 0 | crear la VM (ver `servidor/LEEME.md`) |
+| Oracle Always Free | lista sin probar | cuota confirmada en documentación (2 OCPU, 12 GB, 200 GB); scripts sin ejecutar: no hay acceso a la consola | US$0 si la cuenta es Always Free | ejecutar `servidor/oracle/comprobar.sh` en Cloud Shell |
+| Nemotron Nano en CPU (Ollama) | lista sin probar | instalador y evaluación de 5 tareas escritos; modelo no descargado | 0 | tras la VM: `instalar_ollama.sh` y `evaluar_nano.py` |
+
+Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores hasta ahora: 3 intentos sin credencial (NVIDIA 401, ElevenLabs 401, Wan rechazado por anónimo); ninguno consumió cuota de pago.
+
+## Hechos verificados en documentación oficial (2026-12-10)
+
+- NVIDIA: uso gratuito solo para prototipado, investigación, desarrollo y pruebas; prohíbe datos confidenciales o personales y puede usar el contenido para mejorar sus productos. Por eso el código solo deja salir `publico` o `sintetico`.
+- Space `KingNish/wan2-2-fast`: Gradio 5.30, ZeroGPU, modelo `FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers` (Apache-2.0), 24 fps, 1–8 s, lados 256–1024 múltiplos de 32. Su guía pide `X-HF-Authorization`, que Hugging Face consume y no pasa al código del Space. El Space no declara licencia propia y es de un tercero: puede cambiar.
+- ElevenLabs: el plan gratuito no incluye licencia comercial y exige atribución.
+- Plugins en la nube: se añaden a la cuenta en claude.ai/customize/plugins; los marketplaces declarados en el repositorio no se cargan en entornos alojados.
+
+## Bloqueos y decisiones del usuario
+
+- El usuario cerró el formulario seguro de credenciales de NVIDIA; no se volvió a pedir. Las claves se añaden en la configuración del entorno.
+- El usuario envió la guía de NVIDIA para usar Nemotron como modelo principal mediante una pasarela. No se aplicó: contradice el encargo (no sustituir el modelo principal ni cambiar la URL base), requiere terminal local y una pasarela sin costo verificado.
+
+## Siguiente acción
+
+1. Usuario: añadir los Network secrets (tabla de `README.md`) en el entorno `estudio-IA`.
+2. Claude: `estudio diagnostico --sondear`; una llamada real de crítica con datos sintéticos; un único clip de 2 s; actualizar esta tabla.
+3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
+4. Opcional: Oracle (`servidor/LEEME.md`).

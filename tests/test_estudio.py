@@ -260,6 +260,12 @@ class Fallos(Base):
                  (200, {}, b"<html>no soy video</html>"))
         self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "fallido")
 
+    def test_video_anonimo_es_configuracion_sin_pausa(self):
+        self.red(CFG, EV(), (200, {}, iter([SSE(msg="process_completed", event_id="e", success=False, output={
+            "error": "You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota"})])))
+        self.assertEqual(wan.generar(p=wan.plan(prompt="Plano sintético anónimo"), clasificacion="sintetico")["estado"], "configuracion")
+        self.assertEqual(registro.leer_pausas(), {})
+
     def test_video_esquema_cambiado_no_envia(self):
         f = self.red((200, {}, json.dumps({"dependencies": [{"id": 2, "api_name": "generate_video", "inputs": [1, 2]}]}).encode()))
         with self.assertRaises(politica.Denegado):

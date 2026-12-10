@@ -114,7 +114,10 @@ def _seguir(t: dict, aut: dict, timeout_s: float, raiz) -> dict:
     salida = fin.get("output") if isinstance(fin.get("output"), dict) else {}
     if fin.get("msg") == "unexpected_error" or not fin.get("success", False):
         msg = str(salida.get("error") or fin.get("message") or fin.get("title") or "error sin detalle")[:300]
-        if re.search(r"(?i)quota|zerogpu|gpu limit|exceeded", msg):
+        if re.search(r"(?i)authenticate with a hugging face token", msg):
+            # llamada anónima: falta el Network secret del host del Space. No es una cuota agotada del usuario.
+            t["estado"] = "configuracion"
+        elif re.search(r"(?i)quota|zerogpu|gpu limit|exceeded", msg):
             hasta = _pausa_desde(msg)
             registro.pausar("wan", hasta, msg, raiz)
             t["estado"], t["reanudar_despues"] = "cuota", hasta

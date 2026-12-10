@@ -1,7 +1,1 @@
-{
- "wan": {
-  "desde": "2026-12-10T15:32:56Z",
-  "hasta": null,
-  "motivo": "You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens"
- }
-}
+{}
