@@ -1,0 +1,21 @@
+{
+  "proyecto": "estudio-ia-pruebas",
+  "descripcion": "Proyecto de pruebas del plugin: solo datos públicos o sintéticos",
+  "clasificacion_por_defecto": "sintetico",
+  "destinos": {
+    "nvidia_chat": "vivo",
+    "nvidia_parse": "vivo",
+    "wan": "vivo",
+    "elevenlabs": "vivo",
+    "servidor": "desactivado"
+  },
+  "voz": {
+    "voice_id": "",
+    "derechos_confirmados": false,
+    "max_caracteres_por_llamada": 0
+  },
+  "servidor": {
+    "host": "",
+    "clasificacion_maxima": "sintetico"
+  }
+}

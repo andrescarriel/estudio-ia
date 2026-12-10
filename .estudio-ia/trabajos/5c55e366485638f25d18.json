@@ -1,0 +1,22 @@
+{
+ "actualizado": "2026-12-10T15:32:56Z",
+ "clave": "5c55e366485638f25d18",
+ "creado": "2026-12-10T15:32:55Z",
+ "detalle": "You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens",
+ "estado": "cuota",
+ "event_id": "c8404ece2df749fc9f3ba9a5f352cc37",
+ "id": "25301021ce3b4ed89753b3701a9f64a8",
+ "parametros": {
+  "alto": 480,
+  "ancho": 832,
+  "clave": "5c55e366485638f25d18",
+  "duracion": 2.0,
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "A small paper lighthouse on a wooden desk at sunrise, soft warm light, slow camera push-in, stop-motion craft style",
+  "semilla": 42
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "reanudar_despues": null,
+ "sesion": "8b83ad8ad4594cd3bfb7168cc5fc0119"
+}
