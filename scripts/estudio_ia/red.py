@@ -49,7 +49,7 @@ def _clasificar(estado: int, cab: dict, cuerpo: bytes) -> ErrorHTTP:
     if estado in (401, 403):
         return ErrorHTTP("configuracion", estado, "credencial ausente, inválida o sin alcance: revisa Network secrets "
                          "del entorno para este host exacto. No se reintenta.")
-    if estado == 402 or "quota" in bajo or "credits" in bajo and estado in (400, 429):
+    if estado == 402 or (("quota" in bajo or "credits" in bajo) and estado in (400, 429)):
         return ErrorHTTP("cuota", estado, txt[:160], _retry_after(cab))
     if estado == 429:
         return ErrorHTTP("cuota", estado, txt[:160], _retry_after(cab))

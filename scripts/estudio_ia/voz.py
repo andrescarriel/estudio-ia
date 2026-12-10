@@ -89,6 +89,8 @@ def locucion(*, texto: str, salida: str, permiso_usuario: bool, modelo: str = "e
     if not texto.strip() or len(texto) > tope:
         raise politica.Denegado(f"texto de {len(texto)} caracteres supera el tope por llamada del proyecto ({tope})")
     politica.exigir_contenido_apto(texto, "publico")
+    from . import documentos
+    out = documentos.salida_segura(salida, raiz)
     rid = uuid.uuid4().hex
     base = dict(id=rid, proyecto=aut["proyecto"], proveedor="elevenlabs", modelo=modelo, operacion="locucion",
                 costo=aut["costo"], uso={"caracteres": len(texto)})
@@ -112,15 +114,21 @@ def locucion(*, texto: str, salida: str, permiso_usuario: bool, modelo: str = "e
         registro.anotar(raiz, **base, estado=e.clase, http=e.estado)
         return {"simulada": False, "id": rid, "error": e.clase, "http": e.estado, "detalle": e.detalle,
                 "aviso": "no se reintenta automáticamente"}
-    d = r.json()
-    audio = base64.b64decode(d["audio_base64"])
-    out = Path(salida)
+    # el crédito ya se consumió: se anota ANTES de procesar la respuesta
+    registro.anotar(raiz, **base, estado="ok", http=r.estado, duracion_s=round(r.duracion, 2),
+                    version_resultado=registro.sha256(r.cuerpo)[:16])
+    try:
+        d = r.json()
+        audio = base64.b64decode(d["audio_base64"])
+    except Exception:
+        return {"simulada": False, "id": rid, "error": "respuesta_invalida", "aviso": "créditos consumidos; no se reintenta"}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(audio)
     al = d.get("alignment") or d.get("normalized_alignment")
-    out.with_suffix(".alineacion.json").write_text(json.dumps(al), encoding="utf-8")
-    out.with_suffix(".srt").write_text(srt_desde_alineacion(al), encoding="utf-8")
-    registro.anotar(raiz, **base, estado="ok", http=r.estado, duracion_s=round(r.duracion, 2),
-                    version_resultado=registro.sha256(audio)[:16])
-    return {"simulada": False, "id": rid, "audio": str(out), "srt": str(out.with_suffix(".srt")),
-            "caracteres": len(texto), "sha256": registro.sha256(audio)}
+    srt = None
+    if al:
+        out.with_suffix(".alineacion.json").write_text(json.dumps(al), encoding="utf-8")
+        out.with_suffix(".srt").write_text(srt_desde_alineacion(al), encoding="utf-8")
+        srt = str(out.with_suffix(".srt"))
+    return {"simulada": False, "id": rid, "audio": str(out), "srt": srt, "caracteres": len(texto),
+            "sha256": registro.sha256(audio), "aviso": None if al else "sin marcas de tiempo: no hay SRT"}

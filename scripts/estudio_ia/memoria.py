@@ -6,7 +6,7 @@
 - El contenido de otro proyecto no se lee ni se indexa.
 """
 from __future__ import annotations
-import json, os, re, sqlite3, uuid
+import json, re, sqlite3, uuid
 from pathlib import Path
 from . import politica, registro
 
@@ -58,7 +58,7 @@ def _escribir(d: Path, r: dict) -> None:
     f.write_text(json.dumps(r, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
 
-def alta(*, tipo: str, titulo: str, texto: str, clasificacion: str | None = None, autor: str = "claude",
+def alta(*, tipo: str, titulo: str, texto: str, clasificacion: str | None = None,
          procedencia: dict | None = None, enlaces: list | None = None, de: str | None = None,
          proyecto: str | None = None, raiz=None) -> dict:
     """Crea un borrador (o una nueva versión en borrador de 'de'). Idempotente por hash."""
@@ -84,7 +84,7 @@ def alta(*, tipo: str, titulo: str, texto: str, clasificacion: str | None = None
     else:
         rid, version = uuid.uuid4().hex[:12], 1
     r = {"id": rid, "version": version, "proyecto": pol["proyecto"], "tipo": tipo, "titulo": titulo.strip(),
-         "clasificacion": clasificacion, "estado": "borrador", "fecha": registro.ahora(), "autor": autor,
+         "clasificacion": clasificacion, "estado": "borrador", "fecha": registro.ahora(), "autor": "claude",
          "procedencia": procedencia or {}, "enlaces": enlaces or [], "hash": h, "texto": texto,
          "cambio": "alta" if version == 1 else f"nueva versión sobre v{version - 1}"}
     _escribir(d, r)
@@ -112,10 +112,21 @@ def proponer(rid: str, autor: str = "claude", nota: str = "", raiz=None, proyect
     return _transicion(rid, "propuesta", autor, nota, raiz, proyecto)
 
 
-def aprobar(rid: str, *, confirmo: bool, nota: str = "", raiz=None, proyecto=None) -> dict:
-    """Solo el usuario. Los agentes no deben invocarlo; el subagente lo tiene vetado por instrucciones y por variable."""
-    if os.environ.get("ESTUDIO_IA_ROL", "") == "agente" or not confirmo:
+def aprobar(rid: str, *, version: int, confirmo: bool, nota: str = "", raiz=None, proyecto=None) -> dict:
+    """Decisión del usuario sobre una versión concreta. Debe ser la última y estar en 'propuesta'.
+    Límite conocido: en la memoria local (archivos del repositorio) esto no autentica a la persona; el control real
+    es que el coordinador solo lo ejecute a petición expresa del usuario. El servidor propio sí lo exige por credencial."""
+    if not confirmo:
         raise politica.Denegado("aprobar es una decisión del usuario: requiere su confirmación expresa (--confirmo)")
+    d, pol = _base(raiz)
+    _exigir_proyecto(pol, proyecto)
+    vs = [v for v in _versiones(d, rid) if v.get("proyecto") == pol["proyecto"]]
+    if not vs:
+        raise politica.Denegado("registro inexistente en este proyecto")
+    if vs[-1]["version"] != version:
+        raise politica.Denegado(f"la versión {version} no es la última ({vs[-1]['version']}): revisa de nuevo antes de aprobar")
+    if vs[-1]["estado"] != "propuesta":
+        raise politica.Denegado("solo se aprueba una versión en estado 'propuesta'")
     return _transicion(rid, "aprobado", "usuario", nota, raiz, proyecto)
 
 

@@ -15,12 +15,12 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 
 | Función | Estado | Evidencia | Costo | Paso manual mínimo |
 |---|---|---|---|---|
-| Política, presupuesto US$0 y privacidad en código | probada en simulación | 29 pruebas sin red (`tests/`) + denegación real por clasificación (salida 3, nada enviado) | 0 | — |
+| Política, presupuesto US$0 y privacidad en código | probada en simulación | 37 pruebas sin red (`tests/`) + denegación real por clasificación (salida 3, nada enviado) | 0 | — |
 | Documentos y recálculo (12 × US$20 vs. US$260 → US$240, diferencia US$20) | verificada en vivo (local) | prueba `Reporte` y `estudio doc recalcular` | 0 | — |
 | Caso de precio y mapa de proceso (objeción comprobable, condición de revisión, excepción con dueño) | probada en simulación | pruebas `Calidad` con datos sintéticos | 0 | — |
 | Memoria local por proyecto (versiones, estados, búsqueda, hash) | verificada en vivo (local) | pruebas `Memoria` | 0 | — |
 | Edición con FFmpeg (maqueta rotulada, montaje, subtítulos, verificación) | verificada en vivo (local) | MP4 de 6 s 1280×720 con pista de subtítulos; fotograma inspeccionado | 0 | — |
-| Nemotron Super VL (crítica) | **bloqueada** | llamada real devolvió 401: falta el secreto. Modelo presente en `/v1/models` | cuota gratuita de evaluación (40 rpm) | Network secret para `integrate.api.nvidia.com` |
+| Nemotron Super VL (crítica) | **bloqueada** | el Network secret para `integrate.api.nvidia.com` ya existe (cabecera `Authorization`), pero 4 llamadas reales devolvieron 401 «Unauthorized access», una tras esperar más de un minuto. Modelo presente en `/v1/models` | cuota gratuita de evaluación (40 rpm) | revisar el valor del secreto: solo la clave, sin la palabra `Bearer`; o generar otra clave |
 | Nemotron Parse (OCR) | **bloqueada** | sin probar con clave; formato confirmado en documentación | cuota gratuita | Network secret para `ai.api.nvidia.com` |
 | Wan 2.2 (un clip) | **bloqueada** | protocolo de cola real probado: el Space aceptó el trabajo y respondió que las llamadas anónimas no tienen cuota. No se generó video | ZeroGPU gratuito: 5 min/día con cuenta gratuita | Network secret `X-HF-Authorization` para `kingnish-wan2-2-fast.hf.space` |
 | Voz ElevenLabs | **bloqueada** | consulta de cuota devolvió 401. No se usó ningún crédito | cuota del plan actual; sobreconsumo bloqueado en código | Network secret `xi-api-key`; `voice_id` y derechos en la política |
@@ -28,11 +28,11 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Plugin: validación oficial | verificada en vivo | `claude plugin validate .` → aprobado | 0 | — |
 | Plugin cargado en la cuenta / otros repositorios | lista sin probar | ZIP generado; no se puede subir desde la sesión | 0 | subir `dist/estudio-ia.zip` en claude.ai/customize/plugins y abrir sesión nueva |
 | Alternativa por proyecto (`.claude/`) | probada en simulación | instalación y retirada en un repositorio temporal | 0 | — |
-| Servidor propio (repositorio, API, descargas, copias) | probada en simulación | 11 pruebas en loopback con datos ficticios (`servidor/pruebas/`) | 0 | crear la VM (ver `servidor/LEEME.md`) |
+| Servidor propio (repositorio, API, descargas, copias) | probada en simulación | 12 pruebas en loopback con datos ficticios (`servidor/pruebas/`) | 0 | crear la VM (ver `servidor/LEEME.md`) |
 | Oracle Always Free | lista sin probar | cuota confirmada en documentación (2 OCPU, 12 GB, 200 GB); scripts sin ejecutar: no hay acceso a la consola | US$0 si la cuenta es Always Free | ejecutar `servidor/oracle/comprobar.sh` en Cloud Shell |
 | Nemotron Nano en CPU (Ollama) | lista sin probar | instalador y evaluación de 5 tareas escritos; modelo no descargado | 0 | tras la VM: `instalar_ollama.sh` y `evaluar_nano.py` |
 
-Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores hasta ahora: 3 intentos sin credencial (NVIDIA 401, ElevenLabs 401, Wan rechazado por anónimo); ninguno consumió cuota de pago.
+Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores hasta ahora: NVIDIA (401 en todos los intentos), ElevenLabs (401 en la consulta de cuota) y Wan (rechazado por anónimo). Ninguna produjo resultado ni consumió cuota de pago.
 
 ## Hechos verificados en documentación oficial (2026-12-10)
 
@@ -41,14 +41,24 @@ Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores 
 - ElevenLabs: el plan gratuito no incluye licencia comercial y exige atribución.
 - Plugins en la nube: se añaden a la cuenta en claude.ai/customize/plugins; los marketplaces declarados en el repositorio no se cargan en entornos alojados.
 
+## Auditoría independiente (2026-12-10)
+
+Un agente distinto del autor revisó el código y confirmó 11 defectos que las pruebas no cubrían. Todos corregidos y con prueba de regresión donde aplica: Caddyfile inválido (validado después con Caddy 2.10.2), retención de hilos y desincronización HTTP en el servidor, reenvío del render de Wan en estados ambiguos, sondeo que no pasaba por la compuerta, clasificación `sintetico` que desactivaba la inspección, aprobación de una versión distinta de la revisada, bomba zip, cargas por trozos sin tope, `crear.sh` que podía duplicar recursos, y varios controles menores (rutas vedadas, bitácora de voz, sesión tras revocar, falsa pausa por cuota, reinicio al actualizar, verificación de la copia).
+
+Límites conocidos que quedan:
+- La aprobación en la memoria **local** no autentica a la persona: depende de que el coordinador solo la ejecute a petición expresa. La autenticación real por credencial existe solo en el servidor propio.
+- La inspección de contenido es heurística: reduce errores, no sustituye la decisión de qué clasificar como público o sintético.
+- La política del proyecto es un archivo del repositorio; un agente con permiso de escritura podría editarlo. Las reglas lo prohíben y el cambio queda visible en Git.
+- La explotabilidad de la desincronización HTTP a través de Caddy no se probó; se cerró en origen (una petición por conexión).
+
 ## Bloqueos y decisiones del usuario
 
-- El usuario cerró el formulario seguro de credenciales de NVIDIA; no se volvió a pedir. Las claves se añaden en la configuración del entorno.
+- El usuario cerró el primer formulario de credenciales de NVIDIA y después pidió reabrirlo. Hay un secreto guardado para ese host, pero NVIDIA lo rechaza (401). Pendiente de que el usuario revise el valor.
 - El usuario envió la guía de NVIDIA para usar Nemotron como modelo principal mediante una pasarela. No se aplicó: contradice el encargo (no sustituir el modelo principal ni cambiar la URL base), requiere terminal local y una pasarela sin costo verificado.
 
 ## Siguiente acción
 
-1. Usuario: añadir los Network secrets (tabla de `README.md`) en el entorno `estudio-IA`.
+1. Usuario: corregir el secreto de NVIDIA y añadir los otros tres Network secrets (tabla de `README.md`) en el entorno `estudio-IA`.
 2. Claude: `estudio diagnostico --sondear`; una llamada real de crítica con datos sintéticos; un único clip de 2 s; actualizar esta tabla.
 3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
 4. Opcional: Oracle (`servidor/LEEME.md`).

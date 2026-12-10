@@ -76,17 +76,40 @@ fi
 if [ -z "$DOMINIO" ]; then                                                           # sin dominio propio: nombre gratuito derivado de la IP
   IP="$(curl -fsS -m 10 https://api.ipify.org)"; DOMINIO="$(echo "$IP" | tr . -).sslip.io"
 fi
-[ -f /etc/caddy/Caddyfile ] && ! grep -q "estudio-ia" /etc/caddy/Caddyfile && cp -n /etc/caddy/Caddyfile /etc/caddy/Caddyfile.previo
-cat > /etc/caddy/Caddyfile <<CADDY
+if [ -f /etc/caddy/Caddyfile ] && ! grep -q "estudio-ia" /etc/caddy/Caddyfile; then
+  if grep -qE '^[^#[:space:]].*\{' /etc/caddy/Caddyfile && ! grep -q "Refer to the Caddy docs" /etc/caddy/Caddyfile; then
+    echo "Ya hay un Caddyfile con otros sitios. No se sobrescribe: añade a mano el bloque de servidor/LEEME.md."; exit 1; fi
+  cp -n /etc/caddy/Caddyfile /etc/caddy/Caddyfile.previo
+fi
+cat > /etc/caddy/Caddyfile.nuevo <<CADDY
 # estudio-ia: única puerta pública. TLS automático y renovación a cargo de Caddy.
 $DOMINIO {
 	encode zstd gzip
-	request_body { max_size 45MB }
-	header { Strict-Transport-Security "max-age=31536000" ; -Server }
+	request_body {
+		max_size 45MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
 	reverse_proxy 127.0.0.1:8787
-	log { output file /var/log/caddy/estudio-ia.log { roll_size 20MiB roll_keep 5 } format filter { wrap json fields { request>headers>Authorization delete request>headers>Cookie delete } } }
+	log {
+		output file /var/log/caddy/estudio-ia.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+			}
+		}
+	}
 }
 CADDY
+caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile.nuevo >/dev/null 2>&1 || { echo "Caddyfile inválido: no se aplica"; rm -f /etc/caddy/Caddyfile.nuevo; exit 1; }
+mv /etc/caddy/Caddyfile.nuevo /etc/caddy/Caddyfile
 
 # Cortafuegos del sistema: solo se AÑADEN 80 y 443 si hay una regla REJECT (imágenes de Oracle). Nada se borra.
 if iptables -S INPUT 2>/dev/null | grep -q -- "-j REJECT"; then
@@ -94,17 +117,18 @@ if iptables -S INPUT 2>/dev/null | grep -q -- "-j REJECT"; then
   command -v netfilter-persistent >/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
 fi
 
-cat > /etc/cron.daily/estudio-ia-disco <<'CRON'
+cat > /etc/cron.daily/estudio-ia-disco <<CRON
 #!/bin/sh
 # Aviso de disco: deja constancia en el diario del sistema si queda menos del 15 %.
-u=$(df --output=pcent /var/lib/estudio-ia | tail -1 | tr -dc 0-9); [ "$u" -ge 85 ] && logger -p user.warning -t estudio-ia "disco al ${u}%"
+u=\$(df --output=pcent "$DATOS" | tail -1 | tr -dc 0-9); [ "\$u" -ge 85 ] && logger -p user.warning -t estudio-ia "disco al \${u}%"
 exit 0
 CRON
 chmod 755 /etc/cron.daily/estudio-ia-disco
 mkdir -p /etc/systemd/journald.conf.d && printf '[Journal]\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/estudio-ia.conf
 
 systemctl daemon-reload
-systemctl enable --now estudio-ia >/dev/null
+systemctl enable estudio-ia >/dev/null
+systemctl restart estudio-ia          # reinicia siempre: una actualización debe dejar corriendo el código nuevo
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
 sleep 2
 systemctl is-active --quiet estudio-ia && echo "servicio estudio-ia: activo" || { echo "servicio estudio-ia: FALLO"; journalctl -u estudio-ia -n 20 --no-pager; exit 1; }

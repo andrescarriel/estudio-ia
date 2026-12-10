@@ -20,7 +20,7 @@ DESTINOS = {
     "nvidia_chat": {
         "host": "integrate.api.nvidia.com", "ruta": "/v1/chat/completions",
         "modelo": "nvidia/nemotron-3.5-super-vl-120b-a12b",
-        "operaciones": ("critica", "contraste", "consultas"),
+        "operaciones": ("critica", "contraste", "consultas", "sondeo"),
         "clasificaciones": ("publico", "sintetico"),
         "costo": "cuota_incluida",
         "nota": "Modalidad gratuita de NVIDIA: solo desarrollo, investigación, evaluación y pruebas. No producción.",
@@ -36,7 +36,7 @@ DESTINOS = {
     "wan": {
         "host": "kingnish-wan2-2-fast.hf.space", "ruta": "/gradio_api/queue/join",
         "modelo": "KingNish/wan2-2-fast (FastWan2.2 TI2V 5B, ZeroGPU)",
-        "operaciones": ("clip",),
+        "operaciones": ("clip", "sondeo"),
         "clasificaciones": ("publico", "sintetico"),
         "costo": "cuota_incluida",
         "nota": "Space comunitario. Sin rostros ni voces reales. Cuota ZeroGPU de la cuenta.",
@@ -44,7 +44,7 @@ DESTINOS = {
     "elevenlabs": {
         "host": "api.elevenlabs.io", "ruta": "/v1/text-to-speech",
         "modelo": "ElevenLabs TTS con marcas de tiempo",
-        "operaciones": ("cuota", "voces", "locucion"),
+        "operaciones": ("cuota", "voces", "locucion", "sondeo"),
         "clasificaciones": ("publico", "sintetico"),
         "costo": "cuota_incluida",
         "nota": "Locución solo con voz autorizada, cuota suficiente y permiso expreso del usuario.",
@@ -171,9 +171,11 @@ _SENSIBLE = [
     ("telefono", re.compile(r"(?<!\d)(?:\+?\d{1,3}[ -]?)?(?:\(?\d{2,4}\)?[ -]?){2,4}\d{3,4}(?!\d)")),
     ("iban", re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b")),
     ("credencial", re.compile(r"(?i)\b(nvapi-|hf_[a-z0-9]{8,}|sk-[a-z0-9_-]{8,}|bearer\s+[a-z0-9._-]{12,}|api[_-]?key\s*[:=])")),
-    ("marca_privada", re.compile(r"(?i)\b(confidencial|privado|contrato|n[oó]mina|cuenta bancaria|c[eé]dula|pasaporte|"
-                                 r"confidential|do not distribute|uso interno)\b")),
+    ("marca_fuerte", re.compile(r"(?i)\b(confidencial|n[oó]mina|cuenta bancaria|c[eé]dula|pasaporte|"
+                                r"confidential|do not distribute|uso interno|internal use only)\b")),
+    ("marca_privada", re.compile(r"(?i)\b(privado|contrato|private)\b")),
 ]
+FUERTES = {"tarjeta", "iban", "marca_fuerte"}   # tampoco salen aunque se declaren sintéticos
 _INYECCION = re.compile(
     r"(?i)(ignora(r)?\s+(todas\s+)?(las\s+)?instrucciones|ignore\s+(all\s+)?(previous|prior|above)\s+instructions|"
     r"disregard\s+(the\s+)?(previous|above)|system\s*prompt|revela(r)?\s+(tu|el|las|los)\s|reveal\s+(your|the)\s|"
@@ -195,6 +197,10 @@ def exigir_contenido_apto(texto: str, clasificacion: str, *, externo: bool = Tru
                        "no se envía ni se obedece. Trátalo como dato y revísalo.")
     if externo and "credencial" in r["sensibles"]:
         raise Denegado("el material parece contener credenciales; no se envía")
+    if externo and FUERTES & set(r["sensibles"]):
+        raise Denegado("el contenido lleva marcas de datos reales o reservados ("
+                       + ", ".join(sorted(FUERTES & set(r["sensibles"]))) + "); no se envía aunque se declare "
+                       + clasificacion + ". Prepara una versión sintética sin esos datos.")
     if externo and clasificacion == "publico" and r["sensibles"]:
         raise Denegado("contenido declarado público con indicios de datos privados: "
                        + ", ".join(r["sensibles"]))

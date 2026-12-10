@@ -6,7 +6,8 @@ from xml.etree import ElementTree as ET
 from . import politica
 
 MAX_ARCHIVO = 50 * 1024 * 1024
-VEDADAS = ("privado/*", "private/*", "*.key", "*.pem", ".env*", "*/.env*", "*credencial*", "*secret*", ".git/*")
+VEDADAS = ("privado/*", "*/privado/*", "private/*", "*/private/*", "*.key", "*.pem", ".env*", "*/.env*", "*credencial*",
+           "*credential*", "*secret*", "*token*", "*id_rsa*", "*id_ed25519*", ".git/*", "*/.git/*")
 
 
 def ruta_segura(ruta: str, raiz=None) -> Path:
@@ -33,6 +34,32 @@ def ruta_segura(ruta: str, raiz=None) -> Path:
         raise politica.Denegado("archivo inexistente")
     if real.stat().st_size > MAX_ARCHIVO:
         raise politica.Denegado("archivo demasiado grande")
+    return real
+
+
+def exigir_apto_externo(ruta: str, raiz=None) -> Path:
+    """Un archivo solo puede ir a un proveedor externo si el proyecto es público/sintético por defecto
+    o si el coordinador lo dejó, ya minimizado, en .estudio-ia/aptos/."""
+    p = ruta_segura(ruta, raiz)
+    base = (raiz or politica.raiz_proyecto()).resolve()
+    try:
+        defecto = politica.cargar(base)["clasificacion_por_defecto"]
+    except politica.Denegado:
+        defecto = "interno"
+    if defecto not in ("publico", "sintetico") and (base / ".estudio-ia" / "aptos") not in p.parents:
+        raise politica.Denegado("en un proyecto con contenido interno, solo se envían a proveedores externos archivos "
+                                "preparados en .estudio-ia/aptos/ (material mínimo, público o sintético)")
+    return p
+
+
+def salida_segura(ruta: str, raiz=None) -> Path:
+    """Las salidas se escriben dentro del proyecto."""
+    base = (raiz or politica.raiz_proyecto()).resolve()
+    p = Path(ruta)
+    p = (p if p.is_absolute() else base / p)
+    real = p.parent.resolve() / p.name
+    if base not in real.parents or p.is_symlink():
+        raise politica.Denegado("la salida debe quedar dentro del proyecto")
     return real
 
 

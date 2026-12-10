@@ -19,6 +19,7 @@ for G in $(oci bv volume list --compartment-id "$T" --all --query 'data[?"lifecy
 echo "GB de bloques en uso: $SUMA   → libres dentro del tope gratuito: $((200-SUMA)) GB"
 echo; echo "== Copias de volumen (tope gratuito: 5) =="; oci bv backup list --compartment-id "$T" --all --query 'length(data)' 2>/dev/null
 echo; echo "== Object Storage (tope gratuito: 20 GB) =="; oci os bucket list --compartment-id "$T" --query 'data[].name' --output table 2>/dev/null
+echo; echo "AVISO: solo se revisa el compartimento raíz. Si tienes otros compartimentos, sus recursos también cuentan: revísalos en la consola."
 echo; echo "== Tipo de cuenta =="
 echo "Compruébalo a mano: menú ☰ → Billing & Cost Management → Upgrade and Manage Payment. Debe decir 'Always Free' o 'Free Trial'."
 echo "Un saldo promocional (Free Trial) NO es cuota permanente: caduca. Si dice 'Pay As You Go', un exceso SÍ se cobra."

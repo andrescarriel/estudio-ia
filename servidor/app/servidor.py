@@ -77,13 +77,15 @@ class M(BaseHTTPRequestHandler):
     server_version = "estudio-ia"
     sys_version = ""
     protocol_version = "HTTP/1.1"
+    timeout = 30                              # un cliente lento no retiene el hilo indefinidamente
 
     def log_message(self, fmt, *a):          # nunca se registran credenciales ni cuerpos
         sys.stderr.write("%s %s %s\n" % (nucleo.ahora(), self.command, re.sub(r"\?.*", "", self.path)[:80]))
 
     def _fin(self, estado: int, cuerpo: bytes, tipo: str = "application/json", extra: dict | None = None) -> None:
+        self.close_connection = True          # una petición por conexión: sin restos de cuerpo reinterpretables
         self.send_response(estado)
-        for k, v in {"Content-Type": tipo, "Content-Length": str(len(cuerpo)), "Cache-Control": "no-store",
+        for k, v in {"Connection": "close", "Content-Type": tipo, "Content-Length": str(len(cuerpo)), "Cache-Control": "no-store",
                      "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
                      **(extra or {})}.items():
@@ -109,16 +111,26 @@ class M(BaseHTTPRequestHandler):
         return c
 
     def _cuerpo(self, maximo: int) -> bytes:
+        if self.headers.get("Transfer-Encoding"):
+            raise nucleo.Error(411, "se requiere Content-Length")
         n = int(self.headers.get("Content-Length") or 0)
+        if n < 0:
+            raise nucleo.Error(400, "Content-Length inválido")
         if n > maximo:
             raise nucleo.Error(413, "cuerpo demasiado grande; usa la carga por trozos")
         return self.rfile.read(n) if n else b""
 
     def _sesion(self) -> dict:
         m = re.search(r"(?:^|;\s*)eia_s=([A-Za-z0-9_-]{20,})", self.headers.get("Cookie", ""))
+        ahora_ = time.time()
+        for k in [k for k, v in list(_sesiones.items()) if v[1] < ahora_]:
+            _sesiones.pop(k, None)
         s = _sesiones.get(m.group(1)) if m else None
-        if not s or s[1] < time.time():
+        if not s:
             raise nucleo.Error(401, "sesión caducada")
+        if not ALM.vigente(s[0]["id"]):       # una credencial revocada invalida también su sesión
+            _sesiones.pop(m.group(1), None)
+            raise nucleo.Error(401, "credencial revocada")
         return s[0]
 
     def _despachar(self) -> None:
@@ -177,7 +189,9 @@ class M(BaseHTTPRequestHandler):
                 return self._fin(200, datos, "application/octet-stream", {"X-Content-SHA256": meta["hash"]})
             if sub in ("/proponer", "/aprobar") and met == "POST":
                 cuerpo = json.loads(self._cuerpo(8192) or b"{}")
-                return self._json(200, ALM.transicion(c, did, "propuesta" if sub == "/proponer" else "aprobado", str(cuerpo.get("nota", ""))))
+                v = cuerpo.get("version")
+                return self._json(200, ALM.transicion(c, did, "propuesta" if sub == "/proponer" else "aprobado", str(cuerpo.get("nota", "")),
+                                                      version=v if isinstance(v, int) else None))
         if p == "/v1/borradores" and met == "POST":
             b = json.loads(self._cuerpo(MAX_JSON))
             # cualquier campo "proyecto" del cuerpo se ignora: el alcance lo fija la credencial

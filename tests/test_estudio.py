@@ -5,6 +5,7 @@ from pathlib import Path
 
 os.environ["ESTUDIO_IA_SIN_RED"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.dont_write_bytecode = True
 from estudio_ia import politica, registro, red, nemotron, wan, voz, documentos, memoria, edicion, calidad, remoto  # noqa: E402
 
 
@@ -178,6 +179,50 @@ class Seguridad(Base):
         with self.assertRaises(politica.Denegado):
             politica.autorizar(destino="nvidia_chat", operacion="critica", clasificacion="publico", timeout_s=0)
 
+    def test_declarar_sintetico_no_abre_la_puerta_a_datos_reales(self):
+        f = self.red(OK_CHAT)
+        for malo in ("CONFIDENCIAL: nómina de marzo", "Tarjeta 4111 1111 1111 1111", "IBAN ES9121000418450200051332", "Uso interno. No distribuir."):
+            with self.assertRaises(politica.Denegado, msg=malo):
+                nemotron.criticar(problema="resume", evidencia=malo, clasificacion="sintetico")
+        with self.assertRaises(politica.Denegado):
+            wan.generar(p=wan.plan(prompt="Rótulo con la palabra CONFIDENCIAL sobre una mesa"), clasificacion="sintetico")
+        self.assertEqual(f.llamadas, [])
+
+    def test_archivo_de_proyecto_interno_solo_sale_desde_aptos(self):
+        import estudio as cli
+        self.proyecto("demo-a", self.dir, self.destinos, clasificacion_por_defecto="interno")
+        (self.dir / "informe.txt").write_text("Texto que alguien declara sintético.")
+        (self.dir / ".estudio-ia" / "aptos").mkdir()
+        (self.dir / ".estudio-ia" / "aptos" / "min.txt").write_text("Caso ficticio minimizado.")
+        f = self.red(OK_CHAT)
+        with self.assertRaises(politica.Denegado):
+            cli._txt("@informe.txt", True)
+        self.assertEqual(cli._txt("@.estudio-ia/aptos/min.txt", True), "Caso ficticio minimizado.")
+        self.assertEqual(f.llamadas, [])
+
+    def test_rutas_vedadas_en_cualquier_nivel_y_salidas_dentro_del_proyecto(self):
+        for rel in ("docs/privado/a.txt", "sub/private/k.txt", "conf/id_rsa", "x/api_token.txt"):
+            (self.dir / rel).parent.mkdir(parents=True, exist_ok=True); (self.dir / rel).write_text("x")
+            with self.assertRaises(politica.Denegado, msg=rel):
+                documentos.extraer(rel)
+        with self.assertRaises(politica.Denegado):
+            documentos.salida_segura("/tmp/fuera.mp3")
+        with self.assertRaises(politica.Denegado):
+            documentos.salida_segura("../fuera.mp3")
+
+    def test_sondeo_respeta_simulacion_pausas_y_deja_bitacora(self):
+        from estudio_ia import diagnostico
+        self.proyecto("demo-a", self.dir, {"nvidia_chat": "simulacion", "wan": "desactivado", "elevenlabs": "vivo"})
+        registro.pausar("elevenlabs", time.time() + 3600, "cuota")
+        f = self.red((200, {}, b"{}"))
+        r = diagnostico.sondear()
+        self.assertEqual(f.llamadas, [])
+        self.assertIn("simulación", r["nvidia_chat"]); self.assertIn("sin sondeo", r["wan"]); self.assertIn("pausa", r["elevenlabs"])
+        registro.quitar_pausa("elevenlabs")
+        diagnostico.sondear()
+        self.assertEqual(len(f.llamadas), 1)
+        self.assertEqual([x["operacion"] for x in registro.leer()], ["sondeo"])
+
     def test_ocr_rechaza_pdf(self):
         (self.dir / "doc.pdf").write_bytes(b"%PDF-1.4 sintetico")
         f = self.red()
@@ -258,7 +303,51 @@ class Fallos(Base):
         p = wan.plan(prompt="Plano sintético con respuesta falsa")
         self.red(CFG, EV(), (200, {}, iter([SSE(msg="process_completed", event_id="e", success=True, output={"data": [{"video": {"path": "/tmp/x.mp4"}}, 1]})])),
                  (200, {}, b"<html>no soy video</html>"))
+        f = red._transporte
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "descarga_pendiente")
+        f.guion.append((200, {}, b"<html>sigue sin ser video</html>"))
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "descarga_pendiente")
+        self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 1)                     # reintenta la descarga, no el render
+
+    def test_video_fallos_ambiguos_tras_enviar_no_duplican(self):
+        casos = {"pasarela 502": (502, {}, b"bad gateway"), "corte": red.ErrorHTTP("proveedor_caido", None, "reset"),
+                 "cuerpo no JSON": (200, {}, b"<html>"), "sin event_id": (200, {}, b"{}")}
+        for i, (nombre, resp) in enumerate(casos.items()):
+            p = wan.plan(prompt=f"Plano sintético ambiguo {i}")
+            f = self.red(CFG, resp, red.ErrorHTTP("timeout", None, "x"), red.ErrorHTTP("timeout", None, "x"), CFG, EV())
+            t = wan.generar(p=p, clasificacion="sintetico", timeout_s=20)
+            self.assertIn(t["estado"], ("desconocido",), nombre)
+            wan.generar(p=p, clasificacion="sintetico", timeout_s=20)
+            self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 1, nombre)
+        p = wan.plan(prompt="Plano sintético terminado sin archivo")
+        f = self.red(CFG, EV(), (200, {}, iter([SSE(msg="process_completed", event_id="e", success=True, output={"data": [None, 1]})])),
+                     red.ErrorHTTP("timeout", None, "x"), CFG, EV())
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "desconocido")
+        wan.generar(p=p, clasificacion="sintetico", timeout_s=20)
+        self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 1)
+
+    def test_video_rechazo_4xx_explicito_permite_nuevo_intento(self):
+        p = wan.plan(prompt="Plano sintético rechazado")
+        f = self.red(CFG, (422, {}, b"invalid"), CFG, EV(), (200, {}, iter([SSE(msg="close_stream")])))
         self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "fallido")
+        wan.generar(p=p, clasificacion="sintetico", timeout_s=20)
+        self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 2)
+
+    def test_reanuda_tras_timeout_de_envio_sin_event_id(self):
+        mp4 = self.dir / "s.mp4"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x256:d=1:r=24", "-pix_fmt", "yuv420p", str(mp4)], check=True)
+        p = wan.plan(prompt="Plano sintético que sí se aceptó", duracion=1, ancho=320, alto=256)
+        f = self.red(CFG, red.ErrorHTTP("timeout", None, "x"),
+                     (200, {}, iter([SSE(msg="process_completed", event_id="zz", success=True, output={"data": [{"video": {"path": "/t/v.mp4"}}, 3]})])),
+                     (200, {}, mp4.read_bytes()))
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "desconocido")
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["estado"], "completo")
+        self.assertEqual([m for m, *_ in f.llamadas].count("POST"), 1)
+
+    def test_falsa_cuota_no_pausa(self):
+        self.red((500, {}, b"internal error near quota table"))
+        self.assertEqual(nemotron.criticar(problema="p", clasificacion="sintetico")["error"], "proveedor_caido")
+        self.assertEqual(registro.leer_pausas(), {})
 
     def test_video_anonimo_es_configuracion_sin_pausa(self):
         self.red(CFG, EV(), (200, {}, iter([SSE(msg="process_completed", event_id="e", success=False, output={
@@ -325,13 +414,11 @@ class Memoria(Base):
                          procedencia={"archivo": "reporte.xlsx", "ref": "Ventas!C2"})
         self.assertTrue(memoria.alta(tipo="decision", titulo="Precio del curso", texto="Precio vigente: US$20 por unidad.")["duplicado"])
         memoria.proponer(a["id"])
-        os.environ["ESTUDIO_IA_ROL"] = "agente"
         with self.assertRaises(politica.Denegado):
-            memoria.aprobar(a["id"], confirmo=True)
-        os.environ.pop("ESTUDIO_IA_ROL")
+            memoria.aprobar(a["id"], version=2, confirmo=False)
         with self.assertRaises(politica.Denegado):
-            memoria.aprobar(a["id"], confirmo=False)
-        ap = memoria.aprobar(a["id"], confirmo=True)
+            memoria.aprobar(a["id"], version=1, confirmo=True)                             # no es la última versión
+        ap = memoria.aprobar(a["id"], version=2, confirmo=True)
         b = memoria.alta(tipo="decision", titulo="Precio del curso", texto="Propuesta: subir a US$25 por unidad.", de=a["id"], clasificacion="sintetico")
         self.assertEqual((b["version"], b["estado"]), (ap["version"] + 1, "borrador"))
         self.assertEqual(memoria.vigente(a["id"])["version"], ap["version"])              # la propuesta no sustituye lo aprobado
@@ -342,6 +429,8 @@ class Memoria(Base):
         v = memoria.ver(a["id"], 1)
         self.assertTrue(v["hash_verificado"]); self.assertEqual(v["hash"], registro.sha256("Precio vigente: US$20 por unidad."))
         self.assertEqual(len(memoria.historial(a["id"])), 4)
+        with self.assertRaises(politica.Denegado):
+            memoria.aprobar(a["id"], version=4, confirmo=True)                             # un borrador no se aprueba sin propuesta
 
     def test_memoria_ignora_registros_de_otro_proyecto(self):
         a = memoria.alta(tipo="nota", titulo="Nota A", texto="contenido alfa sintético", clasificacion="sintetico")

@@ -115,7 +115,7 @@ def ocr_pagina(*, imagen: str, clasificacion: str, timeout_s: float = 120, proye
     aut = politica.autorizar(destino="nvidia_parse", operacion="ocr_pagina", clasificacion=clasificacion,
                              timeout_s=timeout_s, proyecto_esperado=proyecto, raiz=raiz)
     from . import documentos
-    p = documentos.ruta_segura(imagen, raiz)
+    p = documentos.exigir_apto_externo(imagen, raiz)
     datos = p.read_bytes()
     tipo = tipo_imagen(datos)
     if tipo is None:

@@ -96,7 +96,7 @@ def _seguir(t: dict, aut: dict, timeout_s: float, raiz) -> dict:
                 m = json.loads(linea[5:].strip())
             except Exception:
                 continue
-            if m.get("event_id") not in (None, t.get("event_id")):
+            if t.get("event_id") and m.get("event_id") not in (None, t["event_id"]):
                 continue
             if m.get("msg") in ("process_completed", "unexpected_error"):
                 fin = m
@@ -134,8 +134,8 @@ def _seguir(t: dict, aut: dict, timeout_s: float, raiz) -> dict:
         semilla = datos[1] if len(datos) > 1 else None
     except Exception:
         ruta, semilla = None, None
-    if not ruta:
-        t["estado"], t["detalle"] = "fallido", "respuesta sin archivo de video"
+    if not ruta:                                  # el render ocurrió: reenviar lo duplicaría
+        t["estado"], t["detalle"] = "desconocido", "render terminado pero la respuesta no trae archivo"
         _guardar(t, raiz)
         return t
     t.update(estado="render_listo", ruta_remota=ruta, semilla_usada=semilla)
@@ -173,9 +173,9 @@ def _descargar(t: dict, aut: dict, raiz) -> dict:
     destino.write_bytes(r.cuerpo)
     try:
         info = validar_mp4(destino)
-    except politica.Denegado as e:
+    except politica.Denegado as e:                # se conserva ruta_remota: se reintenta la descarga, no el render
         destino.unlink(missing_ok=True)
-        t["estado"], t["detalle"] = "fallido", str(e)
+        t["estado"], t["detalle"] = "descarga_pendiente", str(e)
         _guardar(t, raiz)
         return t
     t.update(estado="completo", archivo=str(destino.relative_to(politica.dir_estado(raiz).parent)),
@@ -227,30 +227,32 @@ def generar(*, p: dict, clasificacion: str, timeout_s: float = 600, proyecto: st
     except http.ErrorHTTP as e:                 # aún no se envió nada: se puede reintentar más tarde
         registro.anotar(raiz, **base, id=rid, estado=e.clase, http=e.estado, nota="fallo antes de enviar")
         return {**t, "estado": "no_enviado", "detalle": f"{e.clase}: {e.detalle}"[:200]}
-    t["sesion"] = uuid.uuid4().hex
+    t.update(sesion=uuid.uuid4().hex, estado="enviado", detalle="enviando")
+    _guardar(t, raiz)                        # se persiste ANTES del envío: si el proceso muere, no se duplica
+    ev = None
     try:
         r = http.solicitar("POST", f"https://{aut['host']}{aut['ruta']}", host_permitido=aut["host"],
                            cabeceras={"Content-Type": "application/json"},
                            cuerpo=json.dumps({"data": datos, "fn_index": fn, "session_hash": t["sesion"],
                                               "event_data": None, "trigger_id": None}).encode(), timeout=60, rid=rid)
-        ev = r.json().get("event_id")
+        try:
+            ev = r.json().get("event_id")
+        except Exception:
+            ev = None
     except http.ErrorHTTP as e:
-        if e.clase == "timeout":            # no sabemos si el Space aceptó el trabajo
-            t["estado"], t["detalle"] = "desconocido", "timeout al enviar; no se reenvía"
-        elif e.clase == "cuota":
+        rechazo_claro = e.estado is not None and 400 <= e.estado < 500      # el Space dijo que NO lo aceptó
+        if e.clase == "cuota":
             registro.pausar("wan", e.reintentar_en, e.detalle, raiz)
             t["estado"], t["detalle"] = "cuota", e.detalle
-        else:
-            t["estado"], t["detalle"] = "fallido", f"{e.clase} {e.estado or ''}: {e.detalle}"[:200]
+        elif rechazo_claro:
+            t["estado"], t["detalle"] = "fallido", f"{e.clase} {e.estado}: {e.detalle}"[:200]
+        else:                                # timeout, corte, 5xx de pasarela: pudo aceptarse. No se reenvía.
+            t["estado"], t["detalle"] = "desconocido", f"{e.clase} {e.estado or ''} al enviar; no se reenvía"
         _guardar(t, raiz)
         registro.anotar(raiz, **base, id=rid, estado=e.clase, http=e.estado, duracion_s=round(time.time() - t0, 1))
         return t
-    if not ev:
-        t["estado"], t["detalle"] = "fallido", "el Space no devolvió identificador de evento"
-        _guardar(t, raiz)
-        return t
-    t.update(estado="enviado", event_id=ev)
-    _guardar(t, raiz)                        # se persiste ANTES de esperar el resultado
+    t.update(event_id=ev, detalle="" if ev else "aceptado sin identificador de evento")
+    _guardar(t, raiz)
     t = _seguir(t, aut, timeout_s, raiz)
     registro.anotar(raiz, **base, id=rid, estado=t["estado"], duracion_s=round(time.time() - t0, 1),
                     uso={"video_s": t.get("video", {}).get("duracion_s")}, version_resultado=t.get("sha256", "")[:16],

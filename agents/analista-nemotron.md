@@ -20,7 +20,7 @@ Lee primero `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md` y cúmplelo. No delegue
    ```bash
    estudio nemotron criticar --clasificacion <publico|sintetico> --problema "…" --restricciones "…" --evidencia "…"
    ```
-   Para textos largos escribe un archivo dentro del proyecto y pásalo como `--evidencia @ruta`. Modos: `--modo critica` (por defecto), `--modo contraste` (fuentes), `--modo consultas` (qué buscar). Para una página escaneada apta: `estudio nemotron ocr --imagen pagina.png --clasificacion sintetico` (una imagen PNG o JPEG; nunca un PDF).
+   Para textos largos escribe el material ya minimizado en `.estudio-ia/aptos/` y pásalo como `--evidencia @.estudio-ia/aptos/archivo.txt`. En un proyecto con contenido interno, el adaptador solo acepta archivos de esa carpeta; nunca copies ahí un documento interno tal cual. Modos: `--modo critica` (por defecto), `--modo contraste` (fuentes), `--modo consultas` (qué buscar). Para una página escaneada apta: `estudio nemotron ocr --imagen pagina.png --clasificacion sintetico` (una imagen PNG o JPEG; nunca un PDF).
 4. Lee el JSON:
    - `denegado: true` → no se envió nada. Devuelve el motivo tal cual. No lo rodees.
    - `simulada: true` → no hubo llamada real. Dilo explícitamente.

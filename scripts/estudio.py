@@ -8,10 +8,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from estudio_ia import politica, registro, VERSION  # noqa: E402
 
 
-def _txt(v: str | None) -> str:
+def _txt(v: str | None, externo: bool = False) -> str:
     if v and v.startswith("@"):
         from estudio_ia import documentos
-        return documentos.ruta_segura(v[1:]).read_text(encoding="utf-8", errors="replace")
+        f = documentos.exigir_apto_externo(v[1:]) if externo else documentos.ruta_segura(v[1:])
+        return f.read_text(encoding="utf-8", errors="replace")
     return v or ""
 
 
@@ -75,12 +76,13 @@ def main(argv=None) -> int:
     x = ss.add_parser("alta"); x.add_argument("--tipo", required=True); x.add_argument("--titulo", required=True)
     x.add_argument("--texto", required=True, help="texto o @archivo"); x.add_argument("--clasificacion")
     x.add_argument("--url"); x.add_argument("--archivo"); x.add_argument("--ref", help="página, hoja!celda…")
-    x.add_argument("--de", help="id del registro al que añade versión"); x.add_argument("--autor", default="claude")
+    x.add_argument("--de", help="id del registro al que añade versión")
     x = ss.add_parser("buscar"); x.add_argument("consulta"); x.add_argument("--tipo"); x.add_argument("--limite", type=int, default=10)
     x = ss.add_parser("ver"); x.add_argument("id"); x.add_argument("--version", type=int)
     x = ss.add_parser("historial"); x.add_argument("id")
     x = ss.add_parser("proponer"); x.add_argument("id"); x.add_argument("--nota", default="")
-    x = ss.add_parser("aprobar"); x.add_argument("id"); x.add_argument("--confirmo", action="store_true"); x.add_argument("--nota", default="")
+    x = ss.add_parser("aprobar"); x.add_argument("id"); x.add_argument("--version", type=int, required=True, help="versión exacta revisada por el usuario")
+    x.add_argument("--confirmo", action="store_true"); x.add_argument("--nota", default="")
 
     s = sub.add_parser("servidor"); ss = s.add_subparsers(dest="acc", required=True)
     ss.add_parser("salud")
@@ -135,7 +137,7 @@ def _despachar(a, P):
     if c == "nemotron":
         from estudio_ia import nemotron
         if acc == "criticar":
-            return nemotron.criticar(problema=_txt(a.problema), restricciones=_txt(a.restricciones), evidencia=_txt(a.evidencia),
+            return nemotron.criticar(problema=_txt(a.problema, True), restricciones=_txt(a.restricciones, True), evidencia=_txt(a.evidencia, True),
                                      clasificacion=a.clasificacion, modo=a.modo, timeout_s=a.timeout, proyecto=P)
         return nemotron.ocr_pagina(imagen=a.imagen, clasificacion=a.clasificacion, timeout_s=a.timeout, proyecto=P)
     if c == "wan":
@@ -153,15 +155,19 @@ def _despachar(a, P):
         if acc == "voces":
             return voz.voces(proyecto=P)
         if acc == "srt":
-            Path(a.salida).write_text(voz.srt_desde_alineacion(json.loads(Path(a.alineacion).read_text())), encoding="utf-8")
+            from estudio_ia import documentos
+            al = json.loads(documentos.ruta_segura(a.alineacion).read_text())
+            documentos.salida_segura(a.salida).write_text(voz.srt_desde_alineacion(al), encoding="utf-8")
             return {"srt": a.salida}
         return voz.locucion(texto=_txt(a.texto), salida=a.salida, permiso_usuario=a.permiso_usuario, proyecto=P)
     if c == "video":
         from estudio_ia import edicion
         if acc == "maqueta":
-            return edicion.maqueta(json.loads(_txt(a.planos)), a.salida, ancho=a.ancho, alto=a.alto)
+            from estudio_ia import documentos
+            return edicion.maqueta(json.loads(_txt(a.planos)), str(documentos.salida_segura(a.salida)), ancho=a.ancho, alto=a.alto)
         if acc == "montar":
-            return edicion.montar(a.clips, a.salida, audio=a.audio, srt=a.srt, quemar_subtitulos=a.quemar, ancho=a.ancho,
+            from estudio_ia import documentos
+            return edicion.montar(a.clips, str(documentos.salida_segura(a.salida)), audio=a.audio, srt=a.srt, quemar_subtitulos=a.quemar, ancho=a.ancho,
                                   alto=a.alto, fps=a.fps, rotulos=json.loads(a.rotulos) if a.rotulos else None)
         sn = {"si": True, "no": False, None: None}
         return edicion.verificar(a.archivo, duracion=a.duracion, aspecto=a.aspecto, audio=sn[a.audio],
@@ -184,7 +190,7 @@ def _despachar(a, P):
         if acc == "alta":
             proc = {k: v for k, v in (("url", a.url), ("archivo", a.archivo), ("ref", a.ref)) if v}
             return memoria.alta(tipo=a.tipo, titulo=a.titulo, texto=_txt(a.texto), clasificacion=a.clasificacion,
-                                procedencia=proc, de=a.de, autor=a.autor, proyecto=P)
+                                procedencia=proc, de=a.de, proyecto=P)
         if acc == "buscar":
             return memoria.buscar(a.consulta, tipo=a.tipo, limite=a.limite, proyecto=P)
         if acc == "ver":
@@ -193,7 +199,7 @@ def _despachar(a, P):
             return memoria.historial(a.id, proyecto=P)
         if acc == "proponer":
             return memoria.proponer(a.id, nota=a.nota, proyecto=P)
-        return memoria.aprobar(a.id, confirmo=a.confirmo, nota=a.nota, proyecto=P)
+        return memoria.aprobar(a.id, version=a.version, confirmo=a.confirmo, nota=a.nota, proyecto=P)
     if c == "servidor":
         from estudio_ia import remoto
         if acc == "salud":

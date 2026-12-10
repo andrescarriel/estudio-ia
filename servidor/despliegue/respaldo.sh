@@ -17,7 +17,7 @@ case "${1:-}" in
 --ahora)
   python3 /opt/estudio-ia/gestion.py --datos "$DATOS" respaldar --destino "$DEST" --clave "$CLAVE"
   ULT="$(ls -t "$DEST"/*.gpg | head -1)"; T="$(mktemp -d)"
-  python3 /opt/estudio-ia/gestion.py restaurar --copia "$ULT" --destino "$T/r" --clave "$CLAVE" && echo "restauración de prueba: correcta"
+  if python3 /opt/estudio-ia/gestion.py restaurar --copia "$ULT" --destino "$T/r" --clave "$CLAVE"; then echo "restauración de prueba: correcta"; else echo "RESTAURACIÓN DE PRUEBA FALLIDA: no confíes en esta copia"; rm -rf "$T"; exit 1; fi
   rm -rf "$T"; ls -t "$DEST"/*.gpg | tail -n +8 | xargs -r rm -f          # conserva 7 copias
   # Copia fuera de la VM (opcional, 20 GB gratis en Object Storage de Oracle): descomenta tras crear un bucket privado.
   # oci os object put --auth instance_principal -bn estudio-ia-copias --file "$ULT" --no-overwrite

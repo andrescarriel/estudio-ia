@@ -101,10 +101,13 @@ class Servidor(unittest.TestCase):
         self.assertEqual(self.alta(self.t_lectura, "x", titulo="No debe entrar")[0], 403)
         self.assertEqual(self.http("POST", f"/v1/documentos/{self.doc}/aprobar", self.t_a, {})[0], 403)   # un agente no aprueba
         self.assertEqual(json.loads(self.http("POST", f"/v1/documentos/{self.doc}/proponer", self.t_a, {"nota": "lista"})[1])["estado"], "propuesta")
-        ap = json.loads(self.http("POST", f"/v1/documentos/{self.doc}/aprobar", self.t_usuario, {})[1])
+        self.assertEqual(self.http("POST", f"/v1/documentos/{self.doc}/aprobar", self.t_usuario, {})[0], 400)       # exige versión exacta
+        self.assertEqual(self.http("POST", f"/v1/documentos/{self.doc}/aprobar", self.t_usuario, {"version": 2})[0], 409)  # ya no es la última
+        ap = json.loads(self.http("POST", f"/v1/documentos/{self.doc}/aprobar", self.t_usuario, {"version": 3})[1])
         self.assertEqual(ap["estado"], "aprobado")
         d = json.loads(self.alta(self.t_a, "Propuesta ficticia: subir el presupuesto a 300 dólares.", de=self.doc)[1])
         self.assertEqual(d["estado"], "borrador"); self.assertEqual(d["version_vigente_aprobada"], ap["version"])
+        self.assertEqual(self.http("POST", f"/v1/documentos/{self.doc}/aprobar", self.t_usuario, {"version": d["version"]})[0], 409)  # borrador sin proponer
         r = json.loads(self.http("GET", "/v1/buscar?q=presupuesto", self.t_a)[1])["resultados"]
         self.assertEqual(r[0]["estado"], "aprobado")                                               # lo aprobado va primero
         for m, ruta in (("DELETE", f"/v1/documentos/{self.doc}"), ("POST", "/v1/shell"), ("POST", "/v1/sql"), ("GET", "/v1/../registro.json")):
@@ -118,6 +121,39 @@ class Servidor(unittest.TestCase):
         self.assertEqual(json.loads(b)["nombre"], "fuera.txt")                                     # el nombre nunca es una ruta
         self.assertFalse(list(Path(self.datos).parent.glob("fuera.txt")))
 
+    def test_04b_bomba_zip_y_conexiones_lentas(self):
+        import io, zipfile
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("word/document.xml", b"<a>" + b"0" * (210 * 1024 * 1024) + b"</a>")
+        self.assertEqual(self.alta(self.t_a, b.getvalue(), titulo="bomba", nombre="bomba.docx")[0], 413)
+        abiertas = []
+        for _ in range(9):                                                                          # clientes que no envían el cuerpo
+            s = socket.create_connection(("127.0.0.1", self.puerto)); abiertas.append(s)
+            s.sendall(b"POST /descargas/entrar HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n")
+        t0 = time.time()
+        e = self.http("GET", "/v1/salud", self.t_a)[0]
+        for s in abiertas:
+            s.close()
+        self.assertIn(e, (200, 503)); self.assertLess(time.time() - t0, 45)
+        time.sleep(0.5)
+        self.assertEqual(self.http("GET", "/v1/salud", self.t_a)[0], 200)
+        s = socket.create_connection(("127.0.0.1", self.puerto))                                    # el cuerpo no se reinterpreta como otra petición
+        contrabando = f"GET /v1/salud HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {self.t_b}\r\n\r\n".encode()
+        s.sendall(b"POST /v1/analisis HTTP/1.1\r\nHost: x\r\nContent-Length: " + str(len(contrabando)).encode() + b"\r\n\r\n" + contrabando)
+        s.settimeout(5); resp = b""
+        try:
+            while True:
+                c = s.recv(4096)
+                if not c:
+                    break
+                resp += c
+        except OSError:
+            pass
+        s.close()
+        self.assertEqual(resp.count(b"HTTP/1.1 "), 1); self.assertNotIn(b"beta", resp)
+        self.assertEqual(self.http("POST", "/v1/borradores", self.t_a, crudo=b"x", cab={"Content-Length": "-1"})[0], 400)
+
     def test_05_descarga_de_navegador_con_credencial_de_usuario(self):
         self.assertIn(b"credencial de usuario", self.http("GET", "/descargas")[1])
         self.assertEqual(self.http("POST", "/descargas/entrar", crudo=("t=" + self.t_a).encode())[0], 403)   # token de agente rechazado
@@ -129,6 +165,11 @@ class Servidor(unittest.TestCase):
         e, datos, cab2 = self.http("GET", f"/descargas/archivo?id={self.doc}&version=1", cab={"Cookie": galleta})
         self.assertEqual(hashlib.sha256(datos).hexdigest(), cab2["X-Content-SHA256"])
         self.assertEqual(self.http("GET", f"/descargas/archivo?id={self.doc}")[0], 401)
+        t2 = self.g("token", "alfa", "--rol", "usuario").stdout.strip()                             # revocar invalida también la sesión
+        g2 = self.http("POST", "/descargas/entrar", crudo=("t=" + t2).encode())[2]["Set-Cookie"].split(";")[0]
+        tid = [t["id"] for t in json.loads(self.g("tokens").stdout) if t["rol"] == "usuario"][-1]
+        self.g("revocar", tid)
+        self.assertEqual(self.http("GET", f"/descargas/archivo?id={self.doc}&version=1", cab={"Cookie": g2})[0], 401)
 
     def test_06_carga_reanudable(self):
         datos = os.urandom(300_000); h = hashlib.sha256(datos).hexdigest()
@@ -139,6 +180,8 @@ class Servidor(unittest.TestCase):
         self.assertEqual(r["reanudar_desde"], 100_000)
         self.http("PUT", f"/v1/cargas/{c}?desplazamiento=100000", self.t_a, crudo=datos[100_000:])
         self.assertEqual(self.http("PUT", f"/v1/cargas/{c}?desplazamiento=0", self.t_b, crudo=b"x")[0], 404)   # otra credencial no la ve
+        extra = [json.loads(self.http("POST", "/v1/cargas", self.t_a, {"total": 10})[1]) for _ in range(6)]
+        self.assertTrue(any("error" in x for x in extra))                                           # tope de cargas abiertas
         self.assertEqual(self.http("POST", f"/v1/cargas/{c}/cerrar", self.t_a, {"sha256": "0" * 64, "titulo": "g", "tipo": "documento", "clasificacion": "sintetico", "nombre": "g.txt"})[0], 409)
         e, b, _ = self.http("POST", f"/v1/cargas/{c}/cerrar", self.t_a, {"sha256": h, "titulo": "Grande", "tipo": "documento", "clasificacion": "sintetico", "nombre": "g.txt"})
         self.assertEqual((e, json.loads(b)["hash"]), (201, h))

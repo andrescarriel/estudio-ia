@@ -16,6 +16,11 @@ EXT = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".j
        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
        ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 MAX_ARCHIVO = int(os.environ.get("ESTUDIO_MAX_ARCHIVO_MB", "300")) * 1024 * 1024
+MAX_EXPANDIDO = 200 * 1024 * 1024          # tope absoluto del contenido descomprimido de un docx/xlsx
+MAX_XML = 40 * 1024 * 1024                 # tope por entrada leída en memoria
+MAX_CARGAS = 5
+import threading
+_cerrojo_cargas = threading.Lock()
 MIN_LIBRE = int(os.environ.get("ESTUDIO_MIN_LIBRE_MB", "1024")) * 1024 * 1024
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 _HEX = re.compile(r"^[a-f0-9]{16}$")
@@ -92,6 +97,9 @@ class Almacen:
                 self._guardar_reg(r)
                 return True
         return False
+
+    def vigente(self, tid: str) -> bool:
+        return any(t["id"] == tid and not t["revocado"] for t in self._reg()["tokens"])
 
     def tokens(self) -> list[dict]:
         return [{k: v for k, v in t.items() if k != "hash"} for t in self._reg()["tokens"]]
@@ -170,7 +178,7 @@ class Almacen:
                         raise Error(415, "contenedor con rutas peligrosas")
                     if any("vbaProject" in n or n.endswith(".bin") and "macro" in n.lower() for n in nombres):
                         raise Error(415, "documento con macros no admitido")
-                    if sum(i.file_size for i in z.infolist()) > 20 * MAX_ARCHIVO:
+                    if sum(i.file_size for i in z.infolist()) > MAX_EXPANDIDO or len(nombres) > 5000:
                         raise Error(413, "contenedor con expansión excesiva")
             except zipfile.BadZipFile:
                 raise Error(415, "contenedor dañado")
@@ -179,13 +187,20 @@ class Almacen:
     @staticmethod
     def extraer_texto(nombre: str, datos: bytes) -> str:
         ext = os.path.splitext(nombre)[1].lower()
+
+        def leer(z, n):                      # lectura acotada: nunca se expande una entrada entera sin límite
+            with z.open(n) as fh:
+                b = fh.read(MAX_XML + 1)
+            if len(b) > MAX_XML:
+                raise Error(413, "entrada demasiado grande dentro del documento")
+            return b
         try:
             if ext in (".txt", ".md", ".csv", ".json", ".srt"):
                 return datos.decode("utf-8", "replace")
             if ext == ".docx":
                 ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
                 with zipfile.ZipFile(io.BytesIO(datos)) as z:
-                    raiz = ET.fromstring(z.read("word/document.xml"))
+                    raiz = ET.fromstring(leer(z, "word/document.xml"))
                 return "\n".join(f"[párrafo {i}] " + "".join(t.text or "" for t in p.iter(ns + "t"))
                                  for i, p in enumerate(raiz.iter(ns + "p"), 1))
             if ext == ".xlsx":
@@ -195,10 +210,10 @@ class Almacen:
                     cad = []
                     if "xl/sharedStrings.xml" in z.namelist():
                         cad = ["".join(t.text or "" for t in si.iter(ns + "t"))
-                               for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(ns + "si")]
+                               for si in ET.fromstring(leer(z, "xl/sharedStrings.xml")).iter(ns + "si")]
                     for n in sorted(x for x in z.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", x)):
                         hoja = os.path.basename(n)[:-4]
-                        for c in ET.fromstring(z.read(n)).iter(ns + "c"):
+                        for c in ET.fromstring(leer(z, n)).iter(ns + "c"):
                             v, f = c.find(ns + "v"), c.find(ns + "f")
                             val = v.text if v is not None else ""
                             if c.get("t") == "s" and val.isdigit():
@@ -338,13 +353,20 @@ class Almacen:
         finally:
             con.close()
 
-    def transicion(self, cred: dict, doc_id: str, estado: str, nota: str = "") -> dict:
+    def transicion(self, cred: dict, doc_id: str, estado: str, nota: str = "", version: int | None = None) -> dict:
         pid = self._exigir(cred, "aprobar" if estado == "aprobado" else "escribir")
         if estado == "aprobado" and cred["rol"] != "usuario":
             raise Error(403, "solo el usuario aprueba")
         con = self._db(pid)
         try:
             m = self._meta(con, doc_id)
+            if estado == "aprobado":        # se aprueba exactamente la versión revisada, y solo si fue propuesta
+                if version is None:
+                    raise Error(400, "indica la versión exacta que apruebas")
+                if version != m["version"]:
+                    raise Error(409, f"la versión {version} ya no es la última ({m['version']}); revisa de nuevo")
+                if m["estado"] != "propuesta":
+                    raise Error(409, "solo se aprueba una versión en estado 'propuesta'")
             if m["estado"] == estado:
                 return {**m, "sin_cambio": True}
             f = con.execute("SELECT * FROM versiones WHERE doc_id=? AND version=?", (doc_id, m["version"])).fetchone()
@@ -372,11 +394,26 @@ class Almacen:
         pid = self._exigir(cred, "escribir")
         if not 0 < total <= MAX_ARCHIVO:
             raise Error(413, "tamaño inválido")
-        if self.espacio_libre() < MIN_LIBRE + total:
-            raise Error(507, "espacio insuficiente en el servidor")
-        cid = secrets.token_hex(8)
-        (self._dir(pid) / "cargas" / cid).write_bytes(b"")
-        (self._dir(pid) / "cargas" / f"{cid}.json").write_text(json.dumps({"total": total, "creado": time.time()}))
+        d = self._dir(pid) / "cargas"
+        with _cerrojo_cargas:
+            abiertas = 0
+            for j in list(d.glob("*.json")):                 # purga de cargas abandonadas (24 h)
+                try:
+                    viejo = time.time() - json.loads(j.read_text())["creado"] > 86400
+                except Exception:
+                    viejo = True
+                if viejo:
+                    j.unlink(missing_ok=True); j.with_suffix("").unlink(missing_ok=True)
+                else:
+                    abiertas += 1
+            if abiertas >= MAX_CARGAS:
+                raise Error(429, "demasiadas cargas abiertas en este proyecto; cierra o espera")
+            reservado = sum(json.loads(j.read_text())["total"] for j in d.glob("*.json"))
+            if self.espacio_libre() < MIN_LIBRE + total + reservado:
+                raise Error(507, "espacio insuficiente en el servidor")
+            cid = secrets.token_hex(8)
+            (d / cid).write_bytes(b"")
+            (d / f"{cid}.json").write_text(json.dumps({"total": total, "creado": time.time()}))
         return {"carga": cid, "recibido": 0, "total": total}
 
     def carga_trozo(self, cred: dict, cid: str, desplazamiento: int, datos: bytes) -> dict:
@@ -384,16 +421,19 @@ class Almacen:
         if not _HEX.match(cid):
             raise Error(404, "carga inexistente")
         f = self._dir(pid) / "cargas" / cid
-        if not f.exists():
-            raise Error(404, "carga inexistente en este proyecto")
-        total = json.loads(f.with_name(f"{cid}.json").read_text())["total"]
-        tam = f.stat().st_size
-        if desplazamiento != tam:                       # el cliente retoma desde 'recibido'
-            return {"carga": cid, "recibido": tam, "total": total, "reanudar_desde": tam}
-        if tam + len(datos) > total:
-            raise Error(413, "excede el tamaño declarado")
-        with open(f, "ab") as fh:
-            fh.write(datos)
+        with _cerrojo_cargas:                                 # comprobación y escritura atómicas
+            if not f.exists():
+                raise Error(404, "carga inexistente en este proyecto")
+            total = json.loads(f.with_name(f"{cid}.json").read_text())["total"]
+            tam = f.stat().st_size
+            if desplazamiento != tam:                         # el cliente retoma desde 'recibido'
+                return {"carga": cid, "recibido": tam, "total": total, "reanudar_desde": tam}
+            if tam + len(datos) > total:
+                raise Error(413, "excede el tamaño declarado")
+            if self.espacio_libre() < MIN_LIBRE + len(datos):
+                raise Error(507, "espacio insuficiente en el servidor")
+            with open(f, "ab") as fh:
+                fh.write(datos)
         return {"carga": cid, "recibido": tam + len(datos), "total": total}
 
     def carga_cerrar(self, cred: dict, cid: str, sha256: str, **meta) -> dict:

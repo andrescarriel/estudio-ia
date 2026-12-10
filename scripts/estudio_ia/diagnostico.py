@@ -51,22 +51,38 @@ SONDAS = {  # GET sin costo. Un 401/403 indica secreto ausente o sin alcance par
 
 
 def sondear(raiz=None) -> dict:
+    """Solo destinos en modo 'vivo', pasando por la compuerta, respetando pausas y dejando bitácora."""
     out = {}
     try:
-        pol = politica.cargar(raiz)
+        politica.cargar(raiz)
     except politica.Denegado as e:
         return {"error": str(e)}
+    prov = {"nvidia_chat": "nvidia", "wan": "wan", "elevenlabs": "elevenlabs"}
     for dest, (host, ruta, requiere_secreto) in SONDAS.items():
-        if pol["destinos"][dest] == "desactivado":
-            out[dest] = "desactivado por política (sin sondeo)"
+        try:
+            aut = politica.autorizar(destino=dest, operacion="sondeo", clasificacion="publico", timeout_s=20, raiz=raiz)
+            if aut["modo"] != "vivo":
+                out[dest] = "en simulación: no se sondea"
+                continue
+            registro.exigir_sin_pausa(prov[dest], raiz)
+        except politica.Denegado as e:
+            out[dest] = f"sin sondeo: {e}"
             continue
         try:
-            r = red.solicitar("GET", f"https://{host}{ruta}", host_permitido=host, timeout=20, max_bytes=2_000_000)
+            r = red.solicitar("GET", f"https://{host}{ruta}", host_permitido=aut["host"], timeout=20, max_bytes=2_000_000)
             out[dest] = f"alcanzable (HTTP {r.estado})" + ("; secreto aceptado" if requiere_secreto else
                                                            "; esta ruta no demuestra el secreto")
+            registro.anotar(raiz, proyecto=aut["proyecto"], proveedor=prov[dest], operacion="sondeo", estado="ok",
+                            http=r.estado, costo=aut["costo"], duracion_s=round(r.duracion, 2))
         except red.ErrorHTTP as e:
             out[dest] = f"{e.clase} (HTTP {e.estado})"
-    if pol["destinos"]["servidor"] != "desactivado" and pol.get("servidor", {}).get("host"):
-        from . import remoto
-        out["servidor"] = remoto.salud(raiz)
+            registro.anotar(raiz, proyecto=aut["proyecto"], proveedor=prov[dest], operacion="sondeo", estado=e.clase,
+                            http=e.estado, costo=aut["costo"])
+    try:
+        pol = politica.cargar(raiz)
+        if pol["destinos"]["servidor"] == "vivo" and pol.get("servidor", {}).get("host"):
+            from . import remoto
+            out["servidor"] = remoto.salud(raiz)
+    except politica.Denegado:
+        pass
     return out

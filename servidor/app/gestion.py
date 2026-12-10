@@ -14,14 +14,19 @@ def respaldar(datos: str, destino: str, clave: str) -> dict:
         raise SystemExit("falta gpg")
     Path(destino).mkdir(parents=True, exist_ok=True)
     out = Path(destino) / f"estudio-ia-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz.gpg"
-    for db in Path(datos).rglob("catalogo.sqlite"):                 # consolida WAL antes de copiar
-        import sqlite3
-        c = sqlite3.connect(db); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
-    with tempfile.NamedTemporaryFile(suffix=".tar.gz", dir=destino) as tmp:
-        with tarfile.open(tmp.name, "w:gz") as t:
-            t.add(datos, arcname="datos", filter=lambda i: None if i.name.endswith((".tmp", "-wal", "-shm")) or "/cargas/" in i.name else i)
+    import sqlite3
+    with tempfile.TemporaryDirectory(dir=destino) as td:
+        os.chmod(td, 0o700)
+        tar_ = Path(td) / "copia.tar.gz"
+        with tarfile.open(tar_, "w:gz") as t:
+            t.add(datos, arcname="datos", filter=lambda i: None if i.name.endswith((".tmp", "-wal", "-shm", "catalogo.sqlite")) or "/cargas/" in i.name else i)
+            for n, db in enumerate(Path(datos).rglob("catalogo.sqlite")):          # copia coherente con el servicio en marcha
+                snap = Path(td) / f"cat{n}.sqlite"
+                o, d = sqlite3.connect(db), sqlite3.connect(snap)
+                o.backup(d); o.close(); d.close()
+                t.add(snap, arcname=str(Path("datos") / db.relative_to(datos)))
         subprocess.run(["gpg", "--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-file", clave, "--symmetric",
-                        "--cipher-algo", "AES256", "-o", str(out), tmp.name], check=True)
+                        "--cipher-algo", "AES256", "-o", str(out), str(tar_)], check=True)
     os.chmod(out, 0o600)
     return {"copia": str(out), "bytes": out.stat().st_size, "sha256": hashlib.sha256(out.read_bytes()).hexdigest()}
 
@@ -61,10 +66,10 @@ def main() -> None:
     x = s.add_parser("restaurar"); x.add_argument("--copia", required=True); x.add_argument("--destino", required=True); x.add_argument("--clave", required=True)
     s.add_parser("verificar")
     a = ap.parse_args()
-    if a.c == "restaurar":
-        return print(json.dumps(restaurar(a.copia, a.destino, a.clave), indent=1))
-    if a.c == "verificar":
-        return print(json.dumps(verificar(a.datos), indent=1))
+    if a.c in ("restaurar", "verificar"):
+        r = restaurar(a.copia, a.destino, a.clave) if a.c == "restaurar" else verificar(a.datos)
+        print(json.dumps(r, indent=1))
+        sys.exit(0 if r["integro"] else 1)
     if a.c == "respaldar":
         return print(json.dumps(respaldar(a.datos, a.destino, a.clave), indent=1))
     alm = nucleo.Almacen(a.datos)
