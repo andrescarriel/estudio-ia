@@ -1,0 +1,2 @@
+Datos ficticios de un curso en línea. Semana 1: precio US$20, 12 unidades vendidas, ingreso US$240. Costo variable por unidad: US$6.
+Propuesta: subir el precio a US$25 a partir de la semana 2. No hay datos de visitas ni de conversión. Solo existe una semana de ventas.
