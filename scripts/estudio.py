@@ -16,6 +16,18 @@ def _txt(v: str | None, externo: bool = False) -> str:
     return v or ""
 
 
+IGNORADOS = ("salidas/", "memoria/indice.sqlite*", "gasto/", "orquesta/", "*.tmp")
+
+
+def _ignorados(d) -> None:
+    """Estado local que no debe entrar a Git; completa un .gitignore anterior sin quitarle líneas."""
+    g = d / ".gitignore"
+    hay = g.read_text(encoding="utf-8").splitlines() if g.is_file() else []
+    falta = [x for x in IGNORADOS if x not in hay]
+    if falta:
+        g.write_text("\n".join(hay + falta) + "\n", encoding="utf-8")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="estudio", description=f"estudio-ia {VERSION}")
     ap.add_argument("--proyecto", help="proyecto esperado; si no coincide con el del repositorio, se deniega")
@@ -149,10 +161,11 @@ def _despachar(a, P):
         f = politica.dir_estado() / "proyecto.json"
         if acc == "iniciar":
             if f.exists():
+                _ignorados(f.parent)
                 return {"ya_existe": True, "politica": politica.cargar()}
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(json.dumps(politica.plantilla(a.id, a.descripcion), ensure_ascii=False, indent=2), encoding="utf-8")
-            (f.parent / ".gitignore").write_text("salidas/\nmemoria/indice.sqlite*\n*.tmp\n", encoding="utf-8")
+            _ignorados(f.parent)
             return {"creado": str(f), "nota": "Todos los destinos externos quedan desactivados hasta que el usuario defina la política."}
         return politica.cargar()
     if c == "pausa":

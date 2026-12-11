@@ -146,6 +146,8 @@ def conciliar(reserva: str, real_usd: float | None, raiz=None, proyecto: str | N
 
 
 def libro(raiz=None) -> list[dict]:
+    if not (politica.dir_estado(raiz) / "gasto" / "libro.sqlite").is_file():
+        return []                                   # leer no crea el libro: el diagnóstico es de solo lectura
     con = _con(raiz)
     try:
         cols = ("id", "libro", "trabajo", "proyecto", "maximo", "real", "estado", "creado", "cerrado")

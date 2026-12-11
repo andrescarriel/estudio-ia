@@ -234,6 +234,10 @@ class Regresiones(Enrutador):
         with self.assertRaises(politica.Denegado):                         # la reserva sigue comprometida
             gasto.reservar(trabajo="u", maximo_usd=5, proyecto="demo-a", libro="simulado", limite_simulado_usd=5)
 
+    def test_consumo_no_crea_el_libro_de_gasto(self):
+        orquestador.consumo(); gasto.libro()
+        self.assertFalse((self.dir / ".estudio-ia" / "gasto").exists())
+
     def test_retry_after_raro_y_falsa_cuota(self):
         self.assertIsNone(red._retry_after({"retry-after": "nan"}))
         self.assertGreater(red._retry_after({"retry-after": "Wed, 21 Oct 2099 07:28:00 GMT"}), time.time())

@@ -97,6 +97,10 @@ Resistió la revisión: las rutas candidatas nunca pasan a vivo, no se recorre e
 
 Última ejecución tras las correcciones: `tests` 88 ejecuciones (la clase de regresiones repite la batería del enrutador), `servidor/pruebas` 17, `nube/pruebas` 17, `claude plugin validate .` aprobado.
 
+## Versión 0.2.1 (2026-12-11)
+
+Dos defectos hallados al iniciar el proyecto `lum-admin` en otro repositorio (informe del usuario): el comando de consumo creaba `.estudio-ia/gasto/libro.sqlite` aunque el diagnóstico es de solo lectura, y el `.gitignore` que genera `proyecto iniciar` no cubría `gasto/` ni `orquesta/`. Corregidos con prueba; `proyecto iniciar` sobre un proyecto existente completa el `.gitignore` sin tocar la política. `tests`: 89 ejecuciones en verde.
+
 ## Bloqueos y decisiones del usuario
 
 - Diagnóstico del 401 de NVIDIA (resuelto): el código no envía `Authorization`, no usa SDK ni claves ficticias, y no hay variables ni `.curlrc`. Un control contra un host de NVIDIA sin secreto devolvió exactamente el mismo texto («Unauthorized access»), así que los 401 iniciales significaban que la credencial aún no llegaba a NVIDIA, no que el código la pisara. Minutos después la misma petición sin cabecera manual dio 200.
