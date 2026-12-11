@@ -75,7 +75,8 @@ def trabajo_enviar(*, destino: str, tarea: str, texto: str, clasificacion: str, 
     politica.exigir_contenido_apto(texto, clasificacion)
     cid = cliente_id or "auto-" + registro.sha256(tarea + "\n" + texto)[:24]
     r = _llamar("trabajo_crear", "POST", "/v1/trabajos", clasificacion=clasificacion, destino=destino, raiz=raiz,
-                cuerpo={"cliente_id": cid, "tarea": tarea, "texto": texto, "vence_horas": vence_horas})
+                cuerpo={"cliente_id": cid, "tarea": tarea, "texto": texto, "clasificacion": clasificacion,
+                        "vence_horas": vence_horas})
     if isinstance(r, dict):
         r.setdefault("cliente_id", cid)
         if r.get("error") in ("timeout", "proveedor_caido"):

@@ -1,0 +1,29 @@
+# EJEMPLO. No desplegado. Copiar a wrangler.toml solo cuando decidas activarlo (ver LEEME.md). Plan Workers Free.
+name = "estudio-ia-ejecutor"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+MODO = "simulacion"            # cambiar a "vivo" solo tras la comprobación de la guía
+MAX_LLAMADAS_DIA = "200"       # tope propio, por debajo de la asignación gratuita diaria
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "estudio-ia"
+database_id = "PEGA_AQUI_EL_ID_QUE_DEVUELVE_wrangler_d1_create"
+
+[[queues.producers]]
+binding = "COLA"
+queue = "estudio-ia-trabajos"
+
+[[queues.consumers]]
+queue = "estudio-ia-trabajos"
+max_batch_size = 1
+max_retries = 2
+
+[triggers]
+crons = ["*/10 * * * *"]
