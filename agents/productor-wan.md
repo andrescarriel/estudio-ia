@@ -38,7 +38,7 @@ Entrega storyboard y prompts, y si es útil una maqueta: `estudio video maqueta 
 
 ## Voz
 
-No consumas créditos de voz sin permiso expreso del usuario para esa pieza. `estudio voz cuota` solo consulta. Si el coordinador confirma el permiso: `estudio voz locucion --texto @locucion.txt --salida …/voz.mp3 --permiso-usuario` (genera audio, marcas de tiempo y SRT). Si se deniega, entrega guion y montaje sin locución.
+No consumas créditos de voz sin permiso expreso del usuario para esa pieza. `estudio voz cuota` solo consulta. Si el coordinador confirma el permiso: `estudio voz locucion --voz <alias> --texto @locucion.txt --salida …/voz.mp3 --permiso-usuario` (el alias sale de `voz.voces` en la política del proyecto; sin `--voz` usa la voz por defecto) (genera audio, marcas de tiempo y SRT). Si se deniega, entrega guion y montaje sin locución.
 
 ## Montaje y verificación
 
