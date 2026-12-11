@@ -75,12 +75,24 @@ def srt_desde_alineacion(al: dict, max_car: int = 42, max_s: float = 5.0) -> str
     return "".join(f"{i}\n{_t(a)} --> {_t(b)}\n{t}\n\n" for i, (t, a, b) in enumerate(bloques, 1))
 
 
-def locucion(*, texto: str, salida: str, permiso_usuario: bool, modelo: str = "eleven_multilingual_v2",
-             timeout_s: float = 120, proyecto: str | None = None, raiz=None) -> dict:
+MODELOS = {"eleven_multilingual_v2", "eleven_v3", "eleven_turbo_v2_5", "eleven_flash_v2_5"}
+
+
+def locucion(*, texto: str, salida: str, permiso_usuario: bool, modelo: str | None = None,
+             voz: str | None = None, timeout_s: float = 120, proyecto: str | None = None, raiz=None) -> dict:
     aut = politica.autorizar(destino="elevenlabs", operacion="locucion", clasificacion="publico", timeout_s=timeout_s,
                              proyecto_esperado=proyecto, raiz=raiz)
     cfg = aut["politica"].get("voz", {})
     vid = str(cfg.get("voice_id", ""))
+    if voz:  # alias del catálogo de voces autorizadas del proyecto; nunca un identificador libre
+        ent = (cfg.get("voces") or {}).get(voz)
+        if not isinstance(ent, dict):
+            raise politica.Denegado(f"la voz «{voz}» no está en el catálogo autorizado del proyecto")
+        vid = str(ent.get("voice_id", ""))
+        modelo = modelo or ent.get("modelo")
+    modelo = modelo or "eleven_multilingual_v2"
+    if modelo not in MODELOS:
+        raise politica.Denegado(f"modelo de voz no admitido: {modelo}")
     if not permiso_usuario:
         raise politica.Denegado("la locución consume créditos de voz: requiere permiso expreso del usuario para esta pieza")
     if not vid.isalnum() or not cfg.get("derechos_confirmados"):

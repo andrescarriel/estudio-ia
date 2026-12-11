@@ -407,6 +407,8 @@ class Voz(Base):
             voz.locucion(texto="Hola.", salida="v.mp3", permiso_usuario=False)
         with self.assertRaises(politica.Denegado):
             voz.locucion(texto="Hola.", salida="v.mp3", permiso_usuario=True)            # sin voz autorizada
+        with self.assertRaises(politica.Denegado):
+            voz.locucion(texto="Hola.", salida="v.mp3", permiso_usuario=True, voz="no-esta")  # alias fuera del catálogo
         self.proyecto("demo-a", self.dir, self.destinos, voz={"voice_id": "abc123", "derechos_confirmados": True, "max_caracteres_por_llamada": 50})
         f = self.red((200, {}, json.dumps({"character_count": 9990, "character_limit": 10000}).encode()))
         with self.assertRaises(politica.Denegado):

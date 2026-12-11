@@ -23,7 +23,7 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Nemotron Super VL (crítica) | **verificada en vivo** | llamada real `5c4e37d5…` con datos sintéticos: HTTP 200, 7,2 s, 961 tokens, estructura completa (alternativas, objeción, supuesto frágil, refutación, experimento). El modelo que responde se identifica como `private/nvidia/nemotron-3.5-super-120b-a12b` | cuota gratuita de evaluación (40 rpm); sin cargo | — |
 | Nemotron Parse (OCR) | **verificada en vivo** | llamada real `01500b5b…` con una página PNG sintética: HTTP 200 en 0,8 s; leyó «Unidades 12», «Precio unitario US$20», «Total declarado US$260» | cuota gratuita; sin cargo | — |
 | Wan 2.2 (un clip) | **bloqueada** | token aceptado y protocolo de cola comprobado en vivo. 2 envíos sin GPU libre (2026-12-10 23:11 y 23:12 UTC) y, ya con GPU, 2 envíos que el propio Space terminó con `RuntimeError` a los ~9 s (832×480 y 896×896, sus dimensiones por defecto). Ningún MP4 obtenido. Causa interna del Space no visible desde fuera | ZeroGPU gratuito: 5 min/día; consumo de estos intentos no verificable | decidir: reintentar otro día, probar el Space en el navegador, o autorizar otro Space |
-| Voz ElevenLabs | cuota y voces **verificadas en vivo**; locución **lista sin probar** | `voz cuota` responde 200 (plan starter, 25 538 de 40 000 caracteres disponibles el 2026-12-11, sobreconsumo inactivo) y `voz voces` lista las voces. Ninguna locución generada: cero créditos usados | cuota incluida en el plan actual; sobreconsumo bloqueado en código | elegir `voice_id`, confirmar derechos en la política y dar permiso expreso para la primera locución |
+| Voz ElevenLabs | **verificada en vivo** | 2026-12-11: tres locuciones de prueba de 69 caracteres (alias `narrador`, `lumi` con eleven_v3, `valeria`), MP3 de 3,9–4,7 s validados con ffprobe y SRT generado desde las marcas de tiempo. Cuota legible (plan starter, sobreconsumo inactivo); el contador del proveedor aún no reflejaba los 207 caracteres al consultarlo justo después | cuota incluida en el plan; sobreconsumo bloqueado en código | permiso expreso del usuario por cada pieza nueva; tope 300 caracteres por llamada en este proyecto de pruebas |
 | Fallos: sin clave, cuota agotada, video en estado desconocido, proveedor caído | probada en simulación | pruebas `Fallos`: ninguna reintenta ni duplica | 0 | — |
 | Plugin: validación oficial | verificada en vivo | `claude plugin validate .` → aprobado | 0 | — |
 | Plugin cargado en la cuenta / otros repositorios | lista sin probar | ZIP generado; no se puede subir desde la sesión | 0 | subir `dist/estudio-ia.zip` en claude.ai/customize/plugins y abrir sesión nueva |
@@ -60,6 +60,6 @@ Límites conocidos que quedan:
 ## Siguiente acción
 
 1. Usuario: decidir cómo seguir con Wan (ver fila). No se conecta otro Space sin autorización.
-2. Usuario: decidir voz autorizada y dar permiso para la primera locución de prueba.
+2. Voz: las voces autorizadas están en `voz.voces` de `.estudio-ia/proyecto.json`; cada proyecto real (p. ej. LÜM) necesita su propia política.
 3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
 4. Opcional: Oracle (`servidor/LEEME.md`).

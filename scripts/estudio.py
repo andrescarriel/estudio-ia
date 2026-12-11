@@ -49,7 +49,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("voz"); ss = s.add_subparsers(dest="acc", required=True)
     ss.add_parser("cuota"); ss.add_parser("voces")
     x = ss.add_parser("locucion"); x.add_argument("--texto", required=True); x.add_argument("--salida", required=True)
-    x.add_argument("--permiso-usuario", action="store_true")
+    x.add_argument("--permiso-usuario", action="store_true"); x.add_argument("--voz", help="alias del catálogo voz.voces de la política")
     x = ss.add_parser("srt"); x.add_argument("--alineacion", required=True); x.add_argument("--salida", required=True)
 
     s = sub.add_parser("video"); ss = s.add_subparsers(dest="acc", required=True)
@@ -159,7 +159,7 @@ def _despachar(a, P):
             al = json.loads(documentos.ruta_segura(a.alineacion).read_text())
             documentos.salida_segura(a.salida).write_text(voz.srt_desde_alineacion(al), encoding="utf-8")
             return {"srt": a.salida}
-        return voz.locucion(texto=_txt(a.texto), salida=a.salida, permiso_usuario=a.permiso_usuario, proyecto=P)
+        return voz.locucion(texto=_txt(a.texto), salida=a.salida, permiso_usuario=a.permiso_usuario, voz=a.voz, proyecto=P)
     if c == "video":
         from estudio_ia import edicion
         if acc == "maqueta":
