@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T05:50:32Z",
+ "archivo": ".estudio-ia/salidas/wan-d459725f1a056ed01276.mp4",
+ "bytes": 221685,
+ "clave": "d459725f1a056ed01276",
+ "creado": "2026-12-11T05:50:10Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "823b5a6955254866a802c7eed4c9d7f5",
+ "id": "34b1ba4b30d84f228323ca5e2cfb4363",
+ "parametros": {
+  "clave": "d459725f1a056ed01276",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": ".estudio-ia/aptos/comparativa/lienzo.png",
+  "imagen_sha256": "8a94b32d3d9d5095c2e4db0b28b998e23d8beaa0f1ee6684ba158dd5af3349b6",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "The blank canvas quickly fills with a painted cel-shaded comic illustration with thick black ink outlines, hard-edged shadows and flat saturated colors: extreme close-up of a woman's hand with five fingers holding up a long white paper shopping receipt, the receipt glowing softly with warm yellow light, coral jacket sleeve visible, blurred pastel street and palm trees behind in golden late-afternoon light. Fictional illustrated character. The drawing appears fully in the first second and then holds still.",
+  "semilla": 7
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 7,
+ "sesion": "067f5e3fad38490498f5fad7485512c6",
+ "sha256": "dc6aefaceee178e80cfe4cf71efa388880785ee98749057ae1208d45a892b22d",
+ "video": {
+  "alto": 480,
+  "ancho": 832,
+  "codec": "h264",
+  "duracion_s": 3.06,
+  "fps": "16/1"
+ }
+}

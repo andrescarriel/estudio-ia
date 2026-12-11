@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T05:50:54Z",
+ "archivo": ".estudio-ia/salidas/wan-4ef6e3b703466370767a.mp4",
+ "bytes": 228867,
+ "clave": "4ef6e3b703466370767a",
+ "creado": "2026-12-11T05:50:32Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "bdef52d39e3748458402a3e5be721376",
+ "id": "4cc4fd0ef7b4406fb7baf9ab9aa44046",
+ "parametros": {
+  "clave": "4ef6e3b703466370767a",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": ".estudio-ia/aptos/comparativa/lienzo.png",
+  "imagen_sha256": "8a94b32d3d9d5095c2e4db0b28b998e23d8beaa0f1ee6684ba158dd5af3349b6",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "The blank canvas quickly fills with a painted cel-shaded comic illustration with thick black ink outlines, hard-edged shadows and flat saturated colors: close-up of a plain white takeaway coffee cup with a blank brown cardboard sleeve and no logo, steam rising, standing on a wooden counter, warm golden light, teal background. The drawing appears fully in the first second and then holds still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "3ffc0f734750448d833f8eceb2c4e41e",
+ "sha256": "874589403df1ab73400759d9beff93fa224edec9fc335ee81ed20226613145a9",
+ "video": {
+  "alto": 480,
+  "ancho": 832,
+  "codec": "h264",
+  "duracion_s": 3.06,
+  "fps": "16/1"
+ }
+}

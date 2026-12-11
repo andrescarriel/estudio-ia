@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T05:49:46Z",
+ "archivo": ".estudio-ia/salidas/wan-aacafbddc1daf015412e.mp4",
+ "bytes": 530936,
+ "clave": "aacafbddc1daf015412e",
+ "creado": "2026-12-11T05:49:19Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "a4084b8fcc044fa2a61939189e20a432",
+ "id": "8075505ed899483db0a0e4df6e37aed5",
+ "parametros": {
+  "clave": "aacafbddc1daf015412e",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": ".estudio-ia/aptos/comparativa/lienzo.png",
+  "imagen_sha256": "8a94b32d3d9d5095c2e4db0b28b998e23d8beaa0f1ee6684ba158dd5af3349b6",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "The blank canvas quickly fills with a painted cel-shaded comic illustration with thick ink outlines and flat saturated colors: a woman seen from behind, coral jacket, jeans, ponytail, pushing a full shopping cart down a bright supermarket aisle with colorful generic products without brands, warm golden light. Fictional illustrated character. The drawing appears fully in the first second and then holds still.",
+  "semilla": 42
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 42,
+ "sesion": "72e99996cfb040978d7ad9e08fae0a97",
+ "sha256": "05251185251ea7ad1125fe8286f84ffdddbb519bfbc802966883289a6f227f3f",
+ "video": {
+  "alto": 480,
+  "ancho": 832,
+  "codec": "h264",
+  "duracion_s": 3.06,
+  "fps": "16/1"
+ }
+}
