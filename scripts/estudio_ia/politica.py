@@ -41,6 +41,14 @@ DESTINOS = {
         "costo": "cuota_incluida",
         "nota": "Space comunitario. Sin rostros ni voces reales. Cuota ZeroGPU de la cuenta.",
     },
+    "wan_i2v": {
+        "host": "zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space", "ruta": "/gradio_api/queue/join",
+        "modelo": "zerogpu-aoti/wan2-2-fp8da-aoti-faster (Wan 2.2 I2V A14B + Lightning, ZeroGPU)",
+        "operaciones": ("clip", "sondeo"),
+        "clasificaciones": ("publico", "sintetico"),
+        "costo": "cuota_incluida",
+        "nota": "Space comunitario autorizado por el usuario el 2026-12-11. Imagen inicial + texto. Sin rostros ni voces reales.",
+    },
     "elevenlabs": {
         "host": "api.elevenlabs.io", "ruta": "/v1/text-to-speech",
         "modelo": "ElevenLabs TTS con marcas de tiempo",

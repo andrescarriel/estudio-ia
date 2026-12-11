@@ -1,4 +1,8 @@
-"""Adaptador de Wan 2.2 en el Space KingNish/wan2-2-fast (cola Gradio por HTTP). Un trabajo = un clip.
+"""Adaptador de Wan 2.2 en Spaces de Hugging Face (cola Gradio por HTTP). Un trabajo = un clip.
+
+Dos perfiles, cada uno con su host exacto en el catálogo de la política:
+  wan      KingNish/wan2-2-fast: texto a video.
+  wan_i2v  zerogpu-aoti/wan2-2-fp8da-aoti-faster: imagen inicial + texto (se elige al pasar una imagen).
 
 Idempotencia: cada clip tiene una clave derivada de sus parámetros. Un trabajo 'enviado' o 'desconocido'
 nunca se vuelve a enviar: solo se intenta retomar su evento. Así un timeout no duplica el render.
@@ -22,10 +26,42 @@ def _dir(raiz=None, sub="trabajos") -> Path:
     return d
 
 
+LIMITES_I2V = {"duracion": (0.5, 5.0), "pasos": (1, 8)}      # el Space admite más pasos; se topa para cuidar la cuota
+MAX_IMAGEN = 10 * 1024 * 1024
+
+
+def _plan_i2v(*, prompt: str, imagen: str, sin_personas_reales: bool, duracion: float, semilla: int, pasos: int,
+              negativo: str, raiz=None) -> dict:
+    from . import documentos, nemotron
+    if not sin_personas_reales:
+        raise politica.Denegado("la imagen inicial sale a un Space comunitario: declara que no muestra personas reales "
+                                "(--sin-personas-reales) o no se envía")
+    if not LIMITES_I2V["duracion"][0] <= duracion <= LIMITES_I2V["duracion"][1]:
+        raise politica.Denegado("duración fuera del rango del Space de imagen a video (0,5 a 5 s de VIDEO)")
+    if not LIMITES_I2V["pasos"][0] <= pasos <= LIMITES_I2V["pasos"][1]:
+        raise politica.Denegado("pasos fuera de rango")
+    f = documentos.exigir_apto_externo(imagen, raiz)
+    datos = f.read_bytes() if f.is_file() and f.stat().st_size <= MAX_IMAGEN else b""
+    if nemotron.tipo_imagen(datos) is None:
+        raise politica.Denegado("la imagen inicial debe ser PNG o JPEG de hasta 10 MB")
+    base = (raiz or politica.raiz_proyecto()).resolve()
+    p = {"prompt": prompt.strip(), "duracion": round(float(duracion), 1), "semilla": int(semilla), "pasos": int(pasos),
+         "negativo": negativo, "destino": "wan_i2v", "imagen": str(f.relative_to(base)),
+         "imagen_sha256": registro.sha256(datos)}
+    p["clave"] = registro.sha256(json.dumps(p, sort_keys=True, ensure_ascii=False))[:20]
+    return p
+
+
 def plan(*, prompt: str, duracion: float = 2.0, ancho: int = 832, alto: int = 480, semilla: int = 42,
-         pasos: int = 4, negativo: str = NEGATIVO) -> dict:
+         pasos: int = 4, negativo: str = NEGATIVO, imagen: str | None = None, sin_personas_reales: bool = False,
+         raiz=None) -> dict:
     if not prompt.strip() or len(prompt) > 1500:
         raise politica.Denegado("prompt vacío o demasiado largo")
+    if _REAL.search(prompt):
+        raise politica.Denegado("el prompt alude a rostros/voces de personas reales; no se envía")
+    if imagen:
+        return _plan_i2v(prompt=prompt, imagen=imagen, sin_personas_reales=sin_personas_reales, duracion=duracion,
+                         semilla=semilla, pasos=pasos, negativo=negativo, raiz=raiz)
     if not LIMITES["duracion"][0] <= duracion <= LIMITES["duracion"][1]:
         raise politica.Denegado("duración fuera del rango del Space (1 a 8 s de VIDEO; no son segundos de GPU)")
     for v in (ancho, alto):
@@ -69,18 +105,42 @@ def _pausa_desde(msg: str) -> float | None:
 
 
 API = "generate_video"
-N_ENTRADAS = 10
+N_ENTRADAS = {"wan": 10, "wan_i2v": 9}
 
 
-def _fn_index(aut: dict) -> int:
+def _subir_imagen(p: dict, aut: dict, rid: str, raiz) -> dict:
+    """Sube la imagen inicial al MISMO host (sin GPU ni cuota). Se revalida que el archivo no cambió desde el plan."""
+    from . import documentos, nemotron
+    datos = documentos.exigir_apto_externo(p["imagen"], raiz).read_bytes()
+    tipo = nemotron.tipo_imagen(datos)
+    if tipo is None or registro.sha256(datos) != p["imagen_sha256"]:
+        raise politica.Denegado("la imagen inicial cambió desde que se planificó el clip; vuelve a planificar")
+    nombre = "inicio." + tipo.split("/")[1]                         # nombre neutro: no filtra metadatos
+    cuerpo, ct = nemotron._multipart("files", nombre, tipo, datos)
+    r = http.solicitar("POST", f"https://{aut['host']}/gradio_api/upload?upload_id={uuid.uuid4().hex}",
+                       host_permitido=aut["host"], cabeceras={"Content-Type": ct}, cuerpo=cuerpo, timeout=120, rid=rid)
+    try:
+        ruta = r.json()[0]
+    except Exception:
+        ruta = None
+    if not isinstance(ruta, str) or not ruta:
+        raise http.ErrorHTTP("proveedor_caido", r.estado, "la subida de la imagen no devolvió una ruta")
+    return {"path": ruta, "orig_name": nombre, "mime_type": tipo, "meta": {"_type": "gradio.FileData"}}
+
+
+def _fn_index(aut: dict, n_entradas: int = 10) -> int:
     """Lee /config (GET sin costo) y confirma que el esquema del Space sigue siendo el esperado antes de enviar nada."""
     r = http.solicitar("GET", f"https://{aut['host']}/config", host_permitido=aut["host"], timeout=30, max_bytes=4_000_000)
     for d in r.json().get("dependencies", []):
         if d.get("api_name") == API:
-            if len(d.get("inputs", [])) != N_ENTRADAS:
+            if len(d.get("inputs", [])) != n_entradas:
                 raise politica.Denegado("el esquema del Space cambió; no se envía hasta revisar el adaptador")
             return int(d["id"])
     raise politica.Denegado("el Space ya no expone generate_video; no se envía")
+
+
+def _dest(t: dict) -> str:
+    return (t.get("parametros") or {}).get("destino", "wan")
 
 
 def _seguir(t: dict, aut: dict, timeout_s: float, raiz) -> dict:
@@ -122,7 +182,7 @@ def _seguir(t: dict, aut: dict, timeout_s: float, raiz) -> dict:
             t["estado"] = "sin_gpu"
         elif re.search(r"(?i)quota|zerogpu|gpu limit|exceeded", msg):
             hasta = _pausa_desde(msg)
-            registro.pausar("wan", hasta, msg, raiz)
+            registro.pausar(_dest(t), hasta, msg, raiz)
             t["estado"], t["reanudar_despues"] = "cuota", hasta
         else:
             t["estado"] = "fallido"
@@ -189,7 +249,8 @@ def _descargar(t: dict, aut: dict, raiz) -> dict:
 
 
 def generar(*, p: dict, clasificacion: str, timeout_s: float = 600, proyecto: str | None = None, raiz=None) -> dict:
-    aut = politica.autorizar(destino="wan", operacion="clip", clasificacion=clasificacion, timeout_s=timeout_s,
+    dest = p.get("destino", "wan")
+    aut = politica.autorizar(destino=dest, operacion="clip", clasificacion=clasificacion, timeout_s=timeout_s,
                              proyecto_esperado=proyecto, raiz=raiz)
     politica.exigir_contenido_apto(p["prompt"], clasificacion)
     previo = _leer(p["clave"], raiz)
@@ -213,7 +274,7 @@ def generar(*, p: dict, clasificacion: str, timeout_s: float = 600, proyecto: st
                               "produjo, ejecuta 'wan descartar' y vuelve a generar.")
             return t
         if e == "cuota":
-            registro.exigir_sin_pausa("wan", raiz)
+            registro.exigir_sin_pausa(dest, raiz)
     rid = uuid.uuid4().hex
     t = {"clave": p["clave"], "id": rid, "parametros": p, "estado": "preparado", "creado": registro.ahora(),
          "proyecto": aut["proyecto"]}
@@ -222,11 +283,15 @@ def generar(*, p: dict, clasificacion: str, timeout_s: float = 600, proyecto: st
         _guardar(t, raiz)
         registro.anotar(raiz, **base, id=rid, estado="simulada", simulada=True, duracion_s=0)
         return {**t, "aviso": "SIMULACIÓN: no se llamó al Space ni se generó video."}
-    registro.exigir_sin_pausa("wan", raiz)
-    datos = [None, p["prompt"], p["alto"], p["ancho"], p["negativo"], p["duracion"], 0.0, p["pasos"], p["semilla"], False]
+    registro.exigir_sin_pausa(dest, raiz)
     t0 = time.time()
     try:
-        fn = _fn_index(aut)
+        fn = _fn_index(aut, N_ENTRADAS[dest])
+        if dest == "wan_i2v":
+            datos = [_subir_imagen(p, aut, rid, raiz), p["prompt"], p["pasos"], p["negativo"], p["duracion"], 1.0, 1.0,
+                     p["semilla"], False]
+        else:
+            datos = [None, p["prompt"], p["alto"], p["ancho"], p["negativo"], p["duracion"], 0.0, p["pasos"], p["semilla"], False]
     except http.ErrorHTTP as e:                 # aún no se envió nada: se puede reintentar más tarde
         registro.anotar(raiz, **base, id=rid, estado=e.clase, http=e.estado, nota="fallo antes de enviar")
         return {**t, "estado": "no_enviado", "detalle": f"{e.clase}: {e.detalle}"[:200]}
@@ -245,7 +310,7 @@ def generar(*, p: dict, clasificacion: str, timeout_s: float = 600, proyecto: st
     except http.ErrorHTTP as e:
         rechazo_claro = e.estado is not None and 400 <= e.estado < 500      # el Space dijo que NO lo aceptó
         if e.clase == "cuota":
-            registro.pausar("wan", e.reintentar_en, e.detalle, raiz)
+            registro.pausar(dest, e.reintentar_en, e.detalle, raiz)
             t["estado"], t["detalle"] = "cuota", e.detalle
         elif rechazo_claro:
             t["estado"], t["detalle"] = "fallido", f"{e.clase} {e.estado}: {e.detalle}"[:200]

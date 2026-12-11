@@ -25,7 +25,13 @@ Escribe el guion técnico en `.estudio-ia/salidas/<pieza>/guion.md`: por cada pl
   ```bash
   estudio wan generar --clasificacion sintetico --prompt "…" --duracion 2 --ancho 832 --alto 480 --semilla 42
   ```
-  Dimensiones múltiplos de 32 entre 256 y 1024. Revisa `estado`:
+  Dimensiones múltiplos de 32 entre 256 y 1024.
+- **Imagen a video** (Space `zerogpu-aoti/wan2-2-fp8da-aoti-faster`, destino `wan_i2v`; verificado en vivo): parte de una imagen inicial PNG/JPEG y un texto. 0,5 a 5 s por clip, 16 fps; el tamaño lo fija la imagen (se ajusta entre 480 y 832 px por lado).
+  ```bash
+  estudio wan generar --clasificacion sintetico --imagen .estudio-ia/aptos/inicio.png --sin-personas-reales --prompt "…" --duracion 2 --pasos 4
+  ```
+  La imagen sale a un Space comunitario: solo material público o sintético, sin personas reales, y en proyectos internos solo desde `.estudio-ia/aptos/`. `--sin-personas-reales` es una declaración que debe ser cierta; si no puedes afirmarlo, no envíes.
+- Revisa `estado`:
   - `completo` → el archivo ya está descargado y validado en `.estudio-ia/salidas/`. Sigue con el siguiente plano solo si el de prueba es apto.
   - `desconocido`, `enviado` → **no generes de nuevo**. Repetir la misma orden retoma el trabajo sin duplicarlo. Si sigue sin resolverse, informa; solo el usuario puede autorizar `estudio wan descartar <clave> --confirmo`.
   - `cuota` o denegado por pausa → detente; informa cuándo reanudar. No uses otro Space ni otra cuenta.

@@ -41,6 +41,8 @@ def main(argv=None) -> int:
         x = ss.add_parser(n); x.add_argument("--prompt", required=True); x.add_argument("--duracion", type=float, default=2.0)
         x.add_argument("--ancho", type=int, default=832); x.add_argument("--alto", type=int, default=480)
         x.add_argument("--semilla", type=int, default=42); x.add_argument("--pasos", type=int, default=4)
+        x.add_argument("--imagen", help="imagen inicial PNG/JPEG: usa el Space de imagen a video (ancho y alto los fija la imagen)")
+        x.add_argument("--sin-personas-reales", action="store_true", help="declaración obligatoria con --imagen")
         if n == "generar":
             x.add_argument("--clasificacion", required=True); x.add_argument("--timeout", type=float, default=600)
     x = ss.add_parser("estado"); x.add_argument("clave", nargs="?")
@@ -143,7 +145,8 @@ def _despachar(a, P):
     if c == "wan":
         from estudio_ia import wan
         if acc in ("plan", "generar"):
-            p = wan.plan(prompt=a.prompt, duracion=a.duracion, ancho=a.ancho, alto=a.alto, semilla=a.semilla, pasos=a.pasos)
+            p = wan.plan(prompt=a.prompt, duracion=a.duracion, ancho=a.ancho, alto=a.alto, semilla=a.semilla, pasos=a.pasos,
+                         imagen=a.imagen, sin_personas_reales=a.sin_personas_reales)
             return p if acc == "plan" else wan.generar(p=p, clasificacion=a.clasificacion, timeout_s=a.timeout, proyecto=P)
         if acc == "estado":
             return wan.estado(a.clave)

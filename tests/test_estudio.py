@@ -23,7 +23,7 @@ class Falso:
 
 
 class Base(unittest.TestCase):
-    destinos = {"nvidia_chat": "vivo", "nvidia_parse": "vivo", "wan": "vivo", "elevenlabs": "vivo", "servidor": "desactivado"}
+    destinos = {"nvidia_chat": "vivo", "nvidia_parse": "vivo", "wan": "vivo", "wan_i2v": "vivo", "elevenlabs": "vivo", "servidor": "desactivado"}
 
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="eia-"))
@@ -377,6 +377,37 @@ class Fallos(Base):
         with self.assertRaises(politica.Denegado):
             wan.generar(p=wan.plan(prompt="Plano sintético con esquema distinto"), clasificacion="sintetico")
         self.assertEqual([m for m, *_ in f.llamadas], ["GET"])
+
+    def test_video_desde_imagen_sube_al_mismo_host_y_no_duplica(self):
+        mp4 = self.dir / "s.mp4"; png = self.dir / ".estudio-ia" / "aptos" / "inicio.png"; png.parent.mkdir(parents=True, exist_ok=True)
+        with self.assertRaises(politica.Denegado):                      # fuera de aptos/ en proyecto interno
+            (self.dir / "suelta.png").write_bytes(b"\x89PNG\r\n\x1a\n"); wan.plan(prompt="x sintético", imagen="suelta.png", sin_personas_reales=True)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x256:d=1:r=16", "-pix_fmt", "yuv420p", str(mp4)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x256", "-frames:v", "1", str(png)], check=True)
+        with self.assertRaises(politica.Denegado):                      # sin declaración no se planifica
+            wan.plan(prompt="Patrón sintético en movimiento", imagen=".estudio-ia/aptos/inicio.png")
+        with self.assertRaises(politica.Denegado):                      # 6 s supera el máximo de este Space
+            wan.plan(prompt="Patrón sintético", imagen=".estudio-ia/aptos/inicio.png", sin_personas_reales=True, duracion=6)
+        p = wan.plan(prompt="Patrón sintético en movimiento", imagen=".estudio-ia/aptos/inicio.png", sin_personas_reales=True, duracion=1)
+        self.assertEqual(p["destino"], "wan_i2v")
+        cfg9 = (200, {}, json.dumps({"dependencies": [{"id": 0, "api_name": "generate_video", "inputs": list(range(9))}]}).encode())
+        f = self.red(cfg9, (200, {}, b'["/tmp/gradio/up/inicio.png"]'), EV(),
+                     (200, {}, iter([SSE(msg="process_completed", event_id="e", success=True, output={"data": [{"path": "/tmp/gradio/o/v.mp4"}, 9]})])),
+                     (200, {}, mp4.read_bytes()))
+        t = wan.generar(p=p, clasificacion="sintetico")
+        self.assertEqual(t["estado"], "completo")
+        host = "https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/"
+        self.assertTrue(all(u.startswith(host) for _, u, *_ in f.llamadas))
+        self.assertIn("/gradio_api/upload?", f.llamadas[1][1])
+        envio = json.loads(f.llamadas[2][3])
+        self.assertEqual(envio["data"][0]["path"], "/tmp/gradio/up/inicio.png"); self.assertEqual(len(envio["data"]), 9)
+        self.assertEqual(wan.generar(p=p, clasificacion="sintetico")["aviso"], "ya existía; no se generó de nuevo")
+        self.assertEqual(len(f.llamadas), 5)
+        png.write_bytes(png.read_bytes() + b"x")                        # la imagen cambia tras planificar: no se envía
+        p2 = dict(p, clave="otra")
+        self.red(cfg9)
+        with self.assertRaises(politica.Denegado):
+            wan.generar(p=p2, clasificacion="sintetico")
 
     def test_prompt_con_persona_real_denegado(self):
         with self.assertRaises(politica.Denegado):

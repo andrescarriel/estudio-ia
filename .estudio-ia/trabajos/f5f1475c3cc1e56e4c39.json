@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T02:43:29Z",
+ "archivo": ".estudio-ia/salidas/wan-f5f1475c3cc1e56e4c39.mp4",
+ "bytes": 79323,
+ "clave": "f5f1475c3cc1e56e4c39",
+ "creado": "2026-12-11T02:43:15Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "15368d6a385642018a96dd50d6cefd1f",
+ "id": "f6ff6b85fe3d4d2ebb38691da7f5e557",
+ "parametros": {
+  "clave": "f5f1475c3cc1e56e4c39",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": ".estudio-ia/aptos/inicio-sintetico.png",
+  "imagen_sha256": "eedcc764f4595ff32b5660acce1552f38a383cd6881fa6a973f42776408acf61",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Soft abstract color gradient slowly flowing like liquid paint, gentle camera drift, smooth motion",
+  "semilla": 42
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 42,
+ "sesion": "2e091e3e404340de860bf9f46d2137c9",
+ "sha256": "a3912a1e518f93e851116a3ff7fd55dc4ff3d2248fa9184518588ebd06083224",
+ "video": {
+  "alto": 480,
+  "ancho": 832,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

@@ -6,6 +6,7 @@
   "nvidia_chat": "vivo",
   "nvidia_parse": "vivo",
   "wan": "vivo",
+  "wan_i2v": "vivo",
   "elevenlabs": "vivo",
   "servidor": "desactivado"
  },

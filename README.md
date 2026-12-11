@@ -32,7 +32,8 @@ Ver `docs/adopcion.md`. En corto: pedir «inicia estudio-ia en este repositorio 
 |---|---|---|---|
 | `integrate.api.nvidia.com` | `Authorization` | `Bearer` | Nemotron Super VL (crítica) |
 | `ai.api.nvidia.com` | `Authorization` | `Bearer` | Nemotron Parse (OCR de una página) |
-| `kingnish-wan2-2-fast.hf.space` | `X-HF-Authorization` | `Bearer` | Wan 2.2 (token de lectura de Hugging Face) |
+| `kingnish-wan2-2-fast.hf.space` | `X-HF-Authorization` | `Bearer` | Wan 2.2 texto a video (token de lectura de Hugging Face) |
+| `zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space` | `X-HF-Authorization` | `Bearer` | Wan 2.2 imagen a video (mismo token) |
 | `api.elevenlabs.io` | `xi-api-key` | ninguno | Voz |
 
 ## Pruebas, empaquetado, actualización y reversión

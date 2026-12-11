@@ -46,6 +46,7 @@ def local(raiz=None) -> dict:
 SONDAS = {  # GET sin costo. Un 401/403 indica secreto ausente o sin alcance para ese host exacto.
     "nvidia_chat": ("integrate.api.nvidia.com", "/v1/models", False),
     "wan": ("kingnish-wan2-2-fast.hf.space", "/gradio_api/info", False),
+    "wan_i2v": ("zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space", "/gradio_api/info", False),
     "elevenlabs": ("api.elevenlabs.io", "/v1/user/subscription", True),
 }
 
@@ -57,7 +58,7 @@ def sondear(raiz=None) -> dict:
         politica.cargar(raiz)
     except politica.Denegado as e:
         return {"error": str(e)}
-    prov = {"nvidia_chat": "nvidia", "wan": "wan", "elevenlabs": "elevenlabs"}
+    prov = {"nvidia_chat": "nvidia", "wan": "wan", "wan_i2v": "wan_i2v", "elevenlabs": "elevenlabs"}
     for dest, (host, ruta, requiere_secreto) in SONDAS.items():
         try:
             aut = politica.autorizar(destino=dest, operacion="sondeo", clasificacion="publico", timeout_s=20, raiz=raiz)

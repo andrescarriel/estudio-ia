@@ -22,7 +22,8 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Edición con FFmpeg (maqueta rotulada, montaje, subtítulos, verificación) | verificada en vivo (local) | MP4 de 6 s 1280×720 con pista de subtítulos; fotograma inspeccionado | 0 | — |
 | Nemotron Super VL (crítica) | **verificada en vivo** | llamada real `5c4e37d5…` con datos sintéticos: HTTP 200, 7,2 s, 961 tokens, estructura completa (alternativas, objeción, supuesto frágil, refutación, experimento). El modelo que responde se identifica como `private/nvidia/nemotron-3.5-super-120b-a12b` | cuota gratuita de evaluación (40 rpm); sin cargo | — |
 | Nemotron Parse (OCR) | **verificada en vivo** | llamada real `01500b5b…` con una página PNG sintética: HTTP 200 en 0,8 s; leyó «Unidades 12», «Precio unitario US$20», «Total declarado US$260» | cuota gratuita; sin cargo | — |
-| Wan 2.2 (un clip) | **bloqueada** | token aceptado y protocolo de cola comprobado en vivo. 2 envíos sin GPU libre (2026-12-10 23:11 y 23:12 UTC) y, ya con GPU, 2 envíos que el propio Space terminó con `RuntimeError` a los ~9 s (832×480 y 896×896, sus dimensiones por defecto). Ningún MP4 obtenido. Causa interna del Space no visible desde fuera | ZeroGPU gratuito: 5 min/día; consumo de estos intentos no verificable | decidir: reintentar otro día, probar el Space en el navegador, o autorizar otro Space |
+| Wan 2.2 imagen a video (`wan_i2v`) | **verificada en vivo** | 2026-12-11 02:43 UTC, Space `zerogpu-aoti/wan2-2-fp8da-aoti-faster` autorizado por el usuario: clip `f5f1475c…` de 2,06 s, 832×480, h264, 16 fps, generado en 14 s desde una imagen sintética; MP4 validado con ffprobe y fotogramas revisados | ZeroGPU gratuito de la cuenta; consumo exacto no visible desde aquí | ninguno |
+| Wan 2.2 texto a video (`wan`) | **bloqueada** | Space `KingNish/wan2-2-fast`: token aceptado, pero el Space termina con `RuntimeError` a los ~9 s (2 intentos el 2026-12-10). Ningún MP4. Causa interna no visible | — | usar `wan_i2v` con una imagen inicial; reintentar este Space solo si el usuario lo pide |
 | Voz ElevenLabs | **verificada en vivo** | 2026-12-11: tres locuciones de prueba de 69 caracteres (alias `narrador`, `lumi` con eleven_v3, `valeria`), MP3 de 3,9–4,7 s validados con ffprobe y SRT generado desde las marcas de tiempo. Cuota legible (plan starter, sobreconsumo inactivo); el contador del proveedor aún no reflejaba los 207 caracteres al consultarlo justo después | cuota incluida en el plan; sobreconsumo bloqueado en código | permiso expreso del usuario por cada pieza nueva; tope 300 caracteres por llamada en este proyecto de pruebas |
 | Fallos: sin clave, cuota agotada, video en estado desconocido, proveedor caído | probada en simulación | pruebas `Fallos`: ninguna reintenta ni duplica | 0 | — |
 | Plugin: validación oficial | verificada en vivo | `claude plugin validate .` → aprobado | 0 | — |
@@ -37,6 +38,7 @@ Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores 
 ## Hechos verificados en documentación oficial (2026-12-10)
 
 - NVIDIA: uso gratuito solo para prototipado, investigación, desarrollo y pruebas; prohíbe datos confidenciales o personales y puede usar el contenido para mejorar sus productos. Por eso el código solo deja salir `publico` o `sintetico`.
+- Space `zerogpu-aoti/wan2-2-fp8da-aoti-faster`: Gradio 6.1, ZeroGPU, Wan 2.2 I2V A14B con LoRA Lightning, 16 fps, 0,5–5 s, imagen ajustada a 480–832 px. Su código (revisado el 2026-12-11) no lee cabeceras ni hace llamadas de red propias. No declara licencia propia y es de un tercero: puede cambiar.
 - Space `KingNish/wan2-2-fast`: Gradio 5.30, ZeroGPU, modelo `FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers` (Apache-2.0), 24 fps, 1–8 s, lados 256–1024 múltiplos de 32. Su guía pide `X-HF-Authorization`, que Hugging Face consume y no pasa al código del Space. El Space no declara licencia propia y es de un tercero: puede cambiar.
 - ElevenLabs: el plan gratuito no incluye licencia comercial y exige atribución.
 - Plugins en la nube: se añaden a la cuenta en claude.ai/customize/plugins; los marketplaces declarados en el repositorio no se cargan en entornos alojados.
@@ -59,7 +61,7 @@ Límites conocidos que quedan:
 
 ## Siguiente acción
 
-1. Usuario: decidir cómo seguir con Wan (ver fila). No se conecta otro Space sin autorización.
+1. Wan: usar el perfil de imagen a video. No se conecta ningún otro Space sin autorización.
 2. Voz: las voces autorizadas están en `voz.voces` de `.estudio-ia/proyecto.json`; cada proyecto real (p. ej. LÜM) necesita su propia política.
 3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
 4. Opcional: Oracle (`servidor/LEEME.md`).
