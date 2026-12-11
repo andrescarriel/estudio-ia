@@ -54,7 +54,18 @@ def trabajador() -> None:
         try:
             sig = ALM.siguiente_trabajo()
             if not sig:
-                time.sleep(2)
+                tarea = ALM.siguiente_tarea()
+                if not tarea:
+                    time.sleep(float(os.environ.get("ESTUDIO_PAUSA_COLA", "2")))
+                    continue
+                pid, t = tarea
+                t0 = time.time()
+                try:
+                    res, estado = _inferir(t["tarea"], t["texto"] or ""), "listo"
+                except Exception as e:
+                    res = {"motivo": "modelo local no disponible o demasiado lento", "detalle": type(e).__name__}
+                    estado = "no_disponible"
+                ALM.cerrar_tarea(pid, t["id"], estado, res, time.time() - t0)
                 continue
             pid, t, texto = sig
             t0 = time.time()
@@ -214,6 +225,15 @@ class M(BaseHTTPRequestHandler):
         m = re.match(r"^/v1/analisis/([a-f0-9]{16})$", p)
         if m and met == "GET":
             return self._json(200, ALM.trabajo(c, m.group(1)))
+        if p == "/v1/trabajos" and met == "POST":
+            b = json.loads(self._cuerpo(64 * 1024))
+            return self._json(202, ALM.tarea_crear(c, str(b.get("cliente_id", "")), str(b.get("tarea", "")), str(b.get("texto", "")),
+                                                   float(b.get("vence_horas", 72))))
+        m = re.match(r"^/v1/trabajos/([a-f0-9]{16})(/cancelar)?$", p)
+        if m and m.group(2) is None and met == "GET":
+            return self._json(200, ALM.tarea_ver(c, m.group(1)))
+        if m and m.group(2) and met == "POST":
+            return self._json(200, ALM.tarea_cancelar(c, m.group(1)))
         raise nucleo.Error(404, "operación no disponible")
 
     def _manejar(self) -> None:

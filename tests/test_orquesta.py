@@ -217,5 +217,25 @@ class Gasto(Base):
             gasto.exigir_ruta_gratuita("pago", {"gasto": {"modo": "pago_limitado"}})
 
 
+class SegundoPlano(Base):
+    def test_contrato_unico_y_aislado_por_proyecto(self):
+        from estudio_ia import remoto
+        self.proyecto("demo-a", self.dir, {"servidor": "vivo", "nube": "simulacion"}, servidor={"host": "ejecutor.example.org", "clasificacion_maxima": "sintetico"})
+        f = self.red((202, {}, b'{"trabajo": "aaaaaaaaaaaaaaaa", "estado": "en_cola"}'), red.ErrorHTTP("timeout", None, "x"),
+                     (200, {}, b'{"estado": "listo", "revision": "pendiente"}'))
+        r = remoto.trabajo_enviar(destino="servidor", tarea="resumir", texto="Nota sintética", clasificacion="sintetico", cliente_id="lote-0001")
+        self.assertEqual(r["trabajo"], "aaaaaaaaaaaaaaaa")
+        self.assertEqual(f.llamadas[0][1], "https://ejecutor.example.org/v1/trabajos")
+        self.assertNotIn("Authorization", f.llamadas[0][2])                       # la credencial la pone el proxy, no el cliente
+        self.assertNotIn("proyecto", json.loads(f.llamadas[0][3]))                 # el proyecto sale de la credencial, no del cuerpo
+        r2 = remoto.trabajo_enviar(destino="servidor", tarea="resumir", texto="Nota sintética", clasificacion="sintetico", cliente_id="lote-0001")
+        self.assertIn("MISMO cliente_id", r2["aviso"])
+        self.assertEqual(remoto.trabajo_ver("servidor", "aaaaaaaaaaaaaaaa")["revision"], "pendiente")
+        self.assertTrue(remoto.trabajo_enviar(destino="nube", tarea="resumir", texto="Nota sintética", clasificacion="sintetico")["simulada"])
+        with self.assertRaises(politica.Denegado):                                 # datos internos no salen al ejecutor
+            remoto.trabajo_enviar(destino="servidor", tarea="resumir", texto="Nota", clasificacion="interno")
+        self.assertEqual(len(f.llamadas), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

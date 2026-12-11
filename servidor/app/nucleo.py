@@ -19,6 +19,7 @@ MAX_ARCHIVO = int(os.environ.get("ESTUDIO_MAX_ARCHIVO_MB", "300")) * 1024 * 1024
 MAX_EXPANDIDO = 200 * 1024 * 1024          # tope absoluto del contenido descomprimido de un docx/xlsx
 MAX_XML = 40 * 1024 * 1024                 # tope por entrada leída en memoria
 MAX_CARGAS = 5
+MAX_TEXTO_TAREA = 20_000
 import threading
 _cerrojo_cargas = threading.Lock()
 MIN_LIBRE = int(os.environ.get("ESTUDIO_MIN_LIBRE_MB", "1024")) * 1024 * 1024
@@ -131,6 +132,8 @@ class Almacen:
         CREATE TABLE IF NOT EXISTS auditoria(fecha TEXT, token_id TEXT, rol TEXT, accion TEXT, doc_id TEXT, version INT, detalle TEXT);
         CREATE TABLE IF NOT EXISTS trabajos(id TEXT PRIMARY KEY, doc_id TEXT, version INT, tarea TEXT, estado TEXT,
             resultado TEXT, creado TEXT, terminado TEXT, segundos REAL);
+        CREATE TABLE IF NOT EXISTS tareas(id TEXT PRIMARY KEY, cliente_id TEXT UNIQUE, tarea TEXT, huella TEXT, texto TEXT,
+            estado TEXT, resultado TEXT, revision TEXT, creado TEXT, terminado TEXT, vence REAL, segundos REAL, intentos INT DEFAULT 0);
         """)
         return con
 
@@ -489,6 +492,108 @@ class Almacen:
         finally:
             con.close()
 
+    # ---------- trabajos directos: un trabajo cerrado, sin sesión de Claude ----------
+    def tarea_crear(self, cred: dict, cliente_id: str, tarea: str, texto: str, vence_horas: float = 72) -> dict:
+        """Idempotente por (proyecto, cliente_id): reenviar devuelve el mismo trabajo. El proyecto sale de la credencial."""
+        pid = self._exigir(cred, "analizar")
+        if tarea not in TAREAS:
+            raise Error(400, "tarea no admitida")
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{8,80}", cliente_id or ""):
+            raise Error(400, "cliente_id inválido (8 a 80 caracteres: letras, dígitos . _ : -)")
+        if not texto.strip() or len(texto) > MAX_TEXTO_TAREA:
+            raise Error(413, f"texto vacío o mayor a {MAX_TEXTO_TAREA} caracteres")
+        huella = sha((tarea + "\n" + texto).encode())
+        con = self._db(pid)
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            prev = con.execute("SELECT id, estado, huella FROM tareas WHERE cliente_id=?", (cliente_id,)).fetchone()
+            if prev:
+                con.execute("ROLLBACK")
+                if prev["huella"] != huella:
+                    raise Error(409, "ese cliente_id ya se usó con otro contenido")
+                return {"trabajo": prev["id"], "estado": prev["estado"], "duplicado": True}
+            if con.execute("SELECT COUNT(*) FROM tareas WHERE estado IN ('en_cola','en_curso')").fetchone()[0] >= 50:
+                con.execute("ROLLBACK")
+                raise Error(429, "cola llena; consulta más tarde")
+            tid = secrets.token_hex(8)
+            con.execute("INSERT INTO tareas VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (tid, cliente_id, tarea, huella, texto, "en_cola", None, "pendiente", ahora(), None,
+                         time.time() + max(1.0, min(float(vence_horas), 720.0)) * 3600, None, 0))
+            self._auditar(con, cred, "tarea", None, None, f"{tarea} {huella[:12]}")
+            con.execute("COMMIT")
+            return {"trabajo": tid, "estado": "en_cola"}
+        finally:
+            con.close()
+
+    def tarea_ver(self, cred: dict, tid: str) -> dict:
+        pid = self._exigir(cred, "analizar")
+        if not _HEX.match(tid or ""):
+            raise Error(404, "trabajo inexistente")
+        con = self._db(pid)
+        try:
+            r = con.execute("SELECT id, tarea, huella, estado, resultado, revision, creado, terminado, vence, segundos, intentos "
+                            "FROM tareas WHERE id=?", (tid,)).fetchone()
+            if not r:
+                raise Error(404, "trabajo inexistente en este proyecto")
+            d = dict(r)
+            d["resultado"] = json.loads(d["resultado"]) if d["resultado"] else None
+            d["aviso"] = ("Resultado de un modelo pequeño, SIN revisar: queda pendiente de revisión por Claude o por una persona. "
+                          "No es autoridad sobre cifras, contratos ni aprobaciones.")
+            return d
+        finally:
+            con.close()
+
+    def tarea_cancelar(self, cred: dict, tid: str) -> dict:
+        pid = self._exigir(cred, "analizar")
+        if not _HEX.match(tid or ""):
+            raise Error(404, "trabajo inexistente")
+        con = self._db(pid)
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            r = con.execute("SELECT estado FROM tareas WHERE id=?", (tid,)).fetchone()
+            if not r:
+                con.execute("ROLLBACK")
+                raise Error(404, "trabajo inexistente en este proyecto")
+            nuevo = {"en_cola": "cancelado", "en_curso": "cancelando"}.get(r["estado"], r["estado"])
+            con.execute("UPDATE tareas SET estado=?, texto=CASE WHEN ?='cancelado' THEN NULL ELSE texto END WHERE id=?", (nuevo, nuevo, tid))
+            self._auditar(con, cred, "tarea_cancelar", None, None, tid)
+            con.execute("COMMIT")
+            return {"trabajo": tid, "estado": nuevo,
+                    "aviso": {"cancelado": "no se ejecutará", "cancelando": "la inferencia ya empezó y no se puede detener; su resultado se descartará"
+                              }.get(nuevo, "el trabajo ya había terminado; no cambia")}
+        finally:
+            con.close()
+
+    def siguiente_tarea(self) -> tuple[str, dict] | None:
+        for pid in self.proyectos():
+            con = self._db(pid)
+            try:
+                con.execute("UPDATE tareas SET estado='vencido', texto=NULL, resultado=NULL WHERE vence<? AND estado NOT IN ('vencido')", (time.time(),))
+                r = con.execute("SELECT id, tarea, texto FROM tareas WHERE estado='en_cola' ORDER BY creado LIMIT 1").fetchone()
+                if r:                              # transición atómica: solo un trabajador gana la tarea
+                    n = con.execute("UPDATE tareas SET estado='en_curso', intentos=intentos+1 WHERE id=? AND estado='en_cola'", (r["id"],)).rowcount
+                    con.commit()
+                    if n == 1:
+                        return pid, dict(r)
+                con.commit()
+            finally:
+                con.close()
+        return None
+
+    def cerrar_tarea(self, pid: str, tid: str, estado: str, resultado: dict, segundos: float) -> None:
+        con = self._db(pid)
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            actual = con.execute("SELECT estado FROM tareas WHERE id=?", (tid,)).fetchone()
+            if actual and actual["estado"] == "cancelando":       # se canceló mientras corría: el resultado se descarta
+                con.execute("UPDATE tareas SET estado='cancelado', texto=NULL, terminado=?, segundos=? WHERE id=?", (ahora(), round(segundos, 1), tid))
+            elif actual and actual["estado"] == "en_curso":
+                con.execute("UPDATE tareas SET estado=?, resultado=?, texto=NULL, terminado=?, segundos=? WHERE id=?",
+                            (estado, json.dumps(resultado, ensure_ascii=False), ahora(), round(segundos, 1), tid))
+            con.execute("COMMIT")
+        finally:
+            con.close()
+
     def proyectos(self) -> list[str]:
         return sorted(self._reg()["proyectos"])
 
@@ -518,6 +623,9 @@ class Almacen:
         for pid in self.proyectos():
             con = self._db(pid)
             con.execute("UPDATE trabajos SET estado='en_cola' WHERE estado='en_curso'")
+            # una tarea que tumbó el proceso tres veces no se reintenta indefinidamente
+            con.execute("UPDATE tareas SET estado=CASE WHEN intentos>=3 THEN 'fallido' ELSE 'en_cola' END WHERE estado='en_curso'")
+            con.execute("UPDATE tareas SET estado='cancelado', texto=NULL WHERE estado='cancelando'")
             con.commit(); con.close()
 
 

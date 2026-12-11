@@ -46,6 +46,14 @@ def main(argv=None) -> int:
     ss.add_parser("consumo")
     x = ss.add_parser("cotizar"); x.add_argument("--concepto", required=True); x.add_argument("--unidades", type=float, default=1)
 
+    s = sub.add_parser("fondo", help="segundo plano en un ejecutor persistente (servidor propio o nube)")
+    ss = s.add_subparsers(dest="acc", required=True)
+    x = ss.add_parser("enviar"); x.add_argument("--destino", required=True, choices=("servidor", "nube"))
+    x.add_argument("--tarea", required=True); x.add_argument("--texto", required=True, help="texto o @archivo")
+    x.add_argument("--clasificacion", required=True); x.add_argument("--cliente-id")
+    for n in ("ver", "cancelar"):
+        x = ss.add_parser(n); x.add_argument("--destino", required=True, choices=("servidor", "nube")); x.add_argument("trabajo")
+
     s = sub.add_parser("wan"); ss = s.add_subparsers(dest="acc", required=True)
     for n in ("plan", "generar"):
         x = ss.add_parser(n); x.add_argument("--prompt", required=True); x.add_argument("--duracion", type=float, default=2.0)
@@ -169,6 +177,12 @@ def _despachar(a, P):
         if acc == "cotizar":
             return gasto.cotizar(a.concepto, a.unidades, politica.cargar())
         return orquestador.consumo()
+    if c == "fondo":
+        from estudio_ia import remoto
+        if acc == "enviar":
+            return remoto.trabajo_enviar(destino=a.destino, tarea=a.tarea, texto=_txt(a.texto, True), clasificacion=a.clasificacion,
+                                         cliente_id=a.cliente_id)
+        return (remoto.trabajo_ver if acc == "ver" else remoto.trabajo_cancelar)(a.destino, a.trabajo)
     if c == "wan":
         from estudio_ia import wan
         if acc in ("plan", "generar"):
