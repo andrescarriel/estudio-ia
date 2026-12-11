@@ -8,7 +8,11 @@
   "wan": "vivo",
   "wan_i2v": "vivo",
   "elevenlabs": "vivo",
-  "servidor": "desactivado"
+  "servidor": "desactivado",
+  "nvidia_ultra": "vivo",
+  "groq": "desactivado",
+  "cloudflare_ai": "desactivado",
+  "nube": "desactivado"
  },
  "voz": {
   "voice_id": "HtuGURxNnKjZKK6Reqa8",
@@ -37,5 +41,8 @@
  "servidor": {
   "host": "",
   "clasificacion_maxima": "sintetico"
+ },
+ "gasto": {
+  "modo": "solo_gratis"
  }
 }

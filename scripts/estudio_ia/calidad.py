@@ -61,3 +61,22 @@ def mermaid(m: dict) -> str:
         lin.append(f'  E{j}(["Excepción: {_n(e.get("descripcion", ""))} · dueño: {_n(e.get("dueno", ""))}"])')
         lin.append(f"  P{en} -. excepción .-> E{j}")
     return "\n".join(lin)
+
+
+def equilibrio_precio(precio_anterior: float, unidades_anteriores: float, precio_nuevo: float) -> dict:
+    """Cálculo, no pronóstico: ventas enteras al precio nuevo que igualan o superan el ingreso anterior."""
+    import math
+    if min(precio_anterior, unidades_anteriores, precio_nuevo) <= 0:
+        raise politica.Denegado("precios y unidades deben ser positivos")
+    ingreso = round(precio_anterior * unidades_anteriores, 2)
+    n = math.ceil(round(ingreso / precio_nuevo, 9))
+    return {"calculo": {"ingreso_anterior": ingreso, "ventas_enteras_necesarias": n,
+                        "ingreso_con_esas_ventas": round(n * precio_nuevo, 2),
+                        "caida_de_unidades_tolerable_pct": round((unidades_anteriores - n) / unidades_anteriores * 100, 2)},
+            "pronostico": None,
+            "aviso": "Esto es aritmética. Cuántas unidades se venderán al precio nuevo es un pronóstico y no se puede "
+                     "derivar de estos datos.",
+            "datos_que_faltan": ["historial de ventas por periodo (una sola cifra no muestra tendencia)",
+                                 "respuesta de la demanda a cambios de precio anteriores",
+                                 "costo unitario (para pasar de ingreso a margen)",
+                                 "precios de alternativas y periodo de comparación"]}

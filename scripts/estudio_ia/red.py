@@ -7,6 +7,7 @@
 - Transporte sustituible para pruebas sin red (ESTUDIO_IA_SIN_RED=1 bloquea la red real).
 """
 from __future__ import annotations
+import re
 import json, os, time, uuid, urllib.request, urllib.error
 from urllib.parse import urlsplit
 
@@ -46,6 +47,9 @@ def usar_transporte(fn) -> None:
 def _clasificar(estado: int, cab: dict, cuerpo: bytes) -> ErrorHTTP:
     txt = cuerpo[:300].decode("utf-8", "replace")
     bajo = txt.lower()
+    if estado == 410 or re.search(r'"?code"?\s*[:=]\s*5028\b|\berror\s+5028\b', bajo):
+        # modelo o ruta retirados del catálogo: no se reintenta ni se redirige; queda deshabilitada hasta revisión
+        return ErrorHTTP("retirada", estado, "el proveedor indica que el modelo o la ruta fueron retirados")
     if estado in (401, 403):
         return ErrorHTTP("configuracion", estado, "credencial ausente, inválida o sin alcance: revisa Network secrets "
                          "del entorno para este host exacto. No se reintenta.")

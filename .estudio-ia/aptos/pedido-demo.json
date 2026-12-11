@@ -1,0 +1,21 @@
+{
+ "finalidad": "Demostración sintética: revisar un cambio de precio de US$20 a US$25",
+ "clasificacion": "sintetico",
+ "decision_critica": true,
+ "cliente_id": "demo-precio-2026-12-11",
+ "subtareas": [
+  {"id": "total", "tipo": "calculo", "criterio": "total recalculado y diferencia con lo declarado",
+   "datos": {"unidades": 12, "precio": 20, "declarado": 260}},
+  {"id": "equilibrio", "tipo": "calculo", "operacion": "equilibrio", "criterio": "ventas enteras para igualar el ingreso anterior",
+   "datos": {"precio_anterior": 20, "unidades_anteriores": 12, "precio_nuevo": 25}},
+  {"id": "objecion", "tipo": "critica", "criterio": "una objeción comprobable y el supuesto más frágil",
+   "problema": "Caso sintético. Un producto se vende a US$20 y vendió 12 unidades el mes pasado. Se propone subir el precio a US$25.",
+   "evidencia": "Ingreso anterior: US$240. Con el precio nuevo hacen falta 10 ventas para igualarlo. No hay historial de precios ni datos de competidores."},
+  {"id": "escenarios", "tipo": "razonamiento", "dificultad": "compleja", "depende_de": ["equilibrio"],
+   "criterio": "tres escenarios con supuestos explícitos, sin presentar pronósticos como datos",
+   "instruccion": "Caso sintético. Precio actual US$20, 12 unidades vendidas el mes pasado, precio propuesto US$25, equilibrio de ingreso en 10 unidades. Describe tres escenarios (optimista, base, pesimista) con sus supuestos y el ingreso resultante. Marca qué es cálculo y qué es supuesto. JSON con clave escenarios (lista de nombre, supuesto, unidades, ingreso) y clave datos_faltantes."},
+  {"id": "lectura", "tipo": "vision", "criterio": "código y total copiados exactamente de la imagen",
+   "imagen": ".estudio-ia/aptos/dato-en-pixeles.png",
+   "instruccion": "Lee la imagen y devuelve JSON con las claves codigo_lote y total_unidades, copiando exactamente lo que ves."}
+ ]
+}

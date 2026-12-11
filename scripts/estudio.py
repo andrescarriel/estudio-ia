@@ -36,6 +36,16 @@ def main(argv=None) -> int:
     x = ss.add_parser("ocr"); x.add_argument("--imagen", required=True); x.add_argument("--clasificacion", required=True)
     x.add_argument("--timeout", type=float, default=120)
 
+    s = sub.add_parser("tarea", help="distribución de tareas: planificar sin ejecutar, enviar, consultar, cancelar, consumo")
+    ss = s.add_subparsers(dest="acc", required=True)
+    for n in ("planificar", "enviar"):
+        x = ss.add_parser(n); x.add_argument("--pedido", required=True, help="archivo JSON del pedido (o @archivo)")
+    x = ss.add_parser("consultar"); x.add_argument("trabajo", nargs="?"); x.add_argument("--detalle", action="store_true")
+    x = ss.add_parser("cancelar"); x.add_argument("trabajo")
+    x = ss.add_parser("resultado"); x.add_argument("trabajo"); x.add_argument("subtarea"); x.add_argument("--archivo", required=True)
+    ss.add_parser("consumo")
+    x = ss.add_parser("cotizar"); x.add_argument("--concepto", required=True); x.add_argument("--unidades", type=float, default=1)
+
     s = sub.add_parser("wan"); ss = s.add_subparsers(dest="acc", required=True)
     for n in ("plan", "generar"):
         x = ss.add_parser(n); x.add_argument("--prompt", required=True); x.add_argument("--duracion", type=float, default=2.0)
@@ -142,6 +152,23 @@ def _despachar(a, P):
             return nemotron.criticar(problema=_txt(a.problema, True), restricciones=_txt(a.restricciones, True), evidencia=_txt(a.evidencia, True),
                                      clasificacion=a.clasificacion, modo=a.modo, timeout_s=a.timeout, proyecto=P)
         return nemotron.ocr_pagina(imagen=a.imagen, clasificacion=a.clasificacion, timeout_s=a.timeout, proyecto=P)
+    if c == "tarea":
+        from estudio_ia import orquestador, gasto, documentos
+        if acc in ("planificar", "enviar"):
+            pedido = json.loads(documentos.ruta_segura(a.pedido.lstrip("@")).read_text(encoding="utf-8"))
+            if acc == "enviar":
+                return orquestador.enviar(pedido)
+            r = orquestador.planificar(pedido); r.pop("_normalizado", None)
+            return r
+        if acc == "consultar":
+            return orquestador.consultar(a.trabajo, detalle=a.detalle) if a.trabajo else orquestador.listar()
+        if acc == "cancelar":
+            return orquestador.cancelar(a.trabajo)
+        if acc == "resultado":
+            return orquestador.registrar_resultado(a.trabajo, a.subtarea, a.archivo)
+        if acc == "cotizar":
+            return gasto.cotizar(a.concepto, a.unidades, politica.cargar())
+        return orquestador.consumo()
     if c == "wan":
         from estudio_ia import wan
         if acc in ("plan", "generar"):

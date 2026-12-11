@@ -10,7 +10,7 @@ VEDADAS = ("privado/*", "*/privado/*", "private/*", "*/private/*", "*.key", "*.p
            "*credential*", "*secret*", "*token*", "*id_rsa*", "*id_ed25519*", ".git/*", "*/.git/*")
 
 
-def ruta_segura(ruta: str, raiz=None) -> Path:
+def ruta_segura(ruta: str, raiz=None, carpeta: bool = False) -> Path:
     """Solo archivos reales dentro del proyecto, sin enlaces simbólicos ni rutas vedadas. Falla ANTES de abrir."""
     base = (raiz or politica.raiz_proyecto()).resolve()
     p = Path(ruta)
@@ -30,6 +30,10 @@ def ruta_segura(ruta: str, raiz=None) -> Path:
     r = rel.as_posix()
     if any(fnmatch.fnmatch(r, v) or fnmatch.fnmatch(r.lower(), v) for v in vedadas):
         raise politica.Denegado("archivo en ruta no autorizada para Claude; no se abre")
+    if carpeta:
+        if not real.is_dir():
+            raise politica.Denegado("carpeta inexistente")
+        return real
     if not real.is_file():
         raise politica.Denegado("archivo inexistente")
     if real.stat().st_size > MAX_ARCHIVO:
