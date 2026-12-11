@@ -21,6 +21,11 @@ Lee primero `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md` y cúmplelo. No delegue
    estudio nemotron criticar --clasificacion <publico|sintetico> --problema "…" --restricciones "…" --evidencia "…"
    ```
    Para textos largos escribe el material ya minimizado en `.estudio-ia/aptos/` y pásalo como `--evidencia @.estudio-ia/aptos/archivo.txt`. En un proyecto con contenido interno, el adaptador solo acepta archivos de esa carpeta; nunca copies ahí un documento interno tal cual. Modos: `--modo critica` (por defecto), `--modo contraste` (fuentes), `--modo consultas` (qué buscar). Para una página escaneada apta: `estudio nemotron ocr --imagen pagina.png --clasificacion sintetico` (una imagen PNG o JPEG; nunca un PDF).
+   Para un razonamiento complejo (escenarios, contradicciones entre versiones) con material apto, Nemotron Ultra:
+   ```bash
+   estudio modelo consultar --destino nvidia_ultra --operacion razonar --clasificacion <publico|sintetico> --instruccion "…" --material @.estudio-ia/aptos/archivo.txt
+   ```
+   Para leer un dato de una imagen apta: `estudio modelo consultar --destino nvidia_chat --operacion vision --imagen .estudio-ia/aptos/pagina.png --instruccion "…" --clasificacion sintetico`. La respuesta trae `modelo_pedido` y `modelo_devuelto`: si difieren, dilo. No repartas trabajo entre rutas por tu cuenta: eso lo decide el coordinador con `estudio tarea`.
 4. Lee el JSON:
    - `denegado: true` → no se envió nada. Devuelve el motivo tal cual. No lo rodees.
    - `simulada: true` → no hubo llamada real. Dilo explícitamente.

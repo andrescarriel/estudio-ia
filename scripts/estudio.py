@@ -46,6 +46,13 @@ def main(argv=None) -> int:
     ss.add_parser("consumo")
     x = ss.add_parser("cotizar"); x.add_argument("--concepto", required=True); x.add_argument("--unidades", type=float, default=1)
 
+    s = sub.add_parser("modelo", help="consulta directa a un modelo externo por chat (pasa por la compuerta)")
+    ss = s.add_subparsers(dest="acc", required=True)
+    x = ss.add_parser("consultar"); x.add_argument("--destino", required=True, choices=("nvidia_chat", "nvidia_ultra", "groq", "cloudflare_ai"))
+    x.add_argument("--operacion", required=True, choices=("razonar", "extraer", "vision", "critica", "contraste"))
+    x.add_argument("--instruccion", required=True); x.add_argument("--material", default=""); x.add_argument("--imagen")
+    x.add_argument("--clasificacion", required=True); x.add_argument("--texto-libre", action="store_true", help="no exigir JSON")
+
     s = sub.add_parser("fondo", help="segundo plano en un ejecutor persistente (servidor propio o nube)")
     ss = s.add_subparsers(dest="acc", required=True)
     x = ss.add_parser("enviar"); x.add_argument("--destino", required=True, choices=("servidor", "nube"))
@@ -177,6 +184,11 @@ def _despachar(a, P):
         if acc == "cotizar":
             return gasto.cotizar(a.concepto, a.unidades, politica.cargar())
         return orquestador.consumo()
+    if c == "modelo":
+        from estudio_ia import modelos
+        return modelos.consultar(destino=a.destino, operacion=a.operacion, instruccion=_txt(a.instruccion, True),
+                                 material=_txt(a.material, True), imagen=a.imagen, clasificacion=a.clasificacion,
+                                 json_esperado=not a.texto_libre, proyecto=P)
     if c == "fondo":
         from estudio_ia import remoto
         if acc == "enviar":
