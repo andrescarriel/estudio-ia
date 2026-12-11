@@ -537,6 +537,8 @@ class Almacen:
                 raise Error(404, "trabajo inexistente en este proyecto")
             d = dict(r)
             d["resultado"] = json.loads(d["resultado"]) if d["resultado"] else None
+            if d["revision"] == "purgado":
+                d["resultado_purgado"] = True          # terminó, pero su contenido se eliminó al vencer la retención
             d["aviso"] = ("Resultado de un modelo pequeño, SIN revisar: queda pendiente de revisión por Claude o por una persona. "
                           "No es autoridad sobre cifras, contratos ni aprobaciones.")
             return d
@@ -568,7 +570,13 @@ class Almacen:
         for pid in self.proyectos():
             con = self._db(pid)
             try:
-                con.execute("UPDATE tareas SET estado='vencido', texto=NULL, resultado=NULL WHERE vence<? AND estado NOT IN ('vencido')", (time.time(),))
+                # Hay un único trabajador: si está buscando tarea, cualquier 'en_curso' es un resto huérfano.
+                con.execute("UPDATE tareas SET estado=CASE WHEN intentos>=3 THEN 'fallido' ELSE 'en_cola' END WHERE estado='en_curso'")
+                con.execute("UPDATE tareas SET estado='cancelado', texto=NULL WHERE estado='cancelando'")
+                # El vencimiento solo cambia el estado de lo que no terminó; a lo terminado le purga el contenido.
+                con.execute("UPDATE tareas SET estado='vencido', texto=NULL WHERE vence<? AND estado IN ('en_cola')", (time.time(),))
+                con.execute("UPDATE tareas SET texto=NULL, resultado=NULL, revision='purgado' WHERE vence<? AND estado NOT IN ('en_cola','en_curso','cancelando') "
+                            "AND (resultado IS NOT NULL OR texto IS NOT NULL)", (time.time(),))
                 r = con.execute("SELECT id, tarea, texto FROM tareas WHERE estado='en_cola' ORDER BY creado LIMIT 1").fetchone()
                 if r:                              # transición atómica: solo un trabajador gana la tarea
                     n = con.execute("UPDATE tareas SET estado='en_curso', intentos=intentos+1 WHERE id=? AND estado='en_cola'", (r["id"],)).rowcount

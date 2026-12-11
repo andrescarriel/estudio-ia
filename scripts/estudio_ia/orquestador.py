@@ -5,7 +5,7 @@ El modelo puede proponer subtareas; la ruta, el permiso y el gasto los decide es
 Sin servidor persistente, un trabajo depende de la sesión que lo ejecuta: el estado queda reanudable en disco.
 """
 from __future__ import annotations
-import json, re, threading, time
+import fcntl, json, os, re, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from . import politica, registro, gasto
@@ -72,7 +72,12 @@ def _normalizar(pedido: dict, pol: dict) -> dict:
             raise politica.Denegado(f"{sid}: dificultad debe ser 'sencilla' o 'compleja'")
         if not str(s.get("criterio", "")).strip():
             raise politica.Denegado(f"{sid}: falta el criterio de aceptación de la subtarea")
-        subs.append({**s, "id": sid, "dificultad": dif, "clasificacion": s.get("clasificacion") or clas,
+        cs = s.get("clasificacion") or clas
+        if cs not in politica.CLASIFICACIONES:
+            cs = "interno"
+        orden_c = politica.CLASIFICACIONES             # de menos a más reservado: una subtarea solo puede endurecer
+        cs = max(cs, clas, key=orden_c.index)
+        subs.append({**s, "id": sid, "dificultad": dif, "clasificacion": cs,
                      "depende_de": [str(d) for d in s.get("depende_de", [])]})
     for s in subs:                               # dependencias existentes y sin ciclos
         for d in s["depende_de"]:
@@ -227,28 +232,77 @@ def _guardar(e: dict, raiz=None) -> None:
     e["actualizado"] = registro.ahora()
     f = _dir(raiz) / e["id"] / "estado.json"
     f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_suffix(".tmp")
+    tmp = f.with_name(f"estado.{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     tmp.replace(f)
+
+
+class _Cerrojo:
+    """Un solo ejecutor por trabajo, también entre procesos. Quien no lo obtiene no ejecuta nada."""
+    def __init__(self, d: Path):
+        d.mkdir(parents=True, exist_ok=True)
+        self.f = open(d / "cerrojo", "w")
+
+    def tomar(self) -> bool:
+        try:
+            fcntl.flock(self.f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            self.f.close()
+            return False
+
+    def soltar(self) -> None:
+        try:
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+        finally:
+            self.f.close()
 
 
 def enviar(pedido: dict, raiz=None) -> dict:
     """Crea (o recupera, si el mismo cliente_id ya existe) el trabajo y ejecuta lo pendiente con hasta 2 trabajadores."""
     p = planificar(pedido, raiz)
     n = p.pop("_normalizado")
-    cid = str(n["cliente_id"] or registro.sha256(json.dumps(n, sort_keys=True, ensure_ascii=False))[:24])
+    huella = registro.sha256(json.dumps(n, sort_keys=True, ensure_ascii=False))
+    cid = str(n["cliente_id"] or huella[:24])
     tid = _id_trabajo(p["proyecto"], cid)
     d = _dir(raiz) / tid
+    cerrojo = _Cerrojo(d)
+    if not cerrojo.tomar():                      # otra ejecución del mismo trabajo sigue viva: no se duplica nada
+        return {**consultar(tid, raiz), "aviso_envio": "ya hay una ejecución de este trabajo en marcha; no se inició otra"}
+    try:
+        return _enviar(p, n, huella, cid, tid, d, raiz)
+    finally:
+        cerrojo.soltar()
+
+
+REINTENTABLES = ("pendiente", "en_curso", "bloqueado", "fallido", "simulado", "en_espera")
+
+
+def _enviar(p: dict, n: dict, huella: str, cid: str, tid: str, d: Path, raiz) -> dict:
     with _lock:
         if (d / "estado.json").is_file():
             e = _leer(tid, raiz)
-            n = json.loads((d / "pedido.json").read_text(encoding="utf-8"))     # el pedido original manda: no se reinterpreta
+            if e.get("pedido_sha") != huella[:16]:
+                raise politica.Denegado("ese cliente_id ya se usó con otro pedido; usa un cliente_id nuevo")
+            if e["cancelado"]:
+                return consultar(tid, raiz)
             e["reenvios"] = e.get("reenvios", 0) + 1
+            plan = {x["id"]: x for x in p["plan"]}
+            for sid, st in e["subtareas"].items():
+                # Con el cerrojo tomado, un 'en_curso' es resto de una sesión muerta. Lo no terminado se vuelve a decidir
+                # con la política y las pausas de AHORA; lo hecho no se repite; lo que espera cuota respeta su fecha.
+                if st["estado"] == "en_espera" and st.get("reanudar_despues") and time.time() < float(st["reanudar_despues"]):
+                    continue
+                # Una pieza que pasó a la sesión por un fallo del proveedor (no por política) se reintenta una vez
+                # por cada reenvío explícito; dentro de un mismo envío nunca se repite la ruta.
+                if st["estado"] in REINTENTABLES or (st["estado"] == "para_claude" and st.get("error")):
+                    x = plan[sid]
+                    st.update(estado="pendiente", ruta=x["ruta"], modo=x["modo"], motivo=x["motivo"], descartadas=x["descartadas"],
+                              error=None, detalle=None)
         else:
-            d.mkdir(parents=True, exist_ok=True)
             (d / "pedido.json").write_text(json.dumps(n, ensure_ascii=False), encoding="utf-8")   # queda local, fuera de Git
             e = {"id": tid, "proyecto": p["proyecto"], "cliente_id_sha": registro.sha256(cid)[:12], "creado": registro.ahora(),
-                 "finalidad_sha": registro.sha256(n["finalidad"])[:12], "decision_critica": n["decision_critica"],
+                 "pedido_sha": huella[:16], "decision_critica": n["decision_critica"],
                  "estado": "en_curso", "reenvios": 0, "cancelado": False,
                  "subtareas": {x["id"]: {"tipo": x["tipo"], "estado": "pendiente", "ruta": x["ruta"], "modo": x["modo"],
                                          "motivo": x["motivo"], "descartadas": x["descartadas"], "depende_de": x["depende_de"],
@@ -260,6 +314,8 @@ def enviar(pedido: dict, raiz=None) -> dict:
         with _lock:
             e2 = _leer(tid, raiz)
             st = e2["subtareas"][sid]
+            if st["estado"] != "pendiente":                       # solo se toma lo pendiente: nunca dos veces
+                return
             if e2["cancelado"]:
                 st["estado"] = "cancelado"
             elif any(e2["subtareas"][x]["estado"] != "hecho" for x in st["depende_de"]):
@@ -285,7 +341,9 @@ def enviar(pedido: dict, raiz=None) -> dict:
             r, err, est = {"denegado": True, "motivo": str(ex)}, "denegado", "bloqueado"
         except Exception as ex:                                   # un fallo de una pieza no tumba el trabajo
             r, err, est = {"error": type(ex).__name__, "detalle": str(ex)[:200]}, type(ex).__name__, "fallido"
-        if err in ("cuota", "retirada", "proveedor_caido", "timeout", "respuesta_vacia"):
+        if est == "hecho" and isinstance(r, dict) and r.get("json_valido") is False:
+            err = "json_invalido"                                 # pidió JSON y llegó prosa: no cuenta como hecho
+        if err in ("cuota", "retirada", "proveedor_caido", "timeout", "respuesta_vacia", "json_invalido"):
             # no se repite la misma ruta ni se salta a un proveedor con otras reglas: espera o pasa a la sesión
             est = "en_espera" if err == "cuota" else "para_claude"
         cuerpo = json.dumps(r, ensure_ascii=False, indent=1, default=str)
@@ -301,7 +359,7 @@ def enviar(pedido: dict, raiz=None) -> dict:
                 reanudar_despues=(r or {}).get("reanudar_despues") if isinstance(r, dict) else None)
             _guardar(e2, raiz)
 
-    pendientes = [sid for sid in subs if e["subtareas"][sid]["estado"] in ("pendiente", "bloqueado", "en_espera")]
+    pendientes = [sid for sid in subs if e["subtareas"][sid]["estado"] == "pendiente"]
     while pendientes:                                              # por oleadas, respetando dependencias
         listos = [sid for sid in pendientes if all(_leer(tid, raiz)["subtareas"][x]["estado"] not in ("pendiente", "en_curso")
                                                    for x in subs[sid]["depende_de"])]
@@ -344,7 +402,13 @@ def cancelar(tid: str, raiz=None) -> dict:
 
 # ---------------- 6: cierre ----------------
 def consultar(tid: str, raiz=None, detalle: bool = False) -> dict:
-    e = _leer(tid, raiz)
+    with _lock:
+        e = _leer(tid, raiz)
+        return _resumen(e, raiz, detalle)          # solo lectura: el estado global se calcula, no se reescribe
+
+
+def _resumen(e: dict, raiz, detalle: bool) -> dict:
+    tid = e["id"]
     sub = e["subtareas"]
     cuenta = {}
     for v in sub.values():
@@ -354,10 +418,6 @@ def consultar(tid: str, raiz=None, detalle: bool = False) -> dict:
                "reanudar_despues": v.get("reanudar_despues")} for k, v in sub.items() if v["estado"] != "hecho"]
     estado = ("cancelado" if e["cancelado"] else "completo" if not faltan else
               "en_curso" if any(v["estado"] in ("pendiente", "en_curso") for v in sub.values()) else "parcial")
-    if estado != e.get("estado"):
-        with _lock:
-            e["estado"] = estado
-            _guardar(e, raiz)
     avisos = []
     if any(v["estado"] == "simulado" for v in sub.values()):
         avisos.append("hay subtareas SIMULADAS: no cuentan como resultado real")
@@ -374,7 +434,7 @@ def consultar(tid: str, raiz=None, detalle: bool = False) -> dict:
          "gasto": {"incremental_usd": 0.0, "nota": "impuesto en código; el uso externo fue cuota gratuita del proveedor"},
          "revision": ("PENDIENTE de revisión independiente: este trabajo no se declara revisado ni aprobado"
                       if e["decision_critica"] else "sin revisión independiente exigida; Claude contrasta antes de entregar"),
-         "continuidad": "depende de la sesión; reenviar el mismo pedido retoma solo lo pendiente"}
+         "continuidad": "depende de la sesión; reenviar el mismo pedido retoma lo no terminado sin repetir lo hecho"}
     if detalle:
         r["recorrido"] = {k: {x: v.get(x) for x in ("tipo", "estado", "ruta", "modo", "motivo", "descartadas", "error", "depende_de")}
                           for k, v in sub.items()}
@@ -387,7 +447,8 @@ def listar(raiz=None) -> list[dict]:
     for f in sorted(_dir(raiz).glob("*/estado.json")):
         e = json.loads(f.read_text(encoding="utf-8"))
         if e.get("proyecto") == pol["proyecto"]:
-            out.append({"trabajo": e["id"], "estado": e["estado"], "creado": e["creado"], "subtareas": len(e["subtareas"])})
+            out.append({"trabajo": e["id"], "estado": _resumen(e, raiz, False)["estado"], "creado": e["creado"],
+                        "subtareas": len(e["subtareas"])})
     return out
 
 

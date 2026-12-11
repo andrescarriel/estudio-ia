@@ -144,6 +144,103 @@ class Enrutador(Base):
         self.assertEqual(c["cuota_de_proveedores"]["nvidia"]["tokens"], 7); self.assertEqual(c["gasto_incremental_usd"], 0.0)
 
 
+class Regresiones(Enrutador):
+    """Defectos confirmados por la revisión independiente del 2026-12-11."""
+
+    def test_trabajo_interrumpido_se_retoma(self):
+        f = self.red(chat('{"ok": 1}'), chat('{"ok": 2}'))
+        ped = self.pedido({"id": "a", "tipo": "razonamiento", "criterio": "x", "instruccion": "Caso sintético A"},
+                          {"id": "b", "tipo": "razonamiento", "criterio": "x", "instruccion": "Caso sintético B", "depende_de": ["a"]}, cliente_id="corte")
+        r = orquestador.enviar(ped)
+        est = self.dir / ".estudio-ia" / "orquesta" / r["trabajo"] / "estado.json"
+        e = json.loads(est.read_text()); e["subtareas"]["a"]["estado"] = "en_curso"; e["subtareas"]["b"]["estado"] = "pendiente"
+        est.write_text(json.dumps(e))                                      # la sesión murió a mitad de 'a'
+        self.red(chat('{"ok": 3}'), chat('{"ok": 4}'))
+        self.assertEqual(orquestador.enviar(ped)["estado"], "completo")
+        self.assertEqual(len(f.llamadas), 2)
+
+    def test_fallido_y_simulado_se_reintentan_al_reenviar(self):
+        self.red((503, {}, b"caido"))
+        ped = self.pedido({"id": "a", "tipo": "razonamiento", "criterio": "x", "instruccion": "Caso sintético"}, cliente_id="reint")
+        self.assertNotEqual(orquestador.enviar(ped)["estado"], "completo")
+        f = self.red(chat('{"ok": 1}'))
+        self.assertEqual(orquestador.enviar(ped)["estado"], "completo"); self.assertEqual(len(f.llamadas), 1)
+        self.proyecto("demo-a", self.dir, {"nvidia_ultra": "simulacion"})
+        ped2 = self.pedido({"id": "a", "tipo": "razonamiento", "criterio": "x", "instruccion": "Otro caso sintético"}, cliente_id="sim")
+        self.assertEqual(orquestador.enviar(ped2)["cobertura"]["por_estado"], {"simulado": 1})
+        self.proyecto("demo-a", self.dir, self.destinos)
+        f = self.red(chat('{"ok": 1}'))
+        self.assertEqual(orquestador.enviar(ped2)["estado"], "completo"); self.assertEqual(len(f.llamadas), 1)
+
+    def test_dos_envios_simultaneos_ejecutan_una_sola_vez(self):
+        n, cerr = [0], threading.Lock()
+
+        def lento(*a):
+            with cerr:
+                n[0] += 1
+            time.sleep(0.2)
+            return chat('{"ok": true}')
+        red.usar_transporte(lento)
+        ped = self.pedido({"id": "a", "tipo": "razonamiento", "criterio": "x", "instruccion": "Caso sintético"}, cliente_id="doble")
+        res = []
+        hs = [threading.Thread(target=lambda: res.append(orquestador.enviar(ped))) for _ in range(2)]
+        [h.start() for h in hs]; [h.join() for h in hs]
+        self.assertEqual(n[0], 1)
+        self.assertEqual(orquestador.enviar(ped)["estado"], "completo"); self.assertEqual(n[0], 1)
+
+    def test_mismo_cliente_id_con_otro_pedido_se_rechaza(self):
+        self.red(chat('{"ok": 1}'))
+        orquestador.enviar(self.pedido({"id": "a", "tipo": "calculo", "criterio": "x", "datos": {"unidades": 1, "precio": 1}}, cliente_id="fijo"))
+        with self.assertRaises(politica.Denegado):
+            orquestador.enviar(self.pedido({"id": "a", "tipo": "calculo", "criterio": "x", "datos": {"unidades": 2, "precio": 1}}, cliente_id="fijo"))
+
+    def test_subtarea_no_rebaja_la_clasificacion_del_pedido(self):
+        f = self.red(OK_CHAT)
+        r = orquestador.enviar(self.pedido({"id": "c", "tipo": "critica", "criterio": "x", "clasificacion": "sintetico",
+                                            "problema": "Una persona será despedida; salario 3200"}, clasificacion="confidencial"))
+        self.assertEqual(f.llamadas, []); self.assertEqual(r["faltantes"][0]["estado"], "para_claude")
+
+    def test_prosa_cuando_se_pidio_json_no_cuenta_como_hecho(self):
+        self.red(chat("Creo que la respuesta es afirmativa."))
+        r = orquestador.enviar(self.pedido({"id": "a", "tipo": "razonamiento", "criterio": "x", "instruccion": "Evalúa"}))
+        self.assertNotEqual(r["estado"], "completo"); self.assertEqual(r["faltantes"][0]["estado"], "para_claude")
+
+    def test_consultar_no_reescribe_el_estado(self):
+        r = orquestador.enviar(self.pedido({"id": "a", "tipo": "calculo", "criterio": "x", "datos": {"unidades": 1, "precio": 1}}))
+        est = self.dir / ".estudio-ia" / "orquesta" / r["trabajo"] / "estado.json"
+        antes = est.read_bytes(); orquestador.consultar(r["trabajo"], detalle=True); orquestador.listar()
+        self.assertEqual(est.read_bytes(), antes)
+
+    def test_version_con_fecha_no_revienta_el_lote(self):
+        d = self.dir / "lote"; d.mkdir()
+        (d / "contrato_v1.txt").write_text("Documento: contrato\nVersion: 1\n")
+        (d / "contrato_v2.txt").write_text("Documento: contrato\nVersion: 2026-12-11\n")
+        (d / "acta_v1.txt").write_text("Documento: acta\nVersion: 1\n"); (d / "acta_v900.txt").write_text("Documento: acta\nVersion: 900\n")
+        a = lote.analizar("lote")
+        self.assertLess(len(a["faltantes"]), 3)
+        self.assertEqual([v["version"] for v in next(x for x in a["documentos"] if x["documento"] == "contrato")["versiones"]], [1, 2])
+
+    def test_gasto_sin_resquicios_numericos(self):
+        for malo in (1e-10, float("nan"), float("inf"), True, -1):
+            with self.assertRaises(politica.Denegado):
+                gasto.reservar(trabajo="t", maximo_usd=malo, proyecto="demo-a", libro="real")
+        with self.assertRaises(politica.Denegado):
+            gasto.reservar(trabajo="t", maximo_usd=1, proyecto="demo-a", libro="simulado", limite_simulado_usd=float("nan"))
+        r = gasto.reservar(trabajo="t", maximo_usd=5, proyecto="demo-a", libro="simulado", limite_simulado_usd=5)
+        with self.assertRaises(politica.Denegado):
+            gasto.conciliar(r["reserva"], float("nan"))
+        with self.assertRaises(politica.Denegado):
+            gasto.conciliar(r["reserva"], 1, proyecto="otro")
+        with self.assertRaises(politica.Denegado):                         # la reserva sigue comprometida
+            gasto.reservar(trabajo="u", maximo_usd=5, proyecto="demo-a", libro="simulado", limite_simulado_usd=5)
+
+    def test_retry_after_raro_y_falsa_cuota(self):
+        self.assertIsNone(red._retry_after({"retry-after": "nan"}))
+        self.assertGreater(red._retry_after({"retry-after": "Wed, 21 Oct 2099 07:28:00 GMT"}), time.time())
+        self.assertEqual(red._clasificar(400, {}, b"invalid field: credits_used").clase, "solicitud")
+        self.assertEqual(red._clasificar(429, {}, b"quota").clase, "cuota")
+
+
 class Lote(Base):
     def test_20_documentos_con_duplicados_y_versiones_opuestas(self):
         d = self.dir / "lote"; d.mkdir()

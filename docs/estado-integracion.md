@@ -39,12 +39,12 @@ Actualizado: 2026-12-11 · versión 0.2.0 · rama de instalación `claude/wizard
 |---|---|---|---|---|
 | Nemotron Ultra (`nvidia/nemotron-3-ultra-550b-a55b`) | **verificada en vivo** | misma credencial y host: HTTP 200 en 4,8 s, identificador devuelto igual al pedido; mismo caso sintético que Super, ambos correctos (US$240, 10 ventas). Un solo caso: prueba de acceso, no de calidad | cuota de prueba de NVIDIA | — |
 | Visión de Super VL | **verificada en vivo** | imagen sintética con un código y un total solo en los píxeles: leyó ambos (13,9 s la primera vez, 1,4 s después). La API devuelve el alias `private/nvidia/nemotron-3.5-super-120b-a12b` | cuota de prueba | — |
-| Enrutador (planificar, enviar, consultar, cancelar, consumo) | **verificada en vivo** | trabajo `353c07aa574f7488`: 5 de 5 subtareas entre código, Super y Ultra; gasto US$0. Más 15 pruebas sin red | 0 | — |
+| Enrutador (planificar, enviar, consultar, cancelar, consumo) | **verificada en vivo** | trabajo `353c07aa574f7488`: 5 de 5 subtareas entre código, Super y Ultra; gasto US$0. Más las pruebas `Enrutador` y `Regresiones` sin red | 0 | — |
 | Lote de 20 documentos (duplicados, versiones opuestas, faltantes, reparto) | probada en simulación | prueba `Lote` con documentos inventados | 0 | — |
 | Control de gasto (modos, cotización sin envío, reservas atómicas) | probada en simulación | pruebas `Gasto`: dos pedidos simultáneos → una reserva en el libro simulado; libro real → ninguna | 0 | — |
 | Ruta retirada (HTTP 410 / 5028), cuota, respuesta vacía | probada en simulación | pruebas `Enrutador` y del ejecutor | 0 | — |
-| Modo directo sin Claude (`servidor/directo.py`, `/v1/trabajos`) | probada en simulación | 4 pruebas en loopback con la salida externa bloqueada: termina, queda pendiente de revisión, sobrevive a un reinicio | 0 | requiere un servidor real |
-| Ejecutor en la nube (Workers + Queues + D1) | probada en simulación | 11 pruebas con D1 imitado; **no desplegado** | 0 | ver `nube/LEEME.md` |
+| Modo directo sin Claude (`servidor/directo.py`, `/v1/trabajos`) | probada en simulación | 5 pruebas en loopback con la salida externa bloqueada: termina, queda pendiente de revisión, sobrevive a un reinicio | 0 | requiere un servidor real |
+| Ejecutor en la nube (Workers + Queues + D1) | probada en simulación | 17 pruebas con D1 imitado; **no desplegado** | 0 | ver `nube/LEEME.md` |
 | Groq y Cloudflare Gemma | **bloqueada** (candidatas) | sin cuenta ni credencial; el código impide ponerlas en vivo | — | decidir si se incorpora una (no recomendado aún) |
 | Instalación en un repositorio nuevo | probada en simulación | prueba `OtroRepositorio`: sin política todo queda bloqueado; el diagnóstico distingue plugin, política, secretos, red y prueba sintética | 0 | subir el ZIP y repetirlo en una sesión real |
 | Inferencia local aislada (`probar_aislado.sh`) | preparada sin probar | script escrito; sin VM | 0 | tras instalar el modelo |
@@ -83,6 +83,19 @@ Límites conocidos que quedan:
 - La inspección de contenido es heurística: reduce errores, no sustituye la decisión de qué clasificar como público o sintético.
 - La política del proyecto es un archivo del repositorio; un agente con permiso de escritura podría editarlo. Las reglas lo prohíben y el cambio queda visible en Git.
 - La explotabilidad de la desincronización HTTP a través de Caddy no se probó; se cerró en origen (una petición por conexión).
+
+## Auditoría independiente de la ampliación (2026-12-11)
+
+Un agente distinto del autor revisó el código de la 0.2.0 y señaló 15 defectos; 13 se confirmaron al reproducirlos. Todos corregidos, con prueba de regresión (`Regresiones` en `tests/test_orquesta.py`, `servidor/pruebas/test_directo.py`, `nube/pruebas/worker.test.mjs`):
+- Enrutador: trabajo atascado tras morir la sesión y sin reintento de piezas fallidas o simuladas; doble ejecución con dos envíos simultáneos (cerrojo por trabajo); una subtarea podía rebajar la clasificación del pedido; `consultar` reescribía el estado; prosa aceptada como hecha cuando se pidió JSON.
+- Lote: una «Versión» con fecha rompía el análisis.
+- Gasto: tolerancia numérica, NaN, infinito, booleanos y conciliación desde otro proyecto.
+- Servidor propio: respuesta vacía contada como éxito; el vencimiento pisaba estados finales; `directo.py` sin clasificación obligatoria y siguiendo redirecciones.
+- Ejecutor en la nube: `cancelando` sin salida si moría el ejecutor; un trabajo en espera no se retomaba si el mensaje llegaba antes; el vencimiento pisaba estados finales; las esperas por cuota gastaban intentos; una ejecución tardía podía cerrar el trabajo de otra; `cliente_id` no textual daba error interno.
+
+Resistió la revisión: las rutas candidatas nunca pasan a vivo, no se recorre el repositorio, no hay fuga entre proyectos, la cancelación descarta el resultado, las reservas concurrentes no se duplican y ni el estado ni la bitácora guardan contenido.
+
+Última ejecución tras las correcciones: `tests` 88 ejecuciones (la clase de regresiones repite la batería del enrutador), `servidor/pruebas` 17, `nube/pruebas` 17, `claude plugin validate .` aprobado.
 
 ## Bloqueos y decisiones del usuario
 

@@ -71,12 +71,15 @@ class Directo(unittest.TestCase):
         self.assertNotIn(Path(self.tok[proyecto]).read_text(), r.stdout + r.stderr)      # la credencial nunca se imprime
         return json.loads(r.stdout)
 
+    def enviar(self, *a):
+        return self.cli("alfa", *("enviar", "--clasificacion", "sintetico"), *a)
+
     def nota(self, nombre="nota.txt"):
         return str(Path(self.datos) / nombre)
 
     def test_1_termina_sin_claude_y_queda_pendiente_de_revision(self):
         Ollama.demora = 0
-        r = self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0001")
+        r = self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0001")
         fin = self.cli("alfa", "esperar", r["trabajo"], "--segundos", "30")
         self.assertEqual(fin["estado"], "listo"); self.assertEqual(fin["revision"], "pendiente")
         self.assertEqual(fin["resultado"]["salida"]["resumen"], "resumen ficticio"); self.assertIn("SIN revisar", fin["aviso"])
@@ -86,19 +89,19 @@ class Directo(unittest.TestCase):
     def test_2_reenvio_devuelve_el_mismo_trabajo_y_otro_proyecto_no_lo_lee(self):
         Ollama.demora = 0
         antes = Ollama.inferencias
-        a = self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0002")
-        b = self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0002")
+        a = self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0002")
+        b = self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0002")
         self.assertEqual(a["trabajo"], b["trabajo"]); self.assertTrue(b["duplicado"])
         self.assertEqual(self.cli("alfa", "esperar", a["trabajo"], "--segundos", "30")["estado"], "listo")
         self.assertEqual(Ollama.inferencias - antes, 1)                              # se procesó una sola vez
-        self.assertEqual(self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota("otra.txt"), "--cliente-id", "directo-0002")["error"], 409)
+        self.assertEqual(self.enviar("--tarea", "resumir", "--archivo", self.nota("otra.txt"), "--cliente-id", "directo-0002")["error"], 409)
         self.assertEqual(self.cli("beta", "ver", a["trabajo"])["error"], 404)        # aislamiento por credencial
         self.assertEqual(self.cli("beta", "cancelar", a["trabajo"])["error"], 404)
 
     def test_3_cancelar_en_curso_descarta_el_resultado(self):
         Ollama.demora = 1.5
-        a = self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0003")
-        b = self.cli("alfa", "enviar", "--tarea", "clasificar", "--archivo", self.nota(), "--cliente-id", "directo-0004")
+        a = self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0003")
+        b = self.enviar("--tarea", "clasificar", "--archivo", self.nota(), "--cliente-id", "directo-0004")
         time.sleep(0.6)
         self.assertEqual(self.cli("alfa", "cancelar", b["trabajo"])["estado"], "cancelado")       # aún en cola: no se ejecuta
         c = self.cli("alfa", "cancelar", a["trabajo"])
@@ -109,13 +112,29 @@ class Directo(unittest.TestCase):
 
     def test_4_sobrevive_al_reinicio_y_se_recupera_con_el_identificador(self):
         Ollama.demora = 1.0
-        a = self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0005")
+        a = self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0005")
         time.sleep(0.4)
         self.arrancar()                                                              # cae el servidor a mitad del trabajo
         Ollama.demora = 0
         fin = self.cli("alfa", "esperar", a["trabajo"], "--segundos", "30")
         self.assertEqual(fin["estado"], "listo"); self.assertEqual(fin["intentos"], 2)
-        self.assertEqual(self.cli("alfa", "enviar", "--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0005")["trabajo"], a["trabajo"])
+        self.assertEqual(self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0005")["trabajo"], a["trabajo"])
+
+
+    def test_5_respuesta_vacia_no_es_exito_y_no_sigue_redirecciones(self):
+        Ollama.demora, vacio = 0, Ollama.do_POST
+
+        def post_vacio(h):
+            h.rfile.read(int(h.headers["Content-Length"]))
+            b = json.dumps({"message": {"content": "   "}}).encode()
+            h.send_response(200); h.send_header("Content-Length", str(len(b))); h.end_headers(); h.wfile.write(b)
+        Ollama.do_POST = post_vacio
+        try:
+            a = self.enviar("--tarea", "resumir", "--archivo", self.nota(), "--cliente-id", "directo-0006")
+            self.assertEqual(self.cli("alfa", "esperar", a["trabajo"], "--segundos", "30")["estado"], "fallido")
+        finally:
+            Ollama.do_POST = vacio
+        self.assertIn("_SinRedireccion", DIRECTO.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

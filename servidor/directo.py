@@ -4,7 +4,7 @@
 No usa Claude ni ningún otro servicio: solo habla con la URL del ejecutor. Sirve desde cualquier máquina con Python 3.
 La credencial se lee de un archivo con permisos restringidos o de la variable ESTUDIO_TOKEN; nunca se imprime.
 
-  python3 directo.py --url https://mi-ejecutor.example --token-archivo ~/.estudio-token enviar --tarea resumir --archivo nota.txt --cliente-id informe-2026-12
+  python3 directo.py --url https://mi-ejecutor.example --token-archivo ~/.estudio-token enviar --tarea resumir --clasificacion sintetico --archivo nota.txt --cliente-id informe-2026-12
   python3 directo.py --url ... --token-archivo ... ver <trabajo>
   python3 directo.py --url ... --token-archivo ... esperar <trabajo> --segundos 600
   python3 directo.py --url ... --token-archivo ... cancelar <trabajo>
@@ -13,6 +13,14 @@ import argparse, hashlib, json, os, stat, sys, time, urllib.request, urllib.erro
 from urllib.parse import urlsplit
 
 TAREAS = ("clasificar", "resumir", "compromisos", "inconsistencias", "objeciones")
+
+
+class _SinRedireccion(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):          # nunca se sigue: evitaría reenviar la credencial a otro host
+        return None
+
+
+_ABRIDOR = urllib.request.build_opener(_SinRedireccion)
 
 
 def token(a) -> str:
@@ -35,7 +43,7 @@ def llamar(a, metodo: str, ruta: str, cuerpo: dict | None = None) -> dict:
                                  data=json.dumps(cuerpo).encode() if cuerpo is not None else None,
                                  headers={"Authorization": "Bearer " + token(a), "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with _ABRIDOR.open(req, timeout=60) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         try:
@@ -55,6 +63,8 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     x = sub.add_parser("enviar"); x.add_argument("--tarea", required=True, choices=TAREAS)
     x.add_argument("--archivo", required=True); x.add_argument("--cliente-id"); x.add_argument("--vence-horas", type=float, default=72)
+    x.add_argument("--clasificacion", required=True, choices=("publico", "sintetico"),
+                   help="declaración obligatoria: el ejecutor personal solo recibe datos públicos o sintéticos")
     for n in ("ver", "cancelar"):
         sub.add_parser(n).add_argument("trabajo")
     x = sub.add_parser("esperar"); x.add_argument("trabajo"); x.add_argument("--segundos", type=float, default=600)
@@ -64,7 +74,8 @@ def main() -> int:
     if a.cmd == "enviar":
         texto = open(a.archivo, encoding="utf-8", errors="replace").read()
         cid = a.cliente_id or "auto-" + hashlib.sha256((a.tarea + "\n" + texto).encode()).hexdigest()[:24]
-        r = llamar(a, "POST", "/v1/trabajos", {"cliente_id": cid, "tarea": a.tarea, "texto": texto, "vence_horas": a.vence_horas})
+        r = llamar(a, "POST", "/v1/trabajos", {"cliente_id": cid, "tarea": a.tarea, "texto": texto, "clasificacion": a.clasificacion,
+                                              "vence_horas": a.vence_horas})
         r.setdefault("cliente_id", cid)
     elif a.cmd == "ver":
         r = llamar(a, "GET", f"/v1/trabajos/{a.trabajo}")

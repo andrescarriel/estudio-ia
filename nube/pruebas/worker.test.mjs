@@ -134,9 +134,9 @@ test('tope diario propio y respuesta vacía', async () => {
 test('consumidor caído a mitad: la concesión vence y se retoma una sola vez', async () => {
   const env = entorno();
   const a = await nuevo(env); env.cola.length = 0;
-  env.db.prepare("UPDATE trabajos SET estado='en_curso', concesion=?, intentos=1 WHERE id=?").run(env.reloj / 1000 + 300, a.trabajo);
+  env.db.prepare("UPDATE trabajos SET estado='en_curso', concesion=?, intentos=1 WHERE id=?").run(env.reloj / 1000 + 900, a.trabajo);
   assert.equal(await procesar(env, a.trabajo), 'omitido');                                   // concesión vigente: nadie más lo toma
-  env.reloj += 400_000;
+  env.reloj += 1_000_000;
   assert.equal(await conciliar(env), 1); await entregar(env);
   const v = await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa');
   assert.equal(v.estado, 'listo'); assert.equal(v.intentos, 2); assert.equal(env.llamadasIA, 1);
@@ -152,4 +152,64 @@ test('modo simulación, datos no declarados como sintéticos y vencimiento', asy
   const b = await nuevo(e2, 'cliente-0004', { vence_horas: 1 }); e2.cola.length = 0;
   e2.reloj += 2 * 3600_000; await conciliar(e2);
   assert.equal((await pedir(e2, 'GET', '/v1/trabajos/' + b.trabajo, 'alfa')).estado, 'vencido');
+});
+
+// ---- Regresiones de la revisión independiente del 2026-12-11 ----
+test('cancelar con el ejecutor muerto no deja el trabajo atascado en cancelando', async () => {
+  const env = entorno();
+  const a = await nuevo(env); env.cola.length = 0;
+  env.db.prepare("UPDATE trabajos SET estado='en_curso', concesion=?, intentos=1 WHERE id=?").run(env.reloj / 1000 + 900, a.trabajo);
+  assert.equal((await pedir(env, 'POST', '/v1/trabajos/' + a.trabajo + '/cancelar', 'alfa')).estado, 'cancelando');
+  await conciliar(env);
+  assert.equal((await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa')).estado, 'cancelando');   // la concesión sigue vigente
+  env.reloj += 1_000_000; await conciliar(env);
+  assert.equal((await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa')).estado, 'cancelado');
+  assert.equal(env.db.prepare('SELECT texto FROM trabajos WHERE id=?').get(a.trabajo).texto, null);
+});
+
+test('mensaje entregado antes de marcar en_cola: un trabajo en espera se toma igual', async () => {
+  const env = entorno({ ia: async () => { throw new Error('3036: daily free allocation'); } });
+  const a = await nuevo(env); await entregar(env);
+  const v = await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa');
+  env.reloj = (v.reanudar_en + 5) * 1000; env.ia = null;
+  assert.equal(await procesar(env, a.trabajo), 'listo');                                     // llega el mensaje con el estado aún en_espera
+});
+
+test('el vencimiento no convierte un trabajo terminado en vencido', async () => {
+  const env = entorno();
+  const a = await nuevo(env); await entregar(env);
+  env.reloj += 80 * 3600_000; await conciliar(env);
+  const v = await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa');
+  assert.equal(v.estado, 'listo'); assert.equal(v.resultado, null); assert.equal(v.revision, 'purgado');
+});
+
+test('esperar por cuota no consume intentos', async () => {
+  const env = entorno({ ia: async () => { throw new Error('3036: daily free allocation'); } });
+  const a = await nuevo(env, 'cliente-0001', { vence_horas: 400 });
+  for (let d = 0; d < 5; d++) {
+    await entregar(env);
+    const v = await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa');
+    assert.equal(v.estado, 'en_espera'); assert.equal(v.intentos, 0);
+    env.reloj = (v.reanudar_en + 5) * 1000; await conciliar(env);
+  }
+  env.ia = null; await entregar(env);
+  assert.equal((await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa')).estado, 'listo');
+});
+
+test('una segunda ejecución tardía no puede cerrar el trabajo de otra', async () => {
+  const env = entorno();
+  const a = await nuevo(env); env.cola.length = 0;
+  let segunda;
+  env.ia = async () => {                                                                     // la primera inferencia tarda más que su concesión
+    if (!segunda) { env.reloj += 1_000_000; env.ia2 = true; segunda = procesar(env, a.trabajo); await segunda; return { response: '{"resumen":"primera, tardía"}' }; }
+    return { response: '{"resumen":"segunda"}' };
+  };
+  await procesar(env, a.trabajo);
+  const v = await pedir(env, 'GET', '/v1/trabajos/' + a.trabajo, 'alfa');
+  assert.equal(v.estado, 'listo'); assert.equal(v.resultado.salida.resumen, 'segunda');      // la tardía no pisa el resultado
+});
+
+test('cliente_id que no es texto se rechaza sin error interno', async () => {
+  const env = entorno();
+  assert.equal((await nuevo(env, ['cliente-0001'])).estado, 400);
 });

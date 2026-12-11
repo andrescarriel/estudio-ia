@@ -8,11 +8,12 @@ Modos por proyecto:
 El libro de reservas existe para demostrar el control: con presupuesto real cero no admite ninguna reserva real.
 """
 from __future__ import annotations
-import sqlite3, time, uuid
+import math, sqlite3, time, uuid
 from datetime import datetime, timezone
 from . import politica, registro
 
 MODOS = ("solo_gratis", "cotizar", "pago_limitado")
+MINIMO_USD = 0.000001
 CAMPOS_APROBACION = ("titular", "proveedor", "modelo", "proyecto", "finalidad", "max_por_trabajo_usd",
                      "max_por_mes_usd", "expira")
 
@@ -89,16 +90,22 @@ def reservar(*, trabajo: str, maximo_usd: float, proyecto: str, libro: str = "re
     libro='real': el límite es politica.PRESUPUESTO_USD (US$0): ninguna reserva positiva cabe.
     libro='simulado': solo para pruebas; nunca autoriza una llamada real.
     """
-    if not (isinstance(maximo_usd, (int, float)) and 0 < maximo_usd < float("inf")):
-        raise politica.Denegado("el costo máximo debe poder acotarse con un número positivo; si no, se bloquea")
-    limite = politica.PRESUPUESTO_USD if libro == "real" else float(limite_simulado_usd)
+    if isinstance(maximo_usd, bool) or not isinstance(maximo_usd, (int, float)) or not math.isfinite(maximo_usd) \
+            or maximo_usd < MINIMO_USD:
+        raise politica.Denegado("el costo máximo debe poder acotarse con un número positivo y finito; si no, se bloquea")
+    if libro not in ("real", "simulado"):
+        raise politica.Denegado("libro desconocido")
+    limite = politica.PRESUPUESTO_USD if libro == "real" else limite_simulado_usd
+    if isinstance(limite, bool) or not isinstance(limite, (int, float)) or not math.isfinite(limite) or limite <= 0:
+        raise politica.Denegado(f"el libro {libro} no tiene presupuesto: no admite ninguna reserva"
+                                + (" (presupuesto real fijado en US$0)" if libro == "real" else ""))
     con = _con(raiz)
     try:
         con.execute("BEGIN IMMEDIATE")                       # un solo escritor: dos pedidos simultáneos no se pisan
         usado = con.execute("SELECT COALESCE(SUM(CASE WHEN estado='conciliada' THEN real ELSE maximo END),0) FROM reservas "
                             "WHERE libro=? AND proyecto=? AND estado IN ('activa','incierta','conciliada')",
                             (libro, proyecto)).fetchone()[0]
-        if usado + maximo_usd > limite + 1e-9:
+        if round((usado + maximo_usd) * 1e6) > round(limite * 1e6):     # comparación en millonésimas, sin tolerancia
             con.execute("ROLLBACK")
             raise politica.Denegado(f"reserva de US${maximo_usd:.2f} rechazada: supera el límite del libro {libro} "
                                     f"(US${limite:.2f}, comprometido US${usado:.2f})")
@@ -111,21 +118,25 @@ def reservar(*, trabajo: str, maximo_usd: float, proyecto: str, libro: str = "re
         con.close()
 
 
-def conciliar(reserva: str, real_usd: float | None, raiz=None) -> dict:
+def conciliar(reserva: str, real_usd: float | None, raiz=None, proyecto: str | None = None) -> dict:
     """Con costo real verificable se libera la diferencia. Con incertidumbre, la reserva se conserva entera."""
     con = _con(raiz)
     try:
         con.execute("BEGIN IMMEDIATE")
-        r = con.execute("SELECT maximo, estado FROM reservas WHERE id=?", (reserva,)).fetchone()
-        if not r or r[1] not in ("activa", "incierta"):
+        if real_usd is not None and (isinstance(real_usd, bool) or not isinstance(real_usd, (int, float))
+                                     or not math.isfinite(real_usd) or real_usd < 0):
             con.execute("ROLLBACK")
-            raise politica.Denegado("reserva inexistente o ya cerrada")
+            raise politica.Denegado("costo real ilegible: la reserva se conserva hasta tener un importe verificable")
+        r = con.execute("SELECT maximo, estado, proyecto FROM reservas WHERE id=?", (reserva,)).fetchone()
+        if not r or r[1] not in ("activa", "incierta") or r[2] != (proyecto or politica.cargar(raiz)["proyecto"]):
+            con.execute("ROLLBACK")
+            raise politica.Denegado("reserva inexistente, ya cerrada o de otro proyecto")
         if real_usd is None:
             con.execute("UPDATE reservas SET estado='incierta' WHERE id=?", (reserva,))
             con.execute("COMMIT")
             return {"reserva": reserva, "estado": "incierta", "retenido_usd": r[0],
                     "aviso": "costo no verificable: se conserva la reserva y hay que consultar el estado al proveedor"}
-        real = max(float(real_usd), 0.0)
+        real = float(real_usd)
         con.execute("UPDATE reservas SET estado='conciliada', real=?, cerrado=? WHERE id=?", (real, registro.ahora(), reserva))
         con.execute("COMMIT")
         return {"reserva": reserva, "estado": "conciliada", "real_usd": real, "liberado_usd": round(max(r[0] - real, 0), 6),

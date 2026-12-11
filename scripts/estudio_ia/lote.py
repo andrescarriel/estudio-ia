@@ -51,10 +51,8 @@ def analizar(carpeta: str, raiz=None) -> dict:
                 campos[_clave(m.group(1))] = {"valor": m.group(2), "linea": n}
         mv = _VER_NOMBRE.match(f.stem)
         ident = next((campos[k]["valor"] for k in _IDS if k in campos), None) or (mv.group(1) if mv else f.stem)
-        try:
-            version = int(re.sub(r"\D", "", campos["version"]["valor"])) if "version" in campos else (int(mv.group(2)) if mv else 1)
-        except ValueError:
-            version = int(mv.group(2)) if mv else 1
+        mc = re.fullmatch(r"\s*(?:v|ver|versi[oó]n|rev)?\.?\s*(\d{1,4})\s*", campos["version"]["valor"], re.I) if "version" in campos else None
+        version = int(mc.group(1)) if mc else (int(mv.group(2)) if mv else 1)     # una fecha en «Versión» no es un número de versión
         h = registro.sha256(_norm(txt))
         it = {"archivo": rel, "documento": _clave(ident), "version": version, "hash": h[:16], "caracteres": len(txt),
               "fecha": (campos.get("fecha") or {}).get("valor"), "campos": campos}
@@ -72,9 +70,12 @@ def analizar(carpeta: str, raiz=None) -> dict:
         vs.sort(key=lambda i: i["version"])
         nums = [v["version"] for v in vs]
         repetidas = sorted({n for n in nums if nums.count(n) > 1})
-        for n in range(min(nums), max(nums) + 1):
-            if n not in nums:
-                faltantes.append({"documento": ident, "falta": f"versión {n}", "motivo": "hay versiones anteriores y posteriores"})
+        huecos = sorted(set(range(min(nums), max(nums) + 1)) - set(nums)) if max(nums) - min(nums) <= 50 else None
+        if huecos is None:
+            faltantes.append({"documento": ident, "falta": f"numeración de versiones con un salto grande ({min(nums)} a {max(nums)})",
+                              "motivo": "no se enumeran los huecos: revisa cómo se numeran las versiones"})
+        for n in huecos or []:
+            faltantes.append({"documento": ident, "falta": f"versión {n}", "motivo": "hay versiones anteriores y posteriores"})
         disc = []
         for campo in sorted({c for v in vs for c in v["campos"]} - {"version", "fecha"} - set(_IDS)):
             vals = [(v, v["campos"][campo]) for v in vs if campo in v["campos"]]

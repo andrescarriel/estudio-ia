@@ -16,7 +16,7 @@ export const TAREAS = {
   inconsistencias: 'Señala inconsistencias internas del texto. Responde JSON {"inconsistencias":[{"descripcion":...,"cita":...}]}.',
   objeciones: 'Da las 3 objeciones más sólidas a la propuesta del texto. Responde JSON {"objeciones":[{"objecion":...,"evidencia_que_la_refutaria":...}]}.',
 };
-const MAX_TEXTO = 20000, MAX_INTENTOS = 3, CONCESION_S = 300, MAX_CUERPO = 64 * 1024;
+const MAX_TEXTO = 20000, MAX_INTENTOS = 3, CONCESION_S = 900, MAX_CUERPO = 64 * 1024;
 const CLASIFICACIONES = ['publico', 'sintetico'];
 
 const json = (estado, obj) => new Response(JSON.stringify(obj), {
@@ -50,7 +50,7 @@ async function crear(req, env, cred) {
   let b;
   try { b = JSON.parse(crudo); } catch { return json(400, { error: 'JSON inválido' }); }
   const { cliente_id: cid, tarea, texto, clasificacion } = b || {};
-  if (!/^[A-Za-z0-9._:-]{8,80}$/.test(cid || '')) return json(400, { error: 'cliente_id inválido' });
+  if (typeof cid !== 'string' || !/^[A-Za-z0-9._:-]{8,80}$/.test(cid)) return json(400, { error: 'cliente_id inválido' });
   if (!Object.hasOwn(TAREAS, tarea)) return json(400, { error: 'tarea no admitida' });
   if (typeof texto !== 'string' || !texto.trim() || texto.length > MAX_TEXTO) return json(413, { error: 'texto vacío o demasiado largo' });
   if (!CLASIFICACIONES.includes(clasificacion)) {
@@ -95,45 +95,49 @@ async function cancelar(env, cred, id) {
 
 const medianocheUTC = (t) => (Math.floor(t / 86400) + 1) * 86400 + 60;
 
-async function cerrar(env, id, estado, extra = {}) {
-  // Si se canceló mientras corría, el resultado se descarta. Solo cierra quien tiene el trabajo 'en_curso'.
-  await env.DB.prepare(
+async function cerrar(env, id, concesion, estado, extra = {}) {
+  // Solo cierra quien tiene ESTA concesión: una segunda ejecución tardía no pisa a la primera.
+  // Si se canceló mientras corría, el resultado se descarta. Una espera por cuota devuelve el intento consumido.
+  const espera = estado === 'en_espera';
+  return env.DB.prepare(
     "UPDATE trabajos SET estado=CASE WHEN estado='cancelando' THEN 'cancelado' ELSE ? END, " +
     "resultado=CASE WHEN estado='cancelando' THEN NULL ELSE ? END, detalle=?, reanudar_en=?, " +
-    "texto=CASE WHEN ? IN ('en_espera') AND estado='en_curso' THEN texto ELSE NULL END, terminado=?, actualizado=?, concesion=NULL " +
-    "WHERE id=? AND estado IN ('en_curso','cancelando')")
+    "texto=CASE WHEN ?=1 AND estado='en_curso' THEN texto ELSE NULL END, intentos=intentos-?, terminado=?, actualizado=?, concesion=NULL " +
+    "WHERE id=? AND concesion=? AND estado IN ('en_curso','cancelando')")
     .bind(estado, extra.resultado ? JSON.stringify(extra.resultado) : null, extra.detalle || null, extra.reanudar_en || null,
-      estado, ['en_espera'].includes(estado) ? null : ahora(env), ahora(env), id).run();
+      espera ? 1 : 0, extra.devolver_intento ? 1 : 0, espera ? null : ahora(env), ahora(env), id, concesion).run();
 }
 
 export async function procesar(env, id) {
   const t = ahora(env);
   // Transición atómica + concesión: de N entregas del mismo mensaje, solo una pasa de aquí.
+  const concesion = t + CONCESION_S + Math.random();          // valor único: identifica a quien tomó el trabajo
   const toma = await env.DB.prepare(
     "UPDATE trabajos SET estado='en_curso', concesion=?, intentos=intentos+1, actualizado=? " +
-    "WHERE id=? AND intentos<? AND (estado IN ('en_cola','registrado') OR (estado='en_curso' AND concesion<?))")
-    .bind(t + CONCESION_S, t, id, MAX_INTENTOS, t).run();
+    "WHERE id=? AND intentos<? AND (estado IN ('en_cola','registrado') OR (estado='en_espera' AND reanudar_en<=?) " +
+    "OR (estado='en_curso' AND concesion<?))")
+    .bind(concesion, t, id, MAX_INTENTOS, t, t).run();
   if (toma.meta.changes !== 1) {
     await env.DB.prepare("UPDATE trabajos SET estado='fallido', detalle='agotó los intentos', texto=NULL, actualizado=? " +
       "WHERE id=? AND intentos>=? AND (estado IN ('en_cola','registrado') OR (estado='en_curso' AND concesion<?))").bind(t, id, MAX_INTENTOS, t).run();
     return 'omitido';
   }
   const tr = await env.DB.prepare('SELECT * FROM trabajos WHERE id=?').bind(id).first();
-  if (tr.vence < t) { await cerrar(env, id, 'vencido', { detalle: 'venció antes de ejecutarse' }); return 'vencido'; }
+  if (tr.vence < t) { await cerrar(env, id, concesion, 'vencido', { detalle: 'venció antes de ejecutarse' }); return 'vencido'; }
   const ruta = await env.DB.prepare('SELECT estado FROM rutas WHERE nombre=?').bind(MODELO).first();
   if (ruta && ruta.estado === 'retirada') {
-    await cerrar(env, id, 'bloqueado', { detalle: 'ruta retirada por el proveedor; revisar el catálogo' });
+    await cerrar(env, id, concesion, 'bloqueado', { detalle: 'ruta retirada por el proveedor; revisar el catálogo' });
     return 'bloqueado';
   }
   if (env.MODO !== 'vivo') {
-    await cerrar(env, id, 'simulado', { resultado: { simulada: true, aviso: 'SIMULACIÓN: no se llamó a ningún modelo' } });
+    await cerrar(env, id, concesion, 'simulado', { resultado: { simulada: true, aviso: 'SIMULACIÓN: no se llamó a ningún modelo' } });
     return 'simulado';
   }
   const dia = new Date(t * 1000).toISOString().slice(0, 10), tope = Number(env.MAX_LLAMADAS_DIA) || 200;
   await env.DB.prepare('INSERT INTO uso(dia, llamadas) VALUES(?, 0) ON CONFLICT(dia) DO NOTHING').bind(dia).run();
   const cupo = await env.DB.prepare('UPDATE uso SET llamadas=llamadas+1 WHERE dia=? AND llamadas<?').bind(dia, tope).run();
   if (cupo.meta.changes !== 1) {
-    await cerrar(env, id, 'en_espera', { detalle: 'tope diario propio alcanzado', reanudar_en: medianocheUTC(t) });
+    await cerrar(env, id, concesion, 'en_espera', { detalle: 'tope diario propio alcanzado', reanudar_en: medianocheUTC(t), devolver_intento: true });
     return 'en_espera';
   }
   let salida;
@@ -146,33 +150,40 @@ export async function procesar(env, id) {
     if (/\b5028\b|deprecated|\b410\b/i.test(m)) {      // modelo retirado: no se reintenta ni se redirige
       await env.DB.prepare("INSERT INTO rutas(nombre, estado, motivo, desde) VALUES(?, 'retirada', ?, ?) " +
         "ON CONFLICT(nombre) DO UPDATE SET estado='retirada', motivo=excluded.motivo, desde=excluded.desde").bind(MODELO, m.slice(0, 120), t).run();
-      await cerrar(env, id, 'bloqueado', { detalle: 'ruta retirada por el proveedor; revisar el catálogo' });
+      await cerrar(env, id, concesion, 'bloqueado', { detalle: 'ruta retirada por el proveedor; revisar el catálogo' });
       return 'bloqueado';
     }
     if (/\b3036\b|\b429\b|daily free allocation/i.test(m)) {   // cuota gratuita agotada: espera al reinicio, no paga
-      await cerrar(env, id, 'en_espera', { detalle: 'cuota gratuita del proveedor agotada', reanudar_en: medianocheUTC(t) });
+      await cerrar(env, id, concesion, 'en_espera', { detalle: 'cuota gratuita del proveedor agotada', reanudar_en: medianocheUTC(t), devolver_intento: true });
       return 'en_espera';
     }
-    await cerrar(env, id, tr.intentos >= MAX_INTENTOS ? 'fallido' : 'en_espera',
+    await cerrar(env, id, concesion, tr.intentos >= MAX_INTENTOS ? 'fallido' : 'en_espera',
       { detalle: 'error del modelo: ' + m.slice(0, 100), reanudar_en: t + 300 });
     return 'error';
   }
   const texto = typeof salida === 'string' ? salida : (salida && (salida.response ?? salida.choices?.[0]?.message?.content)) || '';
   if (!String(texto).trim()) {                         // una respuesta vacía no es un éxito
-    await cerrar(env, id, 'fallido', { detalle: 'el modelo devolvió una respuesta vacía' });
+    await cerrar(env, id, concesion, 'fallido', { detalle: 'el modelo devolvió una respuesta vacía' });
     return 'vacio';
   }
   let datos;
   try { datos = { salida: JSON.parse(String(texto).replace(/^```(?:json)?\s*|\s*```$/g, '')) }; }
   catch { datos = { salida_texto: String(texto).slice(0, 4000), aviso: 'el modelo no devolvió JSON válido' }; }
-  await cerrar(env, id, 'listo', { resultado: { modelo: MODELO, ...datos } });
+  await cerrar(env, id, concesion, 'listo', { resultado: { modelo: MODELO, ...datos } });
   return 'listo';
 }
 
 // Conciliación periódica: recoge lo registrado sin encolar, lo que debe reanudarse y las concesiones vencidas.
 export async function conciliar(env) {
   const t = ahora(env);
-  await env.DB.prepare("UPDATE trabajos SET estado='vencido', texto=NULL, resultado=NULL, actualizado=? WHERE vence<? AND estado!='vencido'").bind(t, t).run();
+  // Cancelación pedida mientras corría y cuyo ejecutor murió: se cierra cuando la concesión vence.
+  await env.DB.prepare("UPDATE trabajos SET estado='cancelado', texto=NULL, resultado=NULL, concesion=NULL, actualizado=? " +
+    "WHERE estado='cancelando' AND (concesion IS NULL OR concesion<?)").bind(t, t).run();
+  // El vencimiento solo cambia el estado de lo que no terminó; a lo terminado le purga el contenido y conserva su estado.
+  await env.DB.prepare("UPDATE trabajos SET estado='vencido', detalle='venció antes de terminar', texto=NULL, actualizado=? WHERE vence<? " +
+    "AND (estado IN ('registrado','en_cola','en_espera') OR (estado='en_curso' AND concesion<?))").bind(t, t, t).run();
+  await env.DB.prepare("UPDATE trabajos SET texto=NULL, resultado=NULL, revision='purgado', actualizado=? WHERE vence<? " +
+    "AND estado IN ('listo','simulado','fallido','bloqueado','cancelado') AND (resultado IS NOT NULL OR texto IS NOT NULL)").bind(t, t).run();
   const { results } = await env.DB.prepare(
     "SELECT id, estado FROM trabajos WHERE (estado='registrado' AND creado<?) OR (estado='en_espera' AND reanudar_en<=?) " +
     "OR (estado='en_curso' AND concesion<?) OR (estado='en_cola' AND actualizado<?) ORDER BY actualizado LIMIT 20")

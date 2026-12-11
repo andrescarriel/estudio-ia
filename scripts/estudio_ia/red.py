@@ -53,7 +53,8 @@ def _clasificar(estado: int, cab: dict, cuerpo: bytes) -> ErrorHTTP:
     if estado in (401, 403):
         return ErrorHTTP("configuracion", estado, "credencial ausente, inválida o sin alcance: revisa Network secrets "
                          "del entorno para este host exacto. No se reintenta.")
-    if estado == 402 or (("quota" in bajo or "credits" in bajo) and estado in (400, 429)):
+    if estado == 402 or (estado == 429 and ("quota" in bajo or "credits" in bajo)) or \
+            (estado == 400 and re.search(r"quota[ _]exceeded|insufficient[ _](credits|quota)|out of credits", bajo)):
         return ErrorHTTP("cuota", estado, txt[:160], _retry_after(cab))
     if estado == 429:
         return ErrorHTTP("cuota", estado, txt[:160], _retry_after(cab))
@@ -70,9 +71,15 @@ def _retry_after(cab: dict) -> float | None:
         if v:
             try:
                 n = float(v)
+                if n != n or n in (float("inf"), float("-inf")) or n < 0:
+                    continue                          # valor no finito: se ignora
                 return n if n > 1e9 else time.time() + n
             except ValueError:
-                pass
+                try:                                  # también puede venir como fecha HTTP
+                    from email.utils import parsedate_to_datetime
+                    return parsedate_to_datetime(v).timestamp()
+                except Exception:
+                    pass
     return None
 
 

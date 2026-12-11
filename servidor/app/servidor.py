@@ -32,6 +32,20 @@ def ollama_vivo() -> bool:
         return False
 
 
+class RespuestaVacia(Exception):
+    pass
+
+
+def _cerrar(fn, *a) -> None:
+    """Si la base está ocupada se reintenta; una tarea no debe quedar 'en_curso' por un fallo al guardar."""
+    for espera in (0, 1, 3, 8):
+        time.sleep(espera)
+        try:
+            return fn(*a)
+        except Exception:
+            continue
+
+
 def _inferir(tarea: str, texto: str) -> dict:
     cuerpo = json.dumps({"model": MODELO, "stream": False, "format": "json", "think": False,
                          "options": {"num_ctx": CTX, "temperature": 0, "num_predict": 600},
@@ -40,7 +54,9 @@ def _inferir(tarea: str, texto: str) -> dict:
     req = urllib.request.Request(OLLAMA + "/api/chat", data=cuerpo, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=int(os.environ.get("ESTUDIO_TIMEOUT_MODELO", "600"))) as r:
         d = json.loads(r.read())
-    txt = d.get("message", {}).get("content", "")
+    txt = d.get("message", {}).get("content", "") if isinstance(d.get("message"), dict) else ""
+    if d.get("error") or not str(txt).strip():
+        raise RespuestaVacia()                 # una respuesta vacía o un error del modelo no es un éxito
     try:
         return {"modelo": MODELO, "salida": json.loads(txt)}
     except Exception:
@@ -62,20 +78,24 @@ def trabajador() -> None:
                 t0 = time.time()
                 try:
                     res, estado = _inferir(t["tarea"], t["texto"] or ""), "listo"
+                except RespuestaVacia:
+                    res, estado = {"motivo": "el modelo devolvió una respuesta vacía o un error"}, "fallido"
                 except Exception as e:
                     res = {"motivo": "modelo local no disponible o demasiado lento", "detalle": type(e).__name__}
                     estado = "no_disponible"
-                ALM.cerrar_tarea(pid, t["id"], estado, res, time.time() - t0)
+                _cerrar(ALM.cerrar_tarea, pid, t["id"], estado, res, time.time() - t0)
                 continue
             pid, t, texto = sig
             t0 = time.time()
             try:
                 res, estado = _inferir(t["tarea"], texto), "listo"
+            except RespuestaVacia:
+                res, estado = {"motivo": "el modelo devolvió una respuesta vacía o un error"}, "fallido"
             except Exception as e:
                 res = {"motivo": "modelo local no disponible o demasiado lento", "detalle": type(e).__name__,
                        "alternativa": "delegar el análisis en Claude dentro del perímetro permitido"}
                 estado = "no_disponible"
-            ALM.cerrar_trabajo(pid, t["id"], estado, res, time.time() - t0)
+            _cerrar(ALM.cerrar_trabajo, pid, t["id"], estado, res, time.time() - t0)
         except Exception:
             time.sleep(5)
 

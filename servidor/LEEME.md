@@ -68,7 +68,7 @@ Si Oracle no tiene cupo, el plugin sigue en modo sin servidor. Para un segundo e
 El servidor acepta trabajos cerrados por `/v1/trabajos` (crear, consultar, cancelar). `servidor/directo.py` los envía desde cualquier máquina con Python 3 sin usar Claude:
 
 ```bash
-python3 directo.py --url https://TU-SERVIDOR --token-archivo ~/.estudio-token enviar --tarea resumir --archivo nota.txt --cliente-id informe-2026-12
+python3 directo.py --url https://TU-SERVIDOR --token-archivo ~/.estudio-token enviar --tarea resumir --clasificacion sintetico --archivo nota.txt --cliente-id informe-2026-12
 ```
 
 ```bash
