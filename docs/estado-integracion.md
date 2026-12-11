@@ -99,7 +99,7 @@ Resistió la revisión: las rutas candidatas nunca pasan a vivo, no se recorre e
 
 ## Versión 0.2.1 (2026-12-11)
 
-Dos defectos hallados al iniciar el proyecto `lum-admin` en otro repositorio (informe del usuario): el comando de consumo creaba `.estudio-ia/gasto/libro.sqlite` aunque el diagnóstico es de solo lectura, y el `.gitignore` que genera `proyecto iniciar` no cubría `gasto/` ni `orquesta/`. Corregidos con prueba; `proyecto iniciar` sobre un proyecto existente completa el `.gitignore` sin tocar la política. `tests`: 89 ejecuciones en verde.
+Dos defectos hallados al iniciar el proyecto `lum-admin` en otro repositorio (informe del usuario): el comando de consumo creaba `.estudio-ia/gasto/libro.sqlite` aunque el diagnóstico es de solo lectura, y el `.gitignore` que genera `proyecto iniciar` no cubría `gasto/` ni `orquesta/`. Corregidos con prueba; `proyecto iniciar` sobre un proyecto existente completa el `.gitignore` sin tocar la política. `tests`: 89 ejecuciones en verde. Confirmado después por el informe del usuario desde una sesión nueva de `L-M-admin`: cargó la 0.2.1, el `.gitignore` generado incluye `gasto/` y `orquesta/` y el diagnóstico no creó el libro de gasto.
 
 ## Bloqueos y decisiones del usuario
 
