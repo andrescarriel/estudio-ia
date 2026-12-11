@@ -205,7 +205,7 @@ def _ejecutar_uno(s: dict, ruta: str, raiz) -> dict:
     if t in ("razonamiento", "extraccion"):
         return modelos.consultar(destino=ruta, operacion=OPERACION[t], clasificacion=c, raiz=raiz,
                                  instruccion=_txt(s.get("instruccion"), True, raiz), material=_txt(s.get("material"), True, raiz),
-                                 json_esperado=bool(s.get("json", True)))
+                                 json_esperado=bool(s.get("json", True)), max_tokens=int(s.get("max_tokens") or 1500))
     if t == "vision":
         return modelos.consultar(destino=ruta, operacion="vision", clasificacion=c, raiz=raiz, imagen=s["imagen"],
                                  instruccion=_txt(s.get("instruccion"), True, raiz))
@@ -343,7 +343,7 @@ def _enviar(p: dict, n: dict, huella: str, cid: str, tid: str, d: Path, raiz) ->
             r, err, est = {"error": type(ex).__name__, "detalle": str(ex)[:200]}, type(ex).__name__, "fallido"
         if est == "hecho" and isinstance(r, dict) and r.get("json_valido") is False:
             err = "json_invalido"                                 # pidió JSON y llegó prosa: no cuenta como hecho
-        if err in ("cuota", "retirada", "proveedor_caido", "timeout", "respuesta_vacia", "json_invalido"):
+        if err in ("cuota", "retirada", "proveedor_caido", "timeout", "respuesta_vacia", "json_invalido", "truncada"):
             # no se repite la misma ruta ni se salta a un proveedor con otras reglas: espera o pasa a la sesión
             est = "en_espera" if err == "cuota" else "para_claude"
         cuerpo = json.dumps(r, ensure_ascii=False, indent=1, default=str)

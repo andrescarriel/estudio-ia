@@ -33,6 +33,8 @@ Un archivo JSON dentro del proyecto (en proyectos internos, el material que salg
 }
 ```
 
+Si esperas una respuesta larga, añade `"max_tokens": N` a la subtarea (por defecto 1500, máximo 6000); una respuesta cortada vuelve como `truncada` y no cuenta.
+
 Cómo dividir: solo piezas con entrada y resultado definidos. Un documento viaja con todas sus versiones; no separes una cláusula de su excepción. No mandes el lote completo a todos. Marca `dificultad: "compleja"` cuando haya que resolver contradicciones o evaluar escenarios: el enrutador solo usará rutas con capacidad demostrada. Marca `decision_critica: true` cuando la decisión lo sea: el trabajo quedará **pendiente de revisión independiente** aunque el cálculo sea sencillo. `video` y `voz` nunca se ejecutan solos: quedan en «requiere aprobación».
 
 ## 2. Planifica sin ejecutar

@@ -234,6 +234,15 @@ class Regresiones(Enrutador):
         with self.assertRaises(politica.Denegado):                         # la reserva sigue comprometida
             gasto.reservar(trabajo="u", maximo_usd=5, proyecto="demo-a", libro="simulado", limite_simulado_usd=5)
 
+    def test_respuesta_cortada_no_cuenta_y_el_tope_es_configurable(self):
+        cortada = (200, {}, json.dumps({"model": "m", "choices": [{"finish_reason": "length", "message": {"content": '{"a": [1, 2'}}],
+                                        "usage": {"total_tokens": 9}}).encode())
+        f = self.red(cortada)
+        r = orquestador.enviar(self.pedido({"id": "a", "tipo": "razonamiento", "criterio": "x", "instruccion": "Caso sintético",
+                                            "max_tokens": 99999}))
+        self.assertEqual(r["faltantes"][0]["detalle"], "truncada")
+        self.assertEqual(json.loads(f.llamadas[0][3])["max_tokens"], 6000)       # acotado por código
+
     def test_consumo_no_crea_el_libro_de_gasto(self):
         orquestador.consumo(); gasto.libro()
         self.assertFalse((self.dir / ".estudio-ia" / "gasto").exists())

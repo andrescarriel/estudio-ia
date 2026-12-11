@@ -101,6 +101,12 @@ Resistió la revisión: las rutas candidatas nunca pasan a vivo, no se recorre e
 
 Dos defectos hallados al iniciar el proyecto `lum-admin` en otro repositorio (informe del usuario): el comando de consumo creaba `.estudio-ia/gasto/libro.sqlite` aunque el diagnóstico es de solo lectura, y el `.gitignore` que genera `proyecto iniciar` no cubría `gasto/` ni `orquesta/`. Corregidos con prueba; `proyecto iniciar` sobre un proyecto existente completa el `.gitignore` sin tocar la política. `tests`: 89 ejecuciones en verde. Confirmado después por el informe del usuario desde una sesión nueva de `L-M-admin`: cargó la 0.2.1, el `.gitignore` generado incluye `gasto/` y `orquesta/` y el diagnóstico no creó el libro de gasto.
 
+## Versión 0.2.2 (2026-12-11)
+
+Hallado en un uso real (comparativa de enfoques de mercadeo con un brief público): el tope de salida estaba fijo en 1.500 tokens y una respuesta larga de Ultra llegó cortada. El enrutador no la dio por buena, pero no decía la causa. Ahora una respuesta cortada se informa como `truncada`, y el tope se ajusta por subtarea (`max_tokens`) o con `--max-tokens`, acotado por código a 6.000. `tests`: 90 ejecuciones en verde.
+
+Pendiente de decisión del usuario: la compuerta de contenido rechaza como «marca_privada» material público que contiene la palabra «privado» en un texto publicitario (falso positivo). No se modificó la compuerta ni se reformuló el material sin su permiso.
+
 ## Bloqueos y decisiones del usuario
 
 - Diagnóstico del 401 de NVIDIA (resuelto): el código no envía `Authorization`, no usa SDK ni claves ficticias, y no hay variables ni `.curlrc`. Un control contra un host de NVIDIA sin secreto devolvió exactamente el mismo texto («Unauthorized access»), así que los 401 iniciales significaban que la credencial aún no llegaba a NVIDIA, no que el código la pisara. Minutos después la misma petición sin cabecera manual dio 200.

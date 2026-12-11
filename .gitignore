@@ -4,3 +4,4 @@ __pycache__/
 *.tmp
 .estudio-ia/orquesta/
 .estudio-ia/gasto/
+.estudio-ia/aptos/comparativa/

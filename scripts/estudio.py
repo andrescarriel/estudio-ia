@@ -64,6 +64,7 @@ def main(argv=None) -> int:
     x.add_argument("--operacion", required=True, choices=("razonar", "extraer", "vision", "critica", "contraste"))
     x.add_argument("--instruccion", required=True); x.add_argument("--material", default=""); x.add_argument("--imagen")
     x.add_argument("--clasificacion", required=True); x.add_argument("--texto-libre", action="store_true", help="no exigir JSON")
+    x.add_argument("--max-tokens", type=int, default=1500, help="tope de salida (máximo 6000)")
 
     s = sub.add_parser("fondo", help="segundo plano en un ejecutor persistente (servidor propio o nube)")
     ss = s.add_subparsers(dest="acc", required=True)
@@ -201,7 +202,7 @@ def _despachar(a, P):
         from estudio_ia import modelos
         return modelos.consultar(destino=a.destino, operacion=a.operacion, instruccion=_txt(a.instruccion, True),
                                  material=_txt(a.material, True), imagen=a.imagen, clasificacion=a.clasificacion,
-                                 json_esperado=not a.texto_libre, proyecto=P)
+                                 json_esperado=not a.texto_libre, max_tokens=a.max_tokens, proyecto=P)
     if c == "fondo":
         from estudio_ia import remoto
         if acc == "enviar":
