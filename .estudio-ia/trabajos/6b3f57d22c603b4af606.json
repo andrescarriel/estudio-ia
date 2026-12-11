@@ -1,0 +1,21 @@
+{
+ "actualizado": "2026-12-11T19:35:34Z",
+ "clave": "6b3f57d22c603b4af606",
+ "creado": "2026-12-11T19:34:34Z",
+ "detalle": "No GPU was available after 60s. Subscribe to Hugging Face PRO to get the highest priority in ZeroGPU queues - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+ "estado": "sin_gpu",
+ "event_id": "2f39b3677b71437d9c49e0a4cd56f7eb",
+ "id": "520dba9eacac418999f83a212b7e46d9",
+ "parametros": {
+  "alto": 1024,
+  "ancho": 576,
+  "clave": "6b3f57d22c603b4af606",
+  "duracion": 1.0,
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Static shot, cel-shaded comic illustration in open-world action video game key art style: thick confident black ink outlines, hard-edged shadows, saturated flat colors, subtle halftone dot texture, dramatic low camera angle, warm golden late-afternoon light. A fictional woman in her early thirties, seen from behind at a three-quarter angle in the lower-center of the frame, dark hair in a ponytail, coral jacket, blue jeans, white sneakers, pushes an empty shopping cart into a bright modern supermarket through open automatic glass doors. Outside: tropical city street with palm trees and pastel buildings. Inside: colorful shelves receding into the distance with generic unbranded products. Upper-left area is plain calm wall, lower-left corner is plain empty floor. Palette: deep teal-green, warm golden yellow, cream, coral-orange accents. No text, no letters, no logos.",
+  "semilla": 7
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "sesion": "aa1f4a438b64415a80069ef3e82f4d81"
+}
