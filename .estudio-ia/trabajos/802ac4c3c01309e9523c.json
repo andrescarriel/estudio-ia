@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T20:58:01Z",
+ "archivo": ".estudio-ia/salidas/wan-802ac4c3c01309e9523c.mp4",
+ "bytes": 1386128,
+ "clave": "802ac4c3c01309e9523c",
+ "creado": "2026-12-11T20:57:38Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "32ab03458e4d449b9d20d2cf8884a033",
+ "id": "bf8c244bb9a14358ae6b1841c5833053",
+ "parametros": {
+  "clave": "802ac4c3c01309e9523c",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": "entregables/serie-supermercado-9x16/02-pasillo.png",
+  "imagen_sha256": "260fb34cdeb62afc82d1c95401f0801c5a1a3b13232a4aad3aacc813ee7ed873",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Comic illustration comes to life: the woman walks forward pushing the shopping cart down the aisle, slow camera push-in toward the far end, the lilac detergent bag pulses with a golden glow and its light rays shimmer. Keep thick black ink outlines and flat colors.",
+  "semilla": 7
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 7,
+ "sesion": "2f0a4ef3288747688092cf26fc94503b",
+ "sha256": "db43a5fecf79a244a3a1e6004cba450655d070f7ba56f365227c96018a9e8a63",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 3.06,
+  "fps": "16/1"
+ }
+}

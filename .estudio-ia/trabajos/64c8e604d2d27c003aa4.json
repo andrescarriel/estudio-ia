@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T20:58:23Z",
+ "archivo": ".estudio-ia/salidas/wan-64c8e604d2d27c003aa4.mp4",
+ "bytes": 1212457,
+ "clave": "64c8e604d2d27c003aa4",
+ "creado": "2026-12-11T20:58:01Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "f4a5cc36704c4fd8a61e9d73a3151f38",
+ "id": "a65ec4aa2c544292b6e879d931c9603f",
+ "parametros": {
+  "clave": "64c8e604d2d27c003aa4",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": "entregables/serie-supermercado-9x16/03-bolsa-espumin.png",
+  "imagen_sha256": "38b14a75fbac1d8a6fa9d4cc48194419f5c0cbdb5e3128608fc2cd02f3afb8b1",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Comic illustration comes to life: the hand slowly pulls the lilac detergent bag off the shelf toward the viewer, a soft golden glow pulses around the bag, soap bubbles drift upward. The label and its letters stay sharp, unchanged and readable. Keep thick black ink outlines and flat colors.",
+  "semilla": 7
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 7,
+ "sesion": "dd929a87a9fc47a1bc3b842ed95673c1",
+ "sha256": "8bc4521cfe735a4c0247dd2a623d01e5993e80d8733092294e69046b37cf1133",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 3.06,
+  "fps": "16/1"
+ }
+}

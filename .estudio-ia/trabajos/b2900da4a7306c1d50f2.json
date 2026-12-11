@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-11T20:57:38Z",
+ "archivo": ".estudio-ia/salidas/wan-b2900da4a7306c1d50f2.mp4",
+ "bytes": 1347054,
+ "clave": "b2900da4a7306c1d50f2",
+ "creado": "2026-12-11T20:57:16Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "b6c90e6070144896860bf4dfd5e6f854",
+ "id": "a5f981c52f1d4a29999199b74acb16a1",
+ "parametros": {
+  "clave": "b2900da4a7306c1d50f2",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": "entregables/serie-supermercado-9x16/01-entrada.png",
+  "imagen_sha256": "6478f13a03f34eb11e6d8b2605ee5361188836562ef4a97cbef9d6097929a42c",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Comic illustration comes to life: the woman in the coral jacket walks forward pushing the shopping cart through the glass doors into the supermarket, her ponytail sways, palm fronds move gently in the breeze. Keep thick black ink outlines and flat colors. Smooth motion, steady camera.",
+  "semilla": 7
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 7,
+ "sesion": "c6d8f41c24be47dc84445ca9c1ce37e8",
+ "sha256": "7b37473e9a80a9aeaba734d2f154497a6e3874fc38505761b899c434c7e9aec9",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 3.06,
+  "fps": "16/1"
+ }
+}

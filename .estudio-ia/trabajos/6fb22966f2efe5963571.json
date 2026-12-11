@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-11T20:58:23Z",
+ "clave": "6fb22966f2efe5963571",
+ "creado": "2026-12-11T20:58:23Z",
+ "detalle": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+ "estado": "cuota",
+ "event_id": "9b9bdfe9649447eea7de01415873e1b7",
+ "id": "734af9f5399e4e8194bea5d6d50880a2",
+ "parametros": {
+  "clave": "6fb22966f2efe5963571",
+  "destino": "wan_i2v",
+  "duracion": 3.0,
+  "imagen": "entregables/serie-supermercado-9x16/04-recibo.png",
+  "imagen_sha256": "a4d8506aaeb04359d81d48518297425a64a9bebfeafbcb7206bf7e400fba067b",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Comic illustration comes to life: the paper receipt slowly feeds out of the printer, the hand gently pulls it, the paper sways slightly. The printed header and the square code on the receipt stay sharp and unchanged. Keep thick black ink outlines and flat colors. Steady camera.",
+  "semilla": 7
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "reanudar_despues": null,
+ "sesion": "9882f5531c5b4f4f8632195393a6b127"
+}
