@@ -1,8 +1,8 @@
 {
   "name": "estudio-ia",
-  "version": "0.1.0",
-  "description": "Investigación, análisis de documentos, crítica independiente con Nemotron, mapas de proceso, video con Wan 2.2 y memoria por proyecto, con controles de privacidad y presupuesto US$0 en código.",
+  "version": "0.2.0",
+  "description": "Distribución de tareas entre código, modelos externos gratuitos y Claude, con investigación, documentos, crítica con Nemotron, video con Wan 2.2 y memoria por proyecto. Privacidad por proyecto y presupuesto US$0 impuestos en código.",
   "author": { "name": "Andrés Carriel" },
   "license": "UNLICENSED",
-  "keywords": ["investigacion", "documentos", "nemotron", "wan", "video", "memoria"]
+  "keywords": ["investigacion", "documentos", "nemotron", "wan", "video", "memoria", "orquestacion"]
 }

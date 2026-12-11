@@ -34,17 +34,32 @@ def local(raiz=None) -> dict:
                          "clasificacion_por_defecto": pol["clasificacion_por_defecto"],
                          "voz_configurada": bool(pol.get("voz", {}).get("voice_id")),
                          "servidor_configurado": bool(pol.get("servidor", {}).get("host"))}
+        from . import gasto, orquestador
+        cat = politica.DESTINOS
+        d["rutas"] = {k: {"modo": pol["destinos"][k],
+                          "catalogo": "candidata sin verificar (solo simulación)" if cat[k].get("candidata") else "habilitable",
+                          "capacidad_demostrada": sorted(t for (r, t) in orquestador.DEMOSTRADA if r == k)} for k in cat}
+        d["gasto"] = {"modo": gasto.modo(pol), "tope_real_usd": politica.PRESUPUESTO_USD, "rutas_de_pago_activas": 0}
+        d["segundo_plano"] = {"servidor": pol["destinos"]["servidor"], "nube": pol["destinos"]["nube"],
+                              "nota": "sin un ejecutor persistente en vivo, los trabajos dependen de la sesión"}
         d["pausas"] = registro.leer_pausas(raiz)
         filas = registro.leer(raiz)
         d["bitacora"] = {"llamadas_reales": sum(1 for f in filas if not f["simulada"]),
                          "simulaciones": sum(1 for f in filas if f["simulada"])}
     except politica.Denegado as e:
         d["proyecto"] = {"error": str(e)}
+        d["salidas_externas"] = "todas bloqueadas hasta que exista una política aprobada para este repositorio"
+    d["como_leer_esto"] = {"plugin_cargado": "si ves este JSON, el plugin y sus scripts cargaron (versión en 'plugin')",
+                           "politica": "'proyecto' muestra la política de ESTE repositorio o por qué falta",
+                           "secretos": "no se inspeccionan; solo --sondear revela un 401/403 por host",
+                           "red": "'proxy_saliente' indica si hay proxy del entorno web",
+                           "prueba_sintetica": "'bitacora.llamadas_reales' cuenta llamadas reales; las simulaciones no cuentan"}
     return d
 
 
 SONDAS = {  # GET sin costo. Un 401/403 indica secreto ausente o sin alcance para ese host exacto.
     "nvidia_chat": ("integrate.api.nvidia.com", "/v1/models", False),
+    "nvidia_ultra": ("integrate.api.nvidia.com", "/v1/models", False),
     "wan": ("kingnish-wan2-2-fast.hf.space", "/gradio_api/info", False),
     "wan_i2v": ("zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space", "/gradio_api/info", False),
     "elevenlabs": ("api.elevenlabs.io", "/v1/user/subscription", True),
@@ -58,7 +73,7 @@ def sondear(raiz=None) -> dict:
         politica.cargar(raiz)
     except politica.Denegado as e:
         return {"error": str(e)}
-    prov = {"nvidia_chat": "nvidia", "wan": "wan", "wan_i2v": "wan_i2v", "elevenlabs": "elevenlabs"}
+    prov = {"nvidia_chat": "nvidia", "nvidia_ultra": "nvidia", "wan": "wan", "wan_i2v": "wan_i2v", "elevenlabs": "elevenlabs"}
     for dest, (host, ruta, requiere_secreto) in SONDAS.items():
         try:
             aut = politica.autorizar(destino=dest, operacion="sondeo", clasificacion="publico", timeout_s=20, raiz=raiz)

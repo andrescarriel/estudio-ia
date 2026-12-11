@@ -1,6 +1,6 @@
 # Estado de la integración estudio-ia
 
-Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizardly-mendel-1suo0o` · sin secretos en este archivo.
+Actualizado: 2026-12-11 · versión 0.2.0 · rama de instalación `claude/wizardly-mendel-1suo0o` · sin secretos en este archivo.
 
 **Frase para reanudar en una sesión nueva:** «Lee `docs/estado-integracion.md` en la rama `claude/wizardly-mendel-1suo0o` de `andrescarriel/estudio-ia`, ejecuta el diagnóstico con sondeo y continúa desde "Siguiente acción" sin repetir lo ya instalado.»
 
@@ -33,6 +33,26 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Oracle Always Free | lista sin probar | cuota confirmada en documentación (2 OCPU, 12 GB, 200 GB); scripts sin ejecutar: no hay acceso a la consola | US$0 si la cuenta es Always Free | ejecutar `servidor/oracle/comprobar.sh` en Cloud Shell |
 | Nemotron Nano en CPU (Ollama) | lista sin probar | instalador y evaluación de 5 tareas escritos; modelo no descargado | 0 | tras la VM: `instalar_ollama.sh` y `evaluar_nano.py` |
 
+### Ampliación 0.2.0: distribución de tareas y control de gasto (2026-12-11)
+
+| Función | Estado | Evidencia | Costo | Paso manual mínimo |
+|---|---|---|---|---|
+| Nemotron Ultra (`nvidia/nemotron-3-ultra-550b-a55b`) | **verificada en vivo** | misma credencial y host: HTTP 200 en 4,8 s, identificador devuelto igual al pedido; mismo caso sintético que Super, ambos correctos (US$240, 10 ventas). Un solo caso: prueba de acceso, no de calidad | cuota de prueba de NVIDIA | — |
+| Visión de Super VL | **verificada en vivo** | imagen sintética con un código y un total solo en los píxeles: leyó ambos (13,9 s la primera vez, 1,4 s después). La API devuelve el alias `private/nvidia/nemotron-3.5-super-120b-a12b` | cuota de prueba | — |
+| Enrutador (planificar, enviar, consultar, cancelar, consumo) | **verificada en vivo** | trabajo `353c07aa574f7488`: 5 de 5 subtareas entre código, Super y Ultra; gasto US$0. Más 15 pruebas sin red | 0 | — |
+| Lote de 20 documentos (duplicados, versiones opuestas, faltantes, reparto) | probada en simulación | prueba `Lote` con documentos inventados | 0 | — |
+| Control de gasto (modos, cotización sin envío, reservas atómicas) | probada en simulación | pruebas `Gasto`: dos pedidos simultáneos → una reserva en el libro simulado; libro real → ninguna | 0 | — |
+| Ruta retirada (HTTP 410 / 5028), cuota, respuesta vacía | probada en simulación | pruebas `Enrutador` y del ejecutor | 0 | — |
+| Modo directo sin Claude (`servidor/directo.py`, `/v1/trabajos`) | probada en simulación | 4 pruebas en loopback con la salida externa bloqueada: termina, queda pendiente de revisión, sobrevive a un reinicio | 0 | requiere un servidor real |
+| Ejecutor en la nube (Workers + Queues + D1) | probada en simulación | 11 pruebas con D1 imitado; **no desplegado** | 0 | ver `nube/LEEME.md` |
+| Groq y Cloudflare Gemma | **bloqueada** (candidatas) | sin cuenta ni credencial; el código impide ponerlas en vivo | — | decidir si se incorpora una (no recomendado aún) |
+| Instalación en un repositorio nuevo | probada en simulación | prueba `OtroRepositorio`: sin política todo queda bloqueado; el diagnóstico distingue plugin, política, secretos, red y prueba sintética | 0 | subir el ZIP y repetirlo en una sesión real |
+| Inferencia local aislada (`probar_aislado.sh`) | preparada sin probar | script escrito; sin VM | 0 | tras instalar el modelo |
+
+Huella para verificar el diagnóstico de Oracle antes de ejecutarlo: `servidor/oracle/comprobar.sh` SHA-256 `b4b151abb854596b1e69855314bfa0d329e7f12f25878b3e710c96d54a948140`.
+
+Detalle de rutas, comandos, mediciones y comparativo pendiente: `docs/orquestacion.md`.
+
 Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores hasta ahora: NVIDIA (varios 401 iniciales y después 3 correctas, una de ellas vacía por razonamiento), ElevenLabs (401 en la consulta de cuota) y Wan (rechazado por anónimo). Ninguna consumió cuota de pago.
 
 ## Hechos verificados en documentación oficial (2026-12-10)
@@ -42,6 +62,17 @@ Las simulaciones no cuentan como llamadas reales. Llamadas reales a proveedores 
 - Space `KingNish/wan2-2-fast`: Gradio 5.30, ZeroGPU, modelo `FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers` (Apache-2.0), 24 fps, 1–8 s, lados 256–1024 múltiplos de 32. Su guía pide `X-HF-Authorization`, que Hugging Face consume y no pasa al código del Space. El Space no declara licencia propia y es de un tercero: puede cambiar.
 - ElevenLabs: el plan gratuito no incluye licencia comercial y exige atribución.
 - Plugins en la nube: se añaden a la cuenta en claude.ai/customize/plugins; los marketplaces declarados en el repositorio no se cargan en entornos alojados.
+
+## Hechos verificados en documentación oficial (2026-12-11, por un agente de solo lectura)
+
+- Oracle Always Free: A1 equivalente a 2 OCPU y 12 GB (ya no 4 / 24), 200 GB de bloques, 20 GB de Object Storage, reclamación por inactividad a los 7 días. La página se contradice sobre el arranque mínimo (47 o 50 GB).
+- Cloudflare: Workers AI 10.000 neuronas/día y en el plan Free falla (error 3036) en lugar de cobrar; `@cf/google/gemma-4-26b-a4b-it` existe, admite imágenes y sigue en Free; error 5028 = HTTP 410 «Model deprecated»; Nemotron 3 Super retirado el 20-nov-2026. Workers Free: 100.000 peticiones/día, 10 ms de CPU, 50 subpeticiones, 5 tareas programadas. Queues en Free: 10.000 operaciones/día, retención 24 h, entrega «al menos una vez». D1 Free: 5 M de lecturas y 100.000 escrituras al día.
+- Groq: no retiene datos de inferencia por defecto; límites publicados para el plan Developer; no consta si el nivel gratuito exige tarjeta.
+- NVIDIA (condiciones de prueba, versión del 19-sep-2025): solo evaluación interna, no producción; prohíbe datos confidenciales, personales, de salud o financieros; recoge entradas y salidas para mejorar sus modelos. No publica límites de frecuencia.
+- OpenRouter `:free`: 50 peticiones/día sin saldo comprado; no se confirmó que la variante gratuita de Ultra esté activa.
+- Ollama: `nemotron-3-nano:4b` 2,9 GB Q4_K_M; `qwen3-embedding:0.6b` 639 MB; ninguna ficha menciona ARM64 y la de Qwen no indica licencia.
+- ZeroGPU: 5 minutos diarios en cuenta gratuita.
+- Riesgo de cobro automático: Modal (exige método de pago) y Cloud Run (cuenta de facturación). No cuentan como gratuitos seguros.
 
 ## Auditoría independiente (2026-12-10)
 
@@ -61,7 +92,8 @@ Límites conocidos que quedan:
 
 ## Siguiente acción
 
-1. Wan: usar el perfil de imagen a video. No se conecta ningún otro Space sin autorización.
-2. Voz: las voces autorizadas están en `voz.voces` de `.estudio-ia/proyecto.json`; cada proyecto real (p. ej. LÜM) necesita su propia política.
-3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
-4. Opcional: Oracle (`servidor/LEEME.md`).
+1. Usuario: subir `dist/estudio-ia.zip` (0.2.0) a la cuenta y ejecutar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
+2. Usuario: definir la política del primer proyecto real (qué puede salir a cada proveedor). Xtra, LÜM y Senda llevan política, entorno y secretos separados.
+3. Usuario (opcional): ejecutar solo `servidor/oracle/comprobar.sh` en Cloud Shell (pasos y huella en `servidor/LEEME.md`).
+4. Pendiente técnico: comparativo real entre el flujo habitual y el distribuido cuando haya varias muestras de un proyecto.
+5. Wan: usar el perfil de imagen a video. Voz: permiso expreso por pieza.

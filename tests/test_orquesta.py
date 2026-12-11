@@ -217,6 +217,29 @@ class Gasto(Base):
             gasto.exigir_ruta_gratuita("pago", {"gasto": {"modo": "pago_limitado"}})
 
 
+class OtroRepositorio(unittest.TestCase):
+    def test_instalacion_en_repositorio_nuevo_empieza_bloqueada(self):
+        import os, shutil, subprocess, sys, tempfile
+        from pathlib import Path
+        d = Path(tempfile.mkdtemp(prefix="eia-otro-")); self.addCleanup(shutil.rmtree, d, True)
+        subprocess.run(["git", "init", "-q", str(d)], check=True)
+        cli = [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "estudio.py")]
+        env = {**os.environ, "ESTUDIO_IA_PROYECTO_DIR": str(d), "ESTUDIO_IA_SIN_RED": "1"}
+        diag = json.loads(subprocess.run(cli + ["diagnostico"], capture_output=True, text=True, env=env, cwd=d).stdout)
+        self.assertRegex(diag["plugin"], r"^\d+\.\d+\.\d+$"); self.assertIn("error", diag["proyecto"])
+        self.assertIn("bloqueadas", diag["salidas_externas"]); self.assertEqual(diag["presupuesto_usd"], 0.0)
+        self.assertEqual(set(diag["como_leer_esto"]), {"plugin_cargado", "politica", "secretos", "red", "prueba_sintetica"})
+        (d / "p.json").write_text(json.dumps({"finalidad": "x", "subtareas": [{"tipo": "critica", "criterio": "x", "problema": "y"}]}))
+        r = subprocess.run(cli + ["tarea", "enviar", "--pedido", "p.json"], capture_output=True, text=True, env=env, cwd=d)
+        self.assertEqual(r.returncode, 3); self.assertFalse(json.loads(r.stdout)["enviado"])
+        subprocess.run(cli + ["proyecto", "iniciar", "repo-nuevo"], capture_output=True, text=True, env=env, cwd=d, check=True)
+        diag = json.loads(subprocess.run(cli + ["diagnostico"], capture_output=True, text=True, env=env, cwd=d).stdout)
+        self.assertEqual(set(diag["proyecto"]["destinos"].values()), {"desactivado"})
+        self.assertEqual(diag["gasto"]["modo"], "solo_gratis"); self.assertEqual(diag["bitacora"]["llamadas_reales"], 0)
+        plan = json.loads(subprocess.run(cli + ["tarea", "planificar", "--pedido", "p.json"], capture_output=True, text=True, env=env, cwd=d).stdout)
+        self.assertEqual(plan["plan"][0]["ruta"], "claude"); self.assertEqual(plan["resumen"]["salidas_de_datos"], [])
+
+
 class SegundoPlano(Base):
     def test_contrato_unico_y_aislado_por_proyecto(self):
         from estudio_ia import remoto

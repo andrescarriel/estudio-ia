@@ -10,6 +10,10 @@ Plugin personal de Claude Code para pedir en lenguaje natural «investiga», «a
 | Memoria | Registros versionados por proyecto en `.estudio-ia/memoria/` del repositorio + índice SQLite FTS5 |
 | Servidor opcional | `servidor/` (no forma parte del plugin ni es dependencia) |
 
+## Distribución de tareas (desde la versión 0.2.0)
+
+`/estudio-ia:orquestar` reparte un pedido entre código, modelos externos gratuitos y Claude, y devuelve un resultado consolidado con evidencia y gasto. El código decide permiso, ruta y gasto; el modelo solo propone. Detalle, rutas y comandos en `docs/orquestacion.md`. Segundo plano opcional: servidor propio (`servidor/LEEME.md`) o ejecutor en la nube (`nube/LEEME.md`), ambos probados solo en simulación.
+
 ## Controles que aplica el código antes de cada llamada externa
 
 Proyecto reconocido, operación permitida, host exacto aprobado, clasificación de los datos, costo dentro de US$0 y límite de tiempo. A proveedores externos solo sale contenido `publico` o `sintetico`. Un proyecto nuevo tiene todas las salidas desactivadas. Las credenciales las inyecta el proxy del entorno (Network secrets): el cliente no lee claves, no sigue redirecciones y no reintenta tras 401/403 ni tras cuota agotada. Cada destino puede estar `desactivado`, en `simulacion` (no llama y lo dice) o `vivo`.

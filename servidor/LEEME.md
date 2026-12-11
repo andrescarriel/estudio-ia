@@ -4,7 +4,7 @@ Repositorio privado de documentos, reportes, videos, audios y subtítulos con ve
 
 Estado: el código está **probado en simulación** (loopback, datos ficticios, `python3 -m unittest discover -s servidor/pruebas`). **Nada de esto se ha comprobado en una VM real**: los scripts de `oracle/` y `despliegue/` están *listos sin probar*.
 
-## Qué cabe gratis (Oracle Always Free, verificado en la documentación el 2026-12-10)
+## Qué cabe gratis (Oracle Always Free, verificado en la documentación el 2026-12-10 y de nuevo el 2026-12-11)
 
 | Recurso | Cuota permanente | Uso previsto |
 |---|---|---|
@@ -16,6 +16,66 @@ Estado: el código está **probado en simulación** (loopback, datos ficticios, 
 Riesgos: Oracle puede reclamar instancias Always Free inactivas (7 días con CPU, red y memoria por debajo del 20 %). Un saldo promocional no es cuota permanente. Si la cuenta es *Pay As You Go*, un exceso se cobra: no la conviertas.
 
 Alternativa de pago (solo comparación, **no autorizada**): OVHcloud VPS-2, 4 vCore / 8 GB / 75 GB, desde 7,21 €/mes sin IVA (8,72 € con IVA; unos 105 € al año con IVA). El compromiso mínimo y el precio sin compromiso no se pudieron confirmar. VPS-1 (4 GB, 3,81 €/mes) serviría solo como repositorio y API, sin modelo.
+
+## Antes de crear nada: solo el diagnóstico
+
+`servidor/oracle/comprobar.sh` se revisó línea a línea el 2026-12-11: solo ejecuta consultas `list` y `get` de la CLI de Oracle. No crea, cambia ni descarga nada, y no muestra secretos. Distingue lo que puede y no puede decirte:
+
+| Qué | Lo muestra | Límite |
+|---|---|---|
+| Cuota y recursos ya usados (instancias, GB de bloques, copias, buckets) | sí | solo el compartimento raíz |
+| Núcleos A1 «disponibles» según tus límites | sí | es el límite de tu cuenta, **no** la capacidad real del centro de datos |
+| Capacidad real para lanzar la VM | **no**: desconocida hasta intentar crearla | Oracle puede responder «Out of host capacity» |
+| Estimación de facturación | **no** | se mira a mano en *Billing & Cost Management* |
+
+Para ejecutar únicamente el diagnóstico:
+
+1. En GitHub abre la rama `claude/wizardly-mendel-1suo0o` → `servidor/oracle/comprobar.sh` → *Download raw file*.
+2. En la consola de Oracle abre Cloud Shell (icono `>_`) y usa ⚙ → *Upload* para subir el archivo.
+3. **Cloud Shell** — comprueba que es el mismo archivo (el valor esperado está en `docs/estado-integracion.md`):
+   ```bash
+   sha256sum comprobar.sh
+   ```
+4. **Cloud Shell** — ejecuta solo el diagnóstico:
+   ```bash
+   bash comprobar.sh
+   ```
+
+Cloud Shell solo administra la infraestructura; no es donde corre nada del plugin. Comparte únicamente lo que el propio script indica al final.
+
+## Una VM o dos
+
+La cuota gratuita actual equivale a 2 OCPU y 12 GB en total (verificado el 2026-12-11; ya no son 4 OCPU / 24 GB).
+
+| Opción | Disco de arranque | Para el modelo | Recomendación |
+|---|---|---|---|
+| **1 VM de 2 OCPU / 12 GB** | 50 GB (quedan 150 GB) | Nano 4B (2,9 GB) cabe con holgura junto al repositorio | **por defecto**: una VM, dos funciones (repositorio + modelo), una inferencia pesada a la vez |
+| 2 VM de 1 OCPU / 6 GB | 2 × 50 GB (quedan 100 GB) | Nano cabría en 6 GB, pero con 1 OCPU sería aún más lento | solo si quisieras aislar el modelo; duplica mantenimiento y no suma memoria ni calidad |
+
+Dos servidores no suman su memoria ni su ventana de contexto. Nada de esto se ha creado.
+
+## Modelos locales previstos
+
+- `nemotron-3-nano:4b` (2,9 GB, Q4_K_M, NVIDIA Open Model License): clasificación y extracción corta. Datos de su ficha en Ollama; el soporte ARM64 **no** consta en la ficha y se comprobará al instalar (`instalar_ollama.sh --comprobar`).
+- `qwen3-embedding:0.6b` (639 MB, Q8_0): buscador semántico **solo si mejora** la recuperación frente al índice de texto completo actual. Su licencia no consta en la ficha: no se instala hasta verificarla. Los vectores sirven para encontrar documentos, no para decidir si se contradicen.
+- Super, Ultra y Wan no se ejecutan en esta CPU.
+- Prueba de que la inferencia es local: `sudo bash servidor/despliegue/probar_aislado.sh` bloquea la red externa del proceso del modelo, pide una respuesta y reporta duración, memoria, CPU y disco. Preparado sin probar.
+
+Si Oracle no tiene cupo, el plugin sigue en modo sin servidor. Para un segundo entorno en otro proveedor (solo estimación, **nada aprovisionado**): Cloud Run tiene un nivel gratuito mensual pero funciona sobre una cuenta de facturación y cobra todo exceso; Modal da US$30 de cómputo al mes pero exige método de pago y cobra automáticamente al superarlos. Ninguno cuenta como gratuito seguro.
+
+## Trabajos directos (sin Claude)
+
+El servidor acepta trabajos cerrados por `/v1/trabajos` (crear, consultar, cancelar). `servidor/directo.py` los envía desde cualquier máquina con Python 3 sin usar Claude:
+
+```bash
+python3 directo.py --url https://TU-SERVIDOR --token-archivo ~/.estudio-token enviar --tarea resumir --archivo nota.txt --cliente-id informe-2026-12
+```
+
+```bash
+python3 directo.py --url https://TU-SERVIDOR --token-archivo ~/.estudio-token esperar ID_DEL_TRABAJO
+```
+
+Reenviar con el mismo `--cliente-id` devuelve el mismo trabajo. El resultado llega con `revision: pendiente`: nunca se declara revisado solo. Probado en simulación (`servidor/pruebas/test_directo.py`) con la salida externa bloqueada.
 
 ## Pasos (todo desde el navegador)
 

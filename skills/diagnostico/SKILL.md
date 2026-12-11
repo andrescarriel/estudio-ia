@@ -9,7 +9,8 @@ Reglas: lee `${CLAUDE_PLUGIN_ROOT}/referencia/reglas.md`. En los ejemplos, `estu
 
 1. `estudio diagnostico` — herramientas, proyecto reconocido, modo de cada destino, pausas por cuota y recuento de llamadas reales frente a simulaciones. No usa la red.
 2. Solo si el usuario quiere comprobar conexiones: `estudio diagnostico --sondear`. Hace peticiones GET sin costo (lista de modelos, esquema del Space, suscripción de voz). **No genera texto, video ni voz y no gasta créditos.** No sondea destinos desactivados.
-3. No modifiques nada: ni política, ni archivos, ni entorno.
+3. `estudio tarea consumo` — uso por proveedor y gasto incremental. El bloque `rutas` del diagnóstico indica, por destino, su modo, si es una ruta candidata (solo simulación) y qué capacidades tiene demostradas en vivo.
+4. No modifiques nada: ni política, ni archivos, ni entorno.
 
 Informa con una tabla por función usando exactamente estos estados: **verificada en vivo** (hay una llamada real correcta en la bitácora), **probada en simulación**, **lista sin probar**, **bloqueada** (di el paso manual mínimo). Distingue lo que dicen las instrucciones, las herramientas detectadas y las conexiones realmente probadas. Un 401/403 significa que falta o no aplica el Network secret de ese host exacto.
 
