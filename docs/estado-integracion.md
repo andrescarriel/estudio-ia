@@ -46,7 +46,7 @@ Actualizado: 2026-12-11 · versión 0.2.0 · rama de instalación `claude/wizard
 | Modo directo sin Claude (`servidor/directo.py`, `/v1/trabajos`) | probada en simulación | 5 pruebas en loopback con la salida externa bloqueada: termina, queda pendiente de revisión, sobrevive a un reinicio | 0 | requiere un servidor real |
 | Ejecutor en la nube (Workers + Queues + D1) | probada en simulación | 17 pruebas con D1 imitado; **no desplegado** | 0 | ver `nube/LEEME.md` |
 | Groq y Cloudflare Gemma | **bloqueada** (candidatas) | sin cuenta ni credencial; el código impide ponerlas en vivo | — | decidir si se incorpora una (no recomendado aún) |
-| Instalación en un repositorio nuevo | probada en simulación | prueba `OtroRepositorio`: sin política todo queda bloqueado; el diagnóstico distingue plugin, política, secretos, red y prueba sintética | 0 | subir el ZIP y repetirlo en una sesión real |
+| Instalación en un repositorio nuevo | **verificada en vivo** (informe del usuario, 2026-12-11) | el usuario subió el ZIP y ejecutó `/estudio-ia:diagnostico` en otro repositorio (`L-M-admin`): cargó la 0.2.0, herramientas locales presentes y, sin política, todas las salidas externas bloqueadas y cero consumo. Además, prueba `OtroRepositorio` | 0 | definir la política de ese proyecto |
 | Inferencia local aislada (`probar_aislado.sh`) | preparada sin probar | script escrito; sin VM | 0 | tras instalar el modelo |
 
 Huella para verificar el diagnóstico de Oracle antes de ejecutarlo: `servidor/oracle/comprobar.sh` SHA-256 `b4b151abb854596b1e69855314bfa0d329e7f12f25878b3e710c96d54a948140`.
@@ -105,7 +105,7 @@ Resistió la revisión: las rutas candidatas nunca pasan a vivo, no se recorre e
 
 ## Siguiente acción
 
-1. Usuario: subir `dist/estudio-ia.zip` (0.2.0) a la cuenta y ejecutar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
+1. Hecho (2026-12-11): el plugin 0.2.0 cargó en otro repositorio y, sin política, bloqueó todo. Falta `estudio proyecto iniciar <id>` allí.
 2. Usuario: definir la política del primer proyecto real (qué puede salir a cada proveedor). Xtra, LÜM y Senda llevan política, entorno y secretos separados.
 3. Usuario (opcional): ejecutar solo `servidor/oracle/comprobar.sh` en Cloud Shell (pasos y huella en `servidor/LEEME.md`).
 4. Pendiente técnico: comparativo real entre el flujo habitual y el distribuido cuando haya varias muestras de un proyecto.
