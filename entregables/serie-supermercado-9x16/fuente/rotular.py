@@ -71,6 +71,66 @@ def page(img,ov,dbg=False):
     grid=""
     return f'''<html><head><meta charset='utf-8'></head><body style="margin:0;background:#000"><svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="6 0 756 1344">
 <image href="data:image/jpeg;base64,{b}" width="768" height="1344"/>{ov}</svg></body></html>'''
+
+def star4(x,y,r,rot=0):
+    p=[]
+    for k in range(8):
+        a=math.radians(rot)+k*math.pi/4; rr=r if k%2==0 else r*0.36
+        p.append(f"{x+rr*math.sin(a):.1f},{y-rr*math.cos(a):.1f}")
+    return f'<polygon points="{" ".join(p)}" fill="{GOLD}" stroke="{INK}" stroke-width="{4 if r>14 else 3}" stroke-linejoin="round"/>'
+def lumi():
+    TQ="#3CC8C0"; TQD="#1F8A8A"; SUIT="#F7F1E3"; SUITD="#D9CDB4"; OR="#F28C2B"
+    o=f'stroke="{INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"'
+    o4=f'stroke="{INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"'
+    s=''
+    # legs
+    for x in (-44,10): s+=f'<rect x="{x}" y="118" width="36" height="52" rx="14" fill="{SUIT}" {o}/><rect x="{x-3}" y="150" width="42" height="24" rx="11" fill="{OR}" {o}/>'
+    # right arm (viewer right) waving down
+    s+=f'<path d="M48 52 Q92 60 86 104 Q70 116 58 100 Z" fill="{SUIT}" {o}/><circle cx="76" cy="106" r="14" fill="{OR}" {o4}/>'
+    # body
+    s+=f'<rect x="-62" y="28" width="124" height="108" rx="40" fill="{SUIT}" {o}/>'
+    s+=f'<path d="M22 30 Q62 34 62 70 V96 Q62 134 24 136 Z" fill="{SUITD}"/>'
+    s+=f'<rect x="-38" y="30" width="15" height="104" fill="{OR}" {o4}/><rect x="23" y="30" width="15" height="104" fill="{OR}" {o4}/><rect x="-62" y="96" width="124" height="16" fill="{OR}" {o4}/>'
+    s+=f'<rect x="-16" y="56" width="32" height="24" rx="6" fill="{TQ}" {o4}/>'
+    s+=f'<rect x="-62" y="28" width="124" height="108" rx="40" fill="none" {o}/>'
+    # left arm + flashlight pointing left
+    s+=f'<path d="M-50 50 Q-96 52 -104 84 Q-92 104 -70 96 Z" fill="{SUIT}" {o}/>'
+    s+=f'<g transform="translate(-112,88) rotate(-12)"><rect x="-62" y="-17" width="74" height="34" rx="8" fill="{GOLD}" {o}/><path d="M-62 -17 L-92 -30 L-92 30 L-62 17 Z" fill="{GOLDL}" {o}/><ellipse cx="-92" cy="0" rx="9" ry="30" fill="#FFF8D6" {o4}/><rect x="-30" y="-17" width="12" height="34" fill="{OR}" {o4}/></g>'
+    s+=f'<circle cx="-98" cy="92" r="15" fill="{OR}" {o4}/>'
+    # collar + head + helmet
+    s+=f'<ellipse cx="0" cy="26" rx="58" ry="16" fill="{OR}" {o}/>'
+    s+=f'<circle cx="0" cy="-66" r="80" fill="{TQ}" {o}/>'
+    s+=f'<path d="M44 -132 Q84 -100 78 -52 Q66 -6 22 10 Q62 -40 44 -132 Z" fill="{TQD}" fill-opacity=".45"/>'
+    s+=f'<path d="M-6 -146 Q-28 -176 4 -178 Q30 -176 20 -150 Q12 -160 4 -158 Q-2 -154 6 -144 Z" fill="{TQD}" {o4}/>'
+    for x in (-33,33):
+        s+=f'<ellipse cx="{x}" cy="-66" rx="21" ry="26" fill="#17171C" {o4}/><circle cx="{x-7}" cy="-76" r="8" fill="#fff"/><circle cx="{x+8}" cy="-56" r="4" fill="#fff"/>'
+        s+=f'<ellipse cx="{x*1.72:.0f}" cy="-34" rx="14" ry="9" fill="#FF8FB3"/>'
+    s+=f'<path d="M-13 -32 Q0 -12 13 -32 Z" fill="#7A2340" {o4}/>'
+    s+=f'<circle cx="0" cy="-66" r="102" fill="#fff" fill-opacity=".16" {o}/>'
+    s+=f'<path d="M-74 -112 Q-52 -148 -14 -158" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M-84 -84 q2 -8 5 -14" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>'
+    return s
+def escaneo():
+    s=''
+    s+='<g transform="translate(248,600)">'
+    s+=f'<rect x="6" y="6" width="318" height="566" fill="#EFE7D2"/>'
+    s+=f'<text x="164" y="66" text-anchor="middle" {FONT} font-size="42" fill="{INK}" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round">Mercado Alba</text>'
+    s+=f'<path d="M24 92 h278" stroke="{INK}" stroke-width="5" stroke-dasharray="14 9" stroke-linecap="round"/>'
+    for r in range(4):
+        y=132+r*42; s+=squig(26,y,[150,120,165,105][r],r)+squig(236,y,[50,44,56,40][r],r+9)
+    s+=f'<path d="M24 296 h278" stroke="{INK}" stroke-width="5" stroke-dasharray="14 9" stroke-linecap="round"/>'
+    s+=qr(44,322,238)
+    s+='</g>'
+    s+=f'<rect x="272" y="222" width="278" height="360" fill="#3A3833"/>'
+    s+=f'<g transform="translate(411,400) rotate(-4)"><rect x="-118" y="-150" width="236" height="300" fill="#EFE7D2"/><path d="M-100 -120 h200" stroke="{INK}" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round"/>'+qr(-80,-86,160,seed=5)+'</g>'
+    for (x,y,dx,dy) in [(304,290,1,1),(518,290,-1,1),(304,510,1,-1),(518,510,-1,-1)]:
+        s+=f'<path d="M{x} {y+38*dy} V{y} H{x+38*dx}" fill="none" stroke="{INK}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M{x} {y+38*dy} V{y} H{x+38*dx}" fill="none" stroke="{GOLDL}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+    L=(655,1130)
+    s+=f'<polygon points="{L[0]-200},{L[1]+86} {L[0]-345},{L[1]-70} {L[0]-365},{L[1]+70}" fill="{GOLDL}" fill-opacity=".6"/>'
+    s+=f'<rect x="578" y="1048" width="148" height="226" fill="#8f6f56"/>'
+    s+=f'<ellipse cx="{L[0]}" cy="{L[1]+176}" rx="100" ry="18" fill="#000" fill-opacity=".28"/>'
+    s+=f'<g transform="translate({L[0]},{L[1]})">'+lumi()+'</g>'
+    for a in [(610,930,26,10),(665,850,18,-10),(620,770,14,20),(690,740,28,5),(640,660,20,-15),(705,620,14,0),(660,540,22,12),(710,470,14,-8)]: s+=star4(*a)
+    return "../v5/3.jpg",s
 if __name__=="__main__":
     for name in sys.argv[1:]:
         img,ov=globals()[name](); open(f"c-{name}.html","w").write(page(img,ov))
