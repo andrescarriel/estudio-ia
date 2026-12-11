@@ -22,7 +22,7 @@ Actualizado: 2026-12-10 · versión 0.1.0 · rama de instalación `claude/wizard
 | Edición con FFmpeg (maqueta rotulada, montaje, subtítulos, verificación) | verificada en vivo (local) | MP4 de 6 s 1280×720 con pista de subtítulos; fotograma inspeccionado | 0 | — |
 | Nemotron Super VL (crítica) | **verificada en vivo** | llamada real `5c4e37d5…` con datos sintéticos: HTTP 200, 7,2 s, 961 tokens, estructura completa (alternativas, objeción, supuesto frágil, refutación, experimento). El modelo que responde se identifica como `private/nvidia/nemotron-3.5-super-120b-a12b` | cuota gratuita de evaluación (40 rpm); sin cargo | — |
 | Nemotron Parse (OCR) | **verificada en vivo** | llamada real `01500b5b…` con una página PNG sintética: HTTP 200 en 0,8 s; leyó «Unidades 12», «Precio unitario US$20», «Total declarado US$260» | cuota gratuita; sin cargo | — |
-| Wan 2.2 (un clip) | **bloqueada (temporal)** | con el token ya aceptado, 2 envíos reales terminaron en «No GPU was available after 60s» (cola ZeroGPU saturada). No hubo render ni consumo. Protocolo, autenticación y manejo de estados comprobados en vivo; falta ver un MP4 real | ZeroGPU gratuito: 5 min/día | reintentar en otro momento; ningún paso manual |
+| Wan 2.2 (un clip) | **bloqueada** | token aceptado y protocolo de cola comprobado en vivo. 2 envíos sin GPU libre (2026-12-10 23:11 y 23:12 UTC) y, ya con GPU, 2 envíos que el propio Space terminó con `RuntimeError` a los ~9 s (832×480 y 896×896, sus dimensiones por defecto). Ningún MP4 obtenido. Causa interna del Space no visible desde fuera | ZeroGPU gratuito: 5 min/día; consumo de estos intentos no verificable | decidir: reintentar otro día, probar el Space en el navegador, o autorizar otro Space |
 | Voz ElevenLabs | **bloqueada** | la clave llega y es válida, pero ElevenLabs responde «missing the permission user_read». Sin leer la cuota, el código se niega a generar voz. Cero créditos usados | cuota del plan actual; sobreconsumo bloqueado en código | dar a la clave los permisos User (lectura), Voices (lectura) y Text to Speech; definir `voice_id` y derechos en la política |
 | Fallos: sin clave, cuota agotada, video en estado desconocido, proveedor caído | probada en simulación | pruebas `Fallos`: ninguna reintenta ni duplica | 0 | — |
 | Plugin: validación oficial | verificada en vivo | `claude plugin validate .` → aprobado | 0 | — |
@@ -59,7 +59,7 @@ Límites conocidos que quedan:
 
 ## Siguiente acción
 
-1. Claude: reintentar el clip de 2 s de Wan cuando haya GPU libre (misma orden; no duplica).
+1. Usuario: decidir cómo seguir con Wan (ver fila). No se conecta otro Space sin autorización.
 2. Usuario: ampliar permisos de la clave de ElevenLabs (User lectura, Voices lectura, Text to Speech) y decidir voz autorizada.
 3. Usuario: subir el ZIP a la cuenta y verificar `/estudio-ia:diagnostico` en una sesión nueva de otro repositorio.
 4. Opcional: Oracle (`servidor/LEEME.md`).

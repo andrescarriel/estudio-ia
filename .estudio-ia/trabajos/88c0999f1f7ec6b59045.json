@@ -1,0 +1,21 @@
+{
+ "actualizado": "2026-12-11T00:00:03Z",
+ "clave": "88c0999f1f7ec6b59045",
+ "creado": "2026-12-10T23:59:52Z",
+ "detalle": "RuntimeError",
+ "estado": "fallido",
+ "event_id": "9fb6bc08f8c24fd6986358606453c963",
+ "id": "3c1922f9c11a4477bcd757409850426b",
+ "parametros": {
+  "alto": 896,
+  "ancho": 896,
+  "clave": "88c0999f1f7ec6b59045",
+  "duracion": 2.0,
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "A small paper lighthouse on a wooden desk at sunrise, soft warm light, slow camera push-in, stop-motion craft style",
+  "semilla": 42
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "sesion": "b173101f8eaf4797af22b7228fbc89cd"
+}

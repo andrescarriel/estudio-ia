@@ -1,11 +1,11 @@
 {
- "actualizado": "2026-12-10T23:13:21Z",
+ "actualizado": "2026-12-10T23:59:41Z",
  "clave": "5c55e366485638f25d18",
- "creado": "2026-12-10T23:12:19Z",
- "detalle": "No GPU was available after 60s. Subscribe to Hugging Face PRO to get the highest priority in ZeroGPU queues - https://huggingface.co/subscribe/pro?from=ZeroGPU",
- "estado": "sin_gpu",
- "event_id": "3b927eb4d85e46b4a0d46b5b2f89b103",
- "id": "e061d425bb454f668f2152dfd8b240af",
+ "creado": "2026-12-10T23:59:32Z",
+ "detalle": "RuntimeError",
+ "estado": "fallido",
+ "event_id": "5e80f0aa03e34e53aa4262b3e936d4b6",
+ "id": "94b2f6aecc8f40208027a86e4d46a0d3",
  "parametros": {
   "alto": 480,
   "ancho": 832,
@@ -17,5 +17,5 @@
   "semilla": 42
  },
  "proyecto": "estudio-ia-pruebas",
- "sesion": "c6b67ac822ec480e9fbf881d45875518"
+ "sesion": "0ab36884de3c478ab5b6c7b618055590"
 }
