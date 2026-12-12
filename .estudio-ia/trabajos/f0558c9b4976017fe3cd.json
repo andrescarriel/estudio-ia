@@ -1,0 +1,24 @@
+{
+ "actualizado": "2026-12-12T17:13:11Z",
+ "clave": "f0558c9b4976017fe3cd",
+ "creado": "2026-12-12T17:10:43Z",
+ "detalle": "configuracion",
+ "estado": "descarga_pendiente",
+ "event_id": "86022f602ce944f3b99b4dbbff5fe3d2",
+ "id": "462508cfa77a4928a9a059de16ac7e7d",
+ "parametros": {
+  "clave": "f0558c9b4976017fe3cd",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/serie-supermercado-9x16/04-recibo.png",
+  "imagen_sha256": "a4d8506aaeb04359d81d48518297425a64a9bebfeafbcb7206bf7e400fba067b",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The receipt paper feeds slightly out of the printer and sways gently, the hand holds it; the printed header and square code stay sharp and unchanged. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "ruta_remota": "/tmp/gradio/adc564e0400426dc93f98cb9217db6125575cb057c7761e888a5e67da7c4224b/tmp20x03vx9.mp4",
+ "semilla_usada": 11,
+ "sesion": "bffefb3ecd9745e3beefa7656a884bc9"
+}

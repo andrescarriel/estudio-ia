@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-12T17:11:55Z",
+ "archivo": ".estudio-ia/salidas/wan-6b1144ac9eec524aceb6.mp4",
+ "bytes": 842382,
+ "clave": "6b1144ac9eec524aceb6",
+ "creado": "2026-12-12T17:11:41Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "67c6eb4d78fb46959dde5e58960b50ec",
+ "id": "877ef8412c944092a659f3e075591346",
+ "parametros": {
+  "clave": "6b1144ac9eec524aceb6",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/serie-supermercado-9x16/03-bolsa-espumin.png",
+  "imagen_sha256": "38b14a75fbac1d8a6fa9d4cc48194419f5c0cbdb5e3128608fc2cd02f3afb8b1",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The hand lifts the closed sealed bag very slightly, the bag stays closed and intact, label and letters stay sharp and unchanged. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "8d321a136c93409db302489a13a19879",
+ "sha256": "578ac214788ea484da86c19b9531ed24961a61b0bb735e534a2f4c85c2ecf630",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

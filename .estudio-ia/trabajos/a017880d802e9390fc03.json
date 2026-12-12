@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-12T17:13:49Z",
+ "archivo": ".estudio-ia/salidas/wan-a017880d802e9390fc03.mp4",
+ "bytes": 347641,
+ "clave": "a017880d802e9390fc03",
+ "creado": "2026-12-12T17:13:26Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "c745dabf6faa4d58ba188418089e64a4",
+ "id": "96e2096b20254048aaf5db275e17b021",
+ "parametros": {
+  "clave": "a017880d802e9390fc03",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/serie-supermercado-9x16/04-recibo.png",
+  "imagen_sha256": "a4d8506aaeb04359d81d48518297425a64a9bebfeafbcb7206bf7e400fba067b",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The receipt paper feeds slightly out of the printer and sways gently, the hand holds it; the printed header and square code stay sharp and unchanged. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 12
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 12,
+ "sesion": "eec95a22ed52449091a362750b41c1eb",
+ "sha256": "544bba731afa5f03a836c7261366c89413d66d079723e52a397177e1e4e59ecf",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

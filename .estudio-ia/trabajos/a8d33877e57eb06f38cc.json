@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-12T17:11:27Z",
+ "archivo": ".estudio-ia/salidas/wan-a8d33877e57eb06f38cc.mp4",
+ "bytes": 479268,
+ "clave": "a8d33877e57eb06f38cc",
+ "creado": "2026-12-12T17:11:14Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "0a009e398621424ea69be53696522bdb",
+ "id": "92f2d491dfe44abcbf93d4542cf26658",
+ "parametros": {
+  "clave": "a8d33877e57eb06f38cc",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/serie-supermercado-9x16/05-escaneo-lumi.png",
+  "imagen_sha256": "18626cb067b16e733f543407eabf13149053688992b45bd5e3dacd19408e88fa",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The small astronaut mascot bounces slightly and tilts its head, the flashlight beam flickers softly, the existing golden stars twinkle in place, the hand holding the phone moves very slightly; receipt text and codes stay sharp and unchanged. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "601083a275fa471e93e6cfb03e9ab051",
+ "sha256": "249aed44fcd47232f2b1f392f054d0203aa004776d624b42486c9d93d92e1ab5",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}
