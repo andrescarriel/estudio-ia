@@ -1,3 +1,6 @@
 salidas/
 memoria/indice.sqlite*
 *.tmp
+gasto/
+orquesta/
+agente/

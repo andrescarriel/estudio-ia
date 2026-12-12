@@ -1,48 +1,53 @@
 {
- "proyecto": "estudio-ia-pruebas",
- "descripcion": "Proyecto de pruebas del plugin: solo datos públicos o sintéticos",
- "clasificacion_por_defecto": "sintetico",
- "destinos": {
-  "nvidia_chat": "vivo",
-  "nvidia_parse": "vivo",
-  "wan": "vivo",
-  "wan_i2v": "vivo",
-  "elevenlabs": "vivo",
-  "servidor": "desactivado",
-  "nvidia_ultra": "vivo",
-  "groq": "desactivado",
-  "cloudflare_ai": "desactivado",
-  "nube": "desactivado"
- },
- "voz": {
-  "voice_id": "HtuGURxNnKjZKK6Reqa8",
-  "derechos_confirmados": true,
-  "max_caracteres_por_llamada": 300,
-  "nota": "Voces elegidas y autorizadas por el usuario el 2026-12-11 (permiso expreso en la conversación).",
-  "voces": {
-   "narrador": {
+  "proyecto": "estudio-ia-pruebas",
+  "descripcion": "Proyecto de pruebas del plugin: solo datos públicos o sintéticos",
+  "clasificacion_por_defecto": "sintetico",
+  "destinos": {
+    "nvidia_chat": "vivo",
+    "nvidia_parse": "vivo",
+    "wan": "vivo",
+    "wan_i2v": "vivo",
+    "elevenlabs": "vivo",
+    "servidor": "desactivado",
+    "nvidia_ultra": "vivo",
+    "groq": "desactivado",
+    "cloudflare_ai": "desactivado",
+    "nube": "desactivado",
+    "agente_ultra": "vivo"
+  },
+  "voz": {
     "voice_id": "HtuGURxNnKjZKK6Reqa8",
-    "nombre": "Daniel Virgen - Social media",
-    "uso": "voz explicativa de la serie"
-   },
-   "lumi": {
-    "voice_id": "iV6xDQ4wcM3ZcXDx30GB",
-    "nombre": "Betty - Quirky, Cartoonish & Warm",
-    "modelo": "eleven_v3",
-    "uso": "Lümi, voz de personaje, sin ajuste"
-   },
-   "valeria": {
-    "voice_id": "22VndfJPBU7AZORAZZTT",
-    "nombre": "Valeria - Dynamic, Confident and Vibrant",
-    "uso": "Ella (café al revés) y narración de «No la botes»"
-   }
+    "derechos_confirmados": true,
+    "max_caracteres_por_llamada": 300,
+    "nota": "Voces elegidas y autorizadas por el usuario el 2026-12-11 (permiso expreso en la conversación).",
+    "voces": {
+      "narrador": {
+        "voice_id": "HtuGURxNnKjZKK6Reqa8",
+        "nombre": "Daniel Virgen - Social media",
+        "uso": "voz explicativa de la serie"
+      },
+      "lumi": {
+        "voice_id": "iV6xDQ4wcM3ZcXDx30GB",
+        "nombre": "Betty - Quirky, Cartoonish & Warm",
+        "modelo": "eleven_v3",
+        "uso": "Lümi, voz de personaje, sin ajuste"
+      },
+      "valeria": {
+        "voice_id": "22VndfJPBU7AZORAZZTT",
+        "nombre": "Valeria - Dynamic, Confident and Vibrant",
+        "uso": "Ella (café al revés) y narración de «No la botes»"
+      }
+    }
+  },
+  "servidor": {
+    "host": "",
+    "clasificacion_maxima": "sintetico"
+  },
+  "gasto": {
+    "modo": "solo_gratis"
+  },
+  "agente": {
+    "clasificacion_maxima": "interno",
+    "nota": "Autorizado por el usuario el 2026-12-12: el agente puede leer el repositorio del plugin y enviarlo a NVIDIA."
   }
- },
- "servidor": {
-  "host": "",
-  "clasificacion_maxima": "sintetico"
- },
- "gasto": {
-  "modo": "solo_gratis"
- }
 }

@@ -42,6 +42,11 @@ def local(raiz=None) -> dict:
         d["gasto"] = {"modo": gasto.modo(pol), "tope_real_usd": politica.PRESUPUESTO_USD, "rutas_de_pago_activas": 0}
         d["segundo_plano"] = {"servidor": pol["destinos"]["servidor"], "nube": pol["destinos"]["nube"],
                               "nota": "sin un ejecutor persistente en vivo, los trabajos dependen de la sesión"}
+        from . import agente
+        d["agente_ultra"] = {"modo": pol["destinos"]["agente_ultra"],
+                             "datos_que_puede_leer_hasta": pol["agente"].get("clasificacion_maxima", "sintetico"),
+                             **agente.estado_instalacion(),
+                             "uso": "estudio agente ejecutar --tarea '…' (Nemotron Ultra edita una copia; Claude revisa el parche)"}
         d["pausas"] = registro.leer_pausas(raiz)
         filas = registro.leer(raiz)
         d["bitacora"] = {"llamadas_reales": sum(1 for f in filas if not f["simulada"]),

@@ -16,7 +16,7 @@ def _txt(v: str | None, externo: bool = False) -> str:
     return v or ""
 
 
-IGNORADOS = ("salidas/", "memoria/indice.sqlite*", "gasto/", "orquesta/", "*.tmp")
+IGNORADOS = ("salidas/", "memoria/indice.sqlite*", "gasto/", "orquesta/", "agente/", "*.tmp")
 
 
 def _ignorados(d) -> None:
@@ -57,6 +57,20 @@ def main(argv=None) -> int:
     x = ss.add_parser("resultado"); x.add_argument("trabajo"); x.add_argument("subtarea"); x.add_argument("--archivo", required=True)
     ss.add_parser("consumo")
     x = ss.add_parser("cotizar"); x.add_argument("--concepto", required=True); x.add_argument("--unidades", type=float, default=1)
+
+    s = sub.add_parser("agente", help="agente de código con Nemotron Ultra (OpenCode) en una copia aislada del repositorio")
+    ss = s.add_subparsers(dest="acc", required=True)
+    x = ss.add_parser("ejecutar", help="lanza una tarea; devuelve un resumen corto y un parche sin aplicar")
+    x.add_argument("--tarea", required=True, help="texto o @archivo con la tarea y su criterio de aceptación")
+    x.add_argument("--permitir", action="append", default=[], help='comando extra permitido, p. ej. "python3 -m pytest*"')
+    x.add_argument("--timeout", type=float, default=900); x.add_argument("--fondo", action="store_true")
+    x.add_argument("--clasificacion", help="por defecto, la del proyecto")
+    x = ss.add_parser("ver"); x.add_argument("trabajo"); x.add_argument("--parche", action="store_true")
+    x.add_argument("--max-lineas", type=int, default=300)
+    ss.add_parser("listar"); ss.add_parser("instalar")
+    x = ss.add_parser("aplicar"); x.add_argument("trabajo")
+    x = ss.add_parser("descartar"); x.add_argument("trabajo")
+    x = ss.add_parser("_correr"); x.add_argument("trabajo")
 
     s = sub.add_parser("modelo", help="consulta directa a un modelo externo por chat (pasa por la compuerta)")
     ss = s.add_subparsers(dest="acc", required=True)
@@ -198,6 +212,17 @@ def _despachar(a, P):
         if acc == "cotizar":
             return gasto.cotizar(a.concepto, a.unidades, politica.cargar())
         return orquestador.consumo()
+    if c == "agente":
+        from estudio_ia import agente
+        if a.acc == "ejecutar":
+            return agente.ejecutar(_txt(a.tarea), permitir=a.permitir, timeout_s=a.timeout, fondo=a.fondo,
+                                   clasificacion=a.clasificacion)
+        if a.acc == "ver":
+            return agente.ver(a.trabajo, parche=a.parche, max_lineas=a.max_lineas)
+        if a.acc == "instalar":
+            agente.binario(); return agente.estado_instalacion()
+        return {"listar": lambda: agente.listar(), "aplicar": lambda: agente.aplicar(a.trabajo),
+                "descartar": lambda: agente.descartar(a.trabajo), "_correr": lambda: agente.correr(a.trabajo)}[a.acc]()
     if c == "modelo":
         from estudio_ia import modelos
         return modelos.consultar(destino=a.destino, operacion=a.operacion, instruccion=_txt(a.instruccion, True),

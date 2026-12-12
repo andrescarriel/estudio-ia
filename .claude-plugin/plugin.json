@@ -1,8 +1,19 @@
 {
   "name": "estudio-ia",
-  "version": "0.2.2",
-  "description": "Distribución de tareas entre código, modelos externos gratuitos y Claude, con investigación, documentos, crítica con Nemotron, video con Wan 2.2 y memoria por proyecto. Privacidad por proyecto y presupuesto US$0 impuestos en código.",
-  "author": { "name": "Andrés Carriel" },
+  "version": "0.3.0",
+  "description": "Distribución de tareas entre código, modelos externos gratuitos y Claude, con investigación, documentos, crítica con Nemotron, video con Wan 2.2 y memoria por proyecto. Privacidad por proyecto y presupuesto US$0 impuestos en código. Delegación de tareas de código a Nemotron Ultra (OpenCode) en copia aislada, con revisión del parche por Claude.",
+  "author": {
+    "name": "Andrés Carriel"
+  },
   "license": "UNLICENSED",
-  "keywords": ["investigacion", "documentos", "nemotron", "wan", "video", "memoria", "orquestacion"]
+  "keywords": [
+    "investigacion",
+    "documentos",
+    "nemotron",
+    "wan",
+    "video",
+    "memoria",
+    "orquestacion",
+    "agente"
+  ]
 }

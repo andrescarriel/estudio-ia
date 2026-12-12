@@ -3,7 +3,8 @@
 Reglas fijas (no configurables por proyecto ni por argumentos):
 - Presupuesto adicional: US$0. Solo operaciones de costo "cuota_incluida".
 - Destinos: lista cerrada de hosts exactos. Sin comodines.
-- Clasificación: a proveedores externos solo va contenido "publico" o "sintetico".
+- Clasificación: a proveedores externos solo va contenido "publico" o "sintetico", salvo en los destinos cuyo
+  alcance amplía el proyecto de forma explícita en su política (servidor propio y agente_ultra).
 - Proyecto no reconocido o sin política => todo desactivado.
 """
 from __future__ import annotations
@@ -32,6 +33,15 @@ DESTINOS = {
         "clasificaciones": ("publico", "sintetico"),
         "costo": "cuota_incluida",
         "nota": "Misma credencial y condiciones de prueba que nvidia_chat; los límites pueden ser compartidos. No producción.",
+    },
+    "agente_ultra": {
+        "host": "integrate.api.nvidia.com", "ruta": "/v1/chat/completions",
+        "modelo": "nvidia/nemotron-3-ultra-550b-a55b",
+        "operaciones": ("agente", "sondeo"),
+        "clasificaciones": ("publico", "sintetico"),  # se amplía solo con agente.clasificacion_maxima del proyecto
+        "costo": "cuota_incluida",
+        "nota": "Agente de código OpenCode con Nemotron Ultra: trabaja en una copia aislada del repositorio y envía a "
+                "NVIDIA lo que lea. Misma credencial y condiciones de prueba que nvidia_chat.",
     },
     "groq": {
         "host": "api.groq.com", "ruta": "/openai/v1/chat/completions",
@@ -108,6 +118,7 @@ _PLANTILLA = {
     "voz": {"voice_id": "", "derechos_confirmados": False, "max_caracteres_por_llamada": 0},
     "servidor": {"host": "", "clasificacion_maxima": "sintetico"},
     "nube": {"host": ""},
+    "agente": {"clasificacion_maxima": "sintetico"},
     "gasto": {"modo": "solo_gratis"},
 }
 
@@ -160,7 +171,7 @@ def cargar(raiz: Path | None = None) -> dict:
     if pol.get("clasificacion_por_defecto") not in CLASIFICACIONES:
         pol["clasificacion_por_defecto"] = "interno"
     pol.setdefault("voz", {}); pol.setdefault("servidor", {})
-    for k in ("nube", "gasto", "cloudflare"):
+    for k in ("nube", "gasto", "cloudflare", "agente"):
         if not isinstance(pol.get(k), dict):
             pol[k] = {}
     return pol
@@ -201,8 +212,8 @@ def autorizar(*, destino: str, operacion: str, clasificacion: str, timeout_s: fl
         raise Denegado(f"'{destino}' es una ruta candidata sin verificar: solo admite simulación. "
                        "Habilitarla exige comprobar cuota, condiciones y cero cobro, y actualizar el catálogo.")
     permitidas = set(d["clasificaciones"])
-    if destino == "servidor":
-        tope = pol["servidor"].get("clasificacion_maxima", "sintetico")
+    if destino in ("servidor", "agente_ultra"):
+        tope = pol["servidor" if destino == "servidor" else "agente"].get("clasificacion_maxima", "sintetico")
         if tope in CLASIFICACIONES:
             orden = ("publico", "sintetico", "interno", "personal", "confidencial")
             permitidas = {"publico", "sintetico"} | set(orden[: orden.index(tope) + 1])

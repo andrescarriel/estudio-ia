@@ -107,6 +107,16 @@ Hallado en un uso real (comparativa de enfoques de mercadeo con un brief públic
 
 Pendiente de decisión del usuario: la compuerta de contenido rechaza como «marca_privada» material público que contiene la palabra «privado» en un texto publicitario (falso positivo). No se modificó la compuerta ni se reformuló el material sin su permiso.
 
+## Versión 0.3.0 (2026-12-12): agente de código con Nemotron Ultra
+
+| Función | Estado | Evidencia |
+|---|---|---|
+| `estudio agente` (OpenCode + Nemotron Ultra en copia aislada) | **verificada en vivo** | tareas reales en este repositorio; controles probados en vivo; detalle en `docs/agente.md` |
+| Subagente `agente-ultra` (Haiku que lanza y resume) | probado en esta sesión con un subagente equivalente | 28 s; consume unos 70.000 tokens de Haiku |
+| Skill `delegar` en el plugin de la cuenta | preparada sin probar | requiere subir el ZIP 0.3.0 |
+
+Defecto encontrado y corregido durante la prueba: con `git worktree` el agente editó el repositorio real. Se pasó a un clon independiente con detección de salida. `tests`: 101 + 1 ejecuciones en verde.
+
 ## Bloqueos y decisiones del usuario
 
 - Diagnóstico del 401 de NVIDIA (resuelto): el código no envía `Authorization`, no usa SDK ni claves ficticias, y no hay variables ni `.curlrc`. Un control contra un host de NVIDIA sin secreto devolvió exactamente el mismo texto («Unauthorized access»), así que los 401 iniciales significaban que la credencial aún no llegaba a NVIDIA, no que el código la pisara. Minutos después la misma petición sin cabecera manual dio 200.

@@ -12,7 +12,9 @@ Plugin personal de Claude Code para pedir en lenguaje natural «investiga», «a
 
 ## Distribución de tareas (desde la versión 0.2.0)
 
-`/estudio-ia:orquestar` reparte un pedido entre código, modelos externos gratuitos y Claude, y devuelve un resultado consolidado con evidencia y gasto. El código decide permiso, ruta y gasto; el modelo solo propone. Detalle, rutas y comandos en `docs/orquestacion.md`. Segundo plano opcional: servidor propio (`servidor/LEEME.md`) o ejecutor en la nube (`nube/LEEME.md`), ambos probados solo en simulación.
+`/estudio-ia:orquestar` reparte un pedido entre código, modelos externos gratuitos y Claude, y devuelve un resultado consolidado con evidencia y gasto. El código decide permiso, ruta y gasto; el modelo solo propone. Detalle, rutas y comandos en `docs/orquestacion.md`.
+
+`/estudio-ia:delegar` encarga tareas de código voluminosas a Nemotron Ultra (OpenCode) en una copia aislada del repositorio y devuelve un parche que Claude revisa antes de aplicar. Desactivado por defecto en cada proyecto. Detalle en `docs/agente.md`. Segundo plano opcional: servidor propio (`servidor/LEEME.md`) o ejecutor en la nube (`nube/LEEME.md`), ambos probados solo en simulación.
 
 ## Controles que aplica el código antes de cada llamada externa
 
