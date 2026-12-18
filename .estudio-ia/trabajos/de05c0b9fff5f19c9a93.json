@@ -1,11 +1,11 @@
 {
- "actualizado": "2026-12-18T12:37:29Z",
+ "actualizado": "2026-12-18T19:39:06Z",
  "clave": "de05c0b9fff5f19c9a93",
- "creado": "2026-12-18T12:37:29Z",
+ "creado": "2026-12-18T19:39:05Z",
  "detalle": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
  "estado": "cuota",
- "event_id": "9fcd68b02ac449c2b9cf453f80f80623",
- "id": "9ab305da05ce42168a8c3a1a25b4ebc5",
+ "event_id": "78fd10cd7dc74a6eb466e721f576fd82",
+ "id": "de5307dd38ec44a88c4f3d6fd86baaf7",
  "parametros": {
   "clave": "de05c0b9fff5f19c9a93",
   "destino": "wan_i2v",
@@ -19,5 +19,5 @@
  },
  "proyecto": "estudio-ia-pruebas",
  "reanudar_despues": null,
- "sesion": "6a188db055344c93b542ecdee58ad326"
+ "sesion": "43a61a4825c5491fabd31ddc05847c0d"
 }
