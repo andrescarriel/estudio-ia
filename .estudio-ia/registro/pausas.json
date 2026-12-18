@@ -1,6 +1,6 @@
 {
  "wan_i2v": {
-  "desde": "2026-12-18T04:49:30Z",
+  "desde": "2026-12-18T12:37:29Z",
   "hasta": null,
   "motivo": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU"
  }

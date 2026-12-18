@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-18T12:37:29Z",
+ "clave": "de05c0b9fff5f19c9a93",
+ "creado": "2026-12-18T12:37:29Z",
+ "detalle": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+ "estado": "cuota",
+ "event_id": "9fcd68b02ac449c2b9cf453f80f80623",
+ "id": "9ab305da05ce42168a8c3a1a25b4ebc5",
+ "parametros": {
+  "clave": "de05c0b9fff5f19c9a93",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/reel-le-pregunte-a-mis-facturas/01-pila.png",
+  "imagen_sha256": "fefc0e2378568154c4a16ecbb1e0af19ecfc2e1c9f0f437ebd3ddb58f60ef205",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The two hands tip the brown leather wallet upside down and shake it, crumpled white paper slips fall out of it onto the pile on the table, the pile grows. The hand keeps five fingers and a natural shape, no rings. All paper stays plain blank white, no text appears. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "reanudar_despues": null,
+ "sesion": "6a188db055344c93b542ecdee58ad326"
+}
