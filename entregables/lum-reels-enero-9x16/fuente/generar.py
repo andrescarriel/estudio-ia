@@ -3,7 +3,7 @@ import json,base64,subprocess,sys,os,concurrent.futures as cf
 PRE="Hand-drawn comic book illustration, thick black ink outlines, flat cel-shaded colors, halftone dots, video game key art. "
 ST=" Inked 2D cartoon drawing, not a photo. Purple, turquoise, golden yellow and coral palette. No text, no letters, no numbers."
 SC={
-"1A":"Top-down overhead view of a rustic restaurant table with four dishes: a bowl of soup, a fried whole fish with flat fried plantain discs, a hamburger, a slice of cake. A hand reaching in from the right edge places a small blank white paper bill on the table.",
+"1A":"Top-down overhead view of a wooden table in a small family restaurant with four plates: a bowl of soup, fried fish with golden plantain chips, a hamburger, a slice of cake. A hand coming in from the right edge puts a small blank white paper slip on the table.",
 "3A":"Close-up of a supermarket checkout counter: a barcode scanner glowing with a red light, two identical plain silver cans with completely blank labels on the black conveyor belt, a cashier's hand holding one can next to the scanner.",
 "3B":"A woman in her thirties stands in her home kitchen looking confused at a very long blank white paper receipt that she holds up with both hands; the receipt hangs down and reaches the floor. Full body, fictional cartoon character.",
 "4A":"A man in his thirties pays with his smartphone at a small street food stall selling empanadas, holding the phone with a blank screen over the counter; a tray of golden empanadas in front, the vendor's hands visible. Fictional cartoon character.",
