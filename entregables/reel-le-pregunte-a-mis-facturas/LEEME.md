@@ -15,8 +15,7 @@ Nada se publica sin el sí de Andrés. El rótulo «Hecho con IA» lo pone el mo
 
 Cada toma tiene su imagen fija `<nombre>.png` a 1080×1920. Los clips de Wan salen a 480×832 y 16 fps, sin audio.
 
-Diferencias conocidas entre tomas: 03-escaneo tiene la mesa algo más oscura y sin sol directo; las manos no son idénticas
-de una toma a otra (el generador gratuito no admite imagen de referencia).
+Diferencia conocida entre tomas: las manos no son idénticas de una toma a otra (el generador gratuito no admite imagen de referencia).
 
 - `fuente/generar.py`: imágenes fijas (flux.2-klein-4b). `fuente/base/`: candidatas elegidas.
 - `fuente/animar.sh`: animación con Wan mediante el plugin, solo cuota gratuita.

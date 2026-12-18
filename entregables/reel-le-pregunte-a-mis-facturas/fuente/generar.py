@@ -10,7 +10,7 @@ SC={
 "02b-guantera":"Close-up inside a car in warm late afternoon sunlight: the open glove box in the dark grey dashboard on the passenger side; one bare hand with light tan skin, short nails, bare fingers without any ring or watch, is pulling a small crumpled plain white unprinted paper slip out of the glove box. No face.",
 "02c-monedero":"Close-up over the table: one hand holds a small brown leather coin purse with an open zipper, the other hand pulls a folded blank white paper receipt out of it.",
 "02d-bolsa":"Close-up over the table: one hand pulls a long narrow blank white paper receipt halfway out of the open top of a thin crinkled plain white plastic supermarket carrier bag with loop handles.",
-"03-escaneo":"Top-down overhead view of the table with a pile of many crumpled plain white paper slips, every slip empty and unprinted. One hand holds a smartphone flat a few centimeters above the pile, screen facing down: we see only the matte black back of the phone with its camera lens.",
+"03-escaneo":"Top-down overhead view of a light pale oak wood table in strong golden late afternoon sunlight with long soft shadows. On it a pile of many crumpled plain white unprinted paper slips. One hand holds a smartphone flat just above the pile, screen facing down: only its plain matte black back with a camera lens is visible.",
 "06-cierre":"Top-down overhead view of a clean empty light pale oak wood table in warm late afternoon sunlight. One smartphone lies alone in the center with its screen turned off, plain black blank glass. Nothing else on the table. No people, no hands, no paper.",
 }
 def gen(k,i,out):
