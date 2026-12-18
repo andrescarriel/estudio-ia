@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:48:34Z",
+ "archivo": ".estudio-ia/salidas/wan-138e06dae62991f0cefc.mp4",
+ "bytes": 200297,
+ "clave": "138e06dae62991f0cefc",
+ "creado": "2026-12-18T04:48:20Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "055afde9143f40fc9df9d36bceb6bf05",
+ "id": "e8cc6149c1cd4cea915bc86a13663b73",
+ "parametros": {
+  "clave": "138e06dae62991f0cefc",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/1C.png",
+  "imagen_sha256": "9398a02ddd4c16b3175bae99f1f8499babb53c07692c467307e4de1ec3a50546",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The small astronaut mascot waves its raised hand, the big phone's white screen glows softly brighter. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "f76ac3dbe861418eb7e70280b4d0211b",
+ "sha256": "a2654aa1f0495d2b6ea41d29a6b46883654442f680a2f3becd6999e269010ae8",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

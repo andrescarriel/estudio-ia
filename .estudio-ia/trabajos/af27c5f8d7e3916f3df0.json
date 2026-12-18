@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:48:07Z",
+ "archivo": ".estudio-ia/salidas/wan-af27c5f8d7e3916f3df0.mp4",
+ "bytes": 302970,
+ "clave": "af27c5f8d7e3916f3df0",
+ "creado": "2026-12-18T04:47:53Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "5d1952be1090406ea899198a86c3043c",
+ "id": "de057451920c4d7ba93cc106982e02ec",
+ "parametros": {
+  "clave": "af27c5f8d7e3916f3df0",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/1A.png",
+  "imagen_sha256": "233f31ad83244ea56e34430365827a712487ffd2f0fdf8e0e7ff4c4d40e2bf27",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The hand slides the paper bill slowly toward the center of the table and stops. The plates stay still. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "390ffd8317784e74b10d6a7ecd33c5c5",
+ "sha256": "9fe9f96bde072728b9b3583c511c874e343f42f4426672bbdedc3f270fcad15d",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

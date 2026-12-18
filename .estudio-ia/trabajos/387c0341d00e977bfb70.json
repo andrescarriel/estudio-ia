@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:49:01Z",
+ "archivo": ".estudio-ia/salidas/wan-387c0341d00e977bfb70.mp4",
+ "bytes": 476833,
+ "clave": "387c0341d00e977bfb70",
+ "creado": "2026-12-18T04:48:48Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "e535b2a8d6ae42999df009ed6939f829",
+ "id": "9036d13ae4ca40d190442689c183471b",
+ "parametros": {
+  "clave": "387c0341d00e977bfb70",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/3A.png",
+  "imagen_sha256": "4a0bcc1ace14762aad7320a0288e1d119f0c7115404dfb2e7efe95901941d8ad",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The hand moves one can in front of the scanner, the red scanner light blinks. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "4e8075757a574cb4882febc00c3e92bc",
+ "sha256": "8804b784d4871cfcb60edb4c744e5dcf73d84125f99c07cfc2fbe2f5aeb6f437",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

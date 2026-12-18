@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:49:15Z",
+ "archivo": ".estudio-ia/salidas/wan-1c83ecc2b029f0ed49c9.mp4",
+ "bytes": 410203,
+ "clave": "1c83ecc2b029f0ed49c9",
+ "creado": "2026-12-18T04:49:01Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "ead45568600e49d5b7a169b901dc4fe4",
+ "id": "d8be37811e1147c2a324edb20b60f7f3",
+ "parametros": {
+  "clave": "1c83ecc2b029f0ed49c9",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/3B.png",
+  "imagen_sha256": "a017f70146e457431da384664e4707c0eba937638f9f0920493f25bd1452f4af",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The woman slowly brings the long paper receipt closer to her face, looking confused, slight head tilt. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "55a780652ea545b6a12d086afe24d561",
+ "sha256": "57268d78b1c376e6c5cc81145e90876c8e7840e21ea7399d5e9aaf8c529a2966",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

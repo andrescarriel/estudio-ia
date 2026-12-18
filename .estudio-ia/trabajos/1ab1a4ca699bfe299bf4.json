@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:49:29Z",
+ "archivo": ".estudio-ia/salidas/wan-1ab1a4ca699bfe299bf4.mp4",
+ "bytes": 231993,
+ "clave": "1ab1a4ca699bfe299bf4",
+ "creado": "2026-12-18T04:49:16Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "608f0d5b44e64cc0a19626a2f5337370",
+ "id": "27e4331a02fc4d3ebedc4a9674cfad94",
+ "parametros": {
+  "clave": "1ab1a4ca699bfe299bf4",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/3C.png",
+  "imagen_sha256": "39218dcf46e714f3b38d490223b210ecde8ea97d28481868fb95a97e121cc1ef",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The small astronaut mascot lowers the magnifying glass down over the two yellow highlighted lines and stops there. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "be530c64adae4b6e9158a7d5361d2c6a",
+ "sha256": "a766588399cf26f1f0d8e7622c185ca98050a087400f0b1189d1792e01fceebb",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

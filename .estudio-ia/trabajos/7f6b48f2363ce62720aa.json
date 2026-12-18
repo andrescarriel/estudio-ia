@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-18T04:49:30Z",
+ "clave": "7f6b48f2363ce62720aa",
+ "creado": "2026-12-18T04:49:29Z",
+ "detalle": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+ "estado": "cuota",
+ "event_id": "43143880b72b4c15b9434847823c350b",
+ "id": "81a3126873af4f969156005594cf7844",
+ "parametros": {
+  "clave": "7f6b48f2363ce62720aa",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/4A.png",
+  "imagen_sha256": "cfc373e8eadbbf7c079c2ac5be67aca83ac361335d213366482628716d71d64f",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The man taps the phone screen with his finger and then lowers the phone. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "reanudar_despues": null,
+ "sesion": "9dd4d20feb3b4e7cbbf98f896a61eeb8"
+}

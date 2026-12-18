@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:48:20Z",
+ "archivo": ".estudio-ia/salidas/wan-40ab9de08cfaab77de97.mp4",
+ "bytes": 263838,
+ "clave": "40ab9de08cfaab77de97",
+ "creado": "2026-12-18T04:48:07Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "f9c42d869bd9465bb1f47799a4059c33",
+ "id": "5cb2c33ef0fa482da47307d96306aa12",
+ "parametros": {
+  "clave": "40ab9de08cfaab77de97",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/1B.png",
+  "imagen_sha256": "e89b2bb04416ab03340fef69650b0bccd0ca799379fdae7935586122b7226306",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The small astronaut mascot tilts the long paper receipt slightly back and forth, the yellow highlighted line pulses softly. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "ca06c87e5a014060ac29b810f5f9247d",
+ "sha256": "6826f8077b998fc71d0f202f572024d5c1a6d5119606af179d5a48d4d532f5d2",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

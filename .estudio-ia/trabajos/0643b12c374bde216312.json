@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-18T04:48:47Z",
+ "archivo": ".estudio-ia/salidas/wan-0643b12c374bde216312.mp4",
+ "bytes": 221419,
+ "clave": "0643b12c374bde216312",
+ "creado": "2026-12-18T04:48:34Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "961ee8e07b5c493398f6b75c8ce56718",
+ "id": "0b2b28045f694a799dbda4c150d7a756",
+ "parametros": {
+  "clave": "0643b12c374bde216312",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/E-ci.png",
+  "imagen_sha256": "796acf3d93a84f805efc5fd43d17a0271e0436b6936f790633fa6fc2567ee9ca",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. The small astronaut mascot with the detective hat closes the open folder on the desk with its hand and nods. Everything else stays still. No new particles, no foam, no smoke. Keep thick black ink outlines and flat colors.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "9bcfdeb66c0f40e1a2c22b80abd14bdd",
+ "sha256": "589160a54be35c4b7882592dfb6d916b2820b4f3425ad63502d955b806b31d2a",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}
