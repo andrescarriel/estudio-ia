@@ -1,20 +1,131 @@
 {
  "fps": 30,
  "escenas": [
-  {"tipo": "titulo", "t": "¡Feliz Navidad!", "sub": "de nuestra familia", "d": 2.8},
-  {"f": 1,  "w": "Narrador", "t": "Esta Navidad, una familia muy especial quiere decirles algo…", "d": 5.0, "audio": "narr1", "tr": "zoom", "kb": "in"},
-  {"f": 3,  "w": "Tomás", "t": "¡Feliz Navidad a todos!", "d": 3.4, "tr": "caer", "kb": "out"},
-  {"f": 2,  "w": "Tomás", "t": "¡Feliz Navidad a todos!", "d": 3.2, "tr": "izq", "kb": "pan"},
-  {"f": 4,  "w": "Narrador", "t": "Y ahora… unas palabras de papá", "d": 3.6, "audio": "narr2", "tr": "giro", "kb": "in"},
-  {"f": 6,  "w": "Papá", "t": "¡Feliz Navidad a todos!", "d": 3.2, "tr": "der", "kb": "in"},
-  {"f": 5,  "w": "Papá", "t": "Aunque estemos muy lejos,", "d": 3.2, "tr": "fundido", "kb": "out"},
-  {"f": 9,  "w": "Papá", "t": "siempre están en mi corazón, muy cerca de mí.", "d": 3.8, "tr": "izq", "kb": "pan", "deco": "corazones"},
-  {"f": 10, "w": "Papá", "t": "Que este año el viejito pascuero les traiga los regalos que pidieron.", "d": 4.6, "tr": "caer", "kb": "in"},
-  {"f": 8,  "w": "Narrador", "t": "Y mamá también tiene algo que decirles…", "d": 3.6, "audio": "narr3", "tr": "giro", "kb": "out"},
-  {"f": 7,  "w": "Mamá", "t": "¡Feliz Navidad a toda nuestra familia!", "d": 3.4, "tr": "zoom", "kb": "in"},
-  {"f": 11, "w": "Mamá", "t": "Que tengan una hermosa Nochebuena, llena de amor, unión y mucha alegría.", "d": 4.6, "tr": "der", "kb": "in", "deco": "corazones"},
-  {"f": 1,  "w": "Mamá", "t": "Los amamos mucho y les deseamos una hermosa Navidad.", "d": 4.2, "tr": "fundido", "kb": "in", "deco": "corazones"},
-  {"f": 12, "w": "Narrador", "t": "¡Feliz Navidad! Con amor, de nuestra casa a la suya.", "d": 5.2, "audio": "narr4", "tr": "caer", "kb": "out"},
-  {"tipo": "titulo", "t": "Con amor,", "sub": "de nuestra casa a la suya", "d": 3.2, "deco": "corazones"}
+  {
+   "tipo": "titulo",
+   "t": "¡Feliz Navidad!",
+   "sub": "de nuestra familia",
+   "d": 2.8
+  },
+  {
+   "f": 1,
+   "w": "Narrador",
+   "t": "Esta Navidad, una familia muy especial quiere decirles algo…",
+   "d": 5.0,
+   "audio": "narr1",
+   "tr": "zoom",
+   "kb": "in"
+  },
+  {
+   "f": 3,
+   "w": "Tomás",
+   "t": "¡Feliz Navidad a todos!",
+   "d": 3.4,
+   "tr": "caer",
+   "kb": "out"
+  },
+  {
+   "f": 2,
+   "w": "Tomás",
+   "t": "¡Feliz Navidad a todos!",
+   "d": 3.2,
+   "tr": "izq",
+   "kb": "pan"
+  },
+  {
+   "f": 4,
+   "w": "Narrador",
+   "t": "Y ahora… unas palabras de papá",
+   "d": 3.6,
+   "audio": "narr2",
+   "tr": "giro",
+   "kb": "in"
+  },
+  {
+   "f": 6,
+   "w": "Papá",
+   "t": "¡Feliz Navidad a todos!",
+   "d": 3.2,
+   "tr": "der",
+   "kb": "in"
+  },
+  {
+   "w": "Papá",
+   "t": "Aunque estemos muy lejos,",
+   "d": 3.8,
+   "tr": "fundido",
+   "tipo": "paisaje"
+  },
+  {
+   "f": 9,
+   "w": "Papá",
+   "t": "siempre están en mi corazón, muy cerca de mí.",
+   "d": 3.8,
+   "tr": "izq",
+   "kb": "pan",
+   "deco": "corazones"
+  },
+  {
+   "f": 10,
+   "w": "Papá",
+   "t": "Que este año el viejito pascuero les traiga los regalos que pidieron.",
+   "d": 4.6,
+   "tr": "caer",
+   "kb": "in"
+  },
+  {
+   "f": 8,
+   "w": "Narrador",
+   "t": "Y mamá también tiene algo que decirles…",
+   "d": 3.6,
+   "audio": "narr3",
+   "tr": "giro",
+   "kb": "out"
+  },
+  {
+   "f": 7,
+   "w": "Mamá",
+   "t": "¡Feliz Navidad a toda nuestra familia!",
+   "d": 3.4,
+   "tr": "zoom",
+   "kb": "in"
+  },
+  {
+   "f": [
+    11,
+    5
+   ],
+   "w": "Mamá",
+   "t": "Que tengan una hermosa Nochebuena, llena de amor, unión y mucha alegría.",
+   "d": 5.4,
+   "tr": "der",
+   "kb": "in",
+   "deco": "corazones"
+  },
+  {
+   "f": 13,
+   "w": "Mamá",
+   "t": "Los amamos mucho y les deseamos una hermosa Navidad.",
+   "d": 4.2,
+   "tr": "zoom",
+   "kb": "in",
+   "deco": "corazones"
+  },
+  {
+   "f": 12,
+   "w": "Narrador",
+   "t": "¡Feliz Navidad! Con amor, de nuestra casa a la suya.",
+   "d": 5.2,
+   "audio": "narr4",
+   "tr": "caer",
+   "kb": "out"
+  },
+  {
+   "tipo": "titulo",
+   "t": "Con amor,",
+   "sub": "de nuestra casa a la suya",
+   "d": 3.2,
+   "deco": "corazones"
+  }
  ]
 }

@@ -5,7 +5,7 @@ const [fotos,fonts,audio,work,out,T0,T1]=process.argv.slice(2);
 (async()=>{
   const cfg=JSON.parse(fs.readFileSync(path.join(__dirname,'escenas.json'),'utf8'));
   fs.mkdirSync(path.join(work,'blur'),{recursive:true});
-  for(let n=1;n<=12;n++){const f=`f${String(n).padStart(2,'0')}.jpg`,o=path.join(work,'blur',f);
+  for(let n=1;n<=13;n++){const f=`f${String(n).padStart(2,'0')}.jpg`,o=path.join(work,'blur',f);
     if(!fs.existsSync(o))execFileSync('ffmpeg',['-nostdin','-v','error','-y','-i',path.join(fotos,f),'-vf','scale=-2:516,crop=290:516,gblur=sigma=9,eq=brightness=-0.08:saturation=1.25,scale=1160:2064',o])}
   let t=0;const pistas=[];
   for(const s of cfg.escenas){s._t0=t;
