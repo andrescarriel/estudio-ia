@@ -82,6 +82,7 @@ function setCard(el,g,tl){
 }
 function spans(text){return text.split(" ").map(w=>"<b>"+[...w].map(c=>`<i>${c}</i>`).join("")+"</b>").join("<i> </i>")}
 function typed(s,tl){const n=[...s.t].length;
+  if(s.ty)return cl((tl-s.ty[0])/(s.ty[1]-s.ty[0]))*n*1.0001;
   if(s.al){let k=0;const ts=s.al.character_start_times_seconds;while(k<ts.length&&ts[k]+0.35<=tl)k++;return k+(k<ts.length?0:1)}
   const dur=Math.min(s.d*0.55,n*0.06+0.4);return cl((tl-0.35)/dur)*n*1.0001}
 // ---- paisaje de Panamá (dibujo vectorial propio): Puente de las Américas al atardecer
@@ -174,7 +175,7 @@ window.render=function(t){
   if(ph){
     txt.style.display="block";txt.style.top=isP?"190px":"1404px";
     const chars=[...ph.t],N=chars.length,font=FONT[ph.w];
-    const size=isP?112:N>60?64:N>40?74:N>24?86:100;
+    const size=isP?(N>40?86:112):N>80?58:N>60?64:N>40?74:N>24?86:100;
     const line=$("line");line.className=ph.w==="Narrador"?"narr":"";line.style.font=`${size}px ${font}`;
     const key=n+"|";if(line.dataset.k!==key){line.dataset.k=key;line.innerHTML=spans(ph.t)}
     const v=typed(ph,tl);const out=cl((ph.d-tl)/0.25);

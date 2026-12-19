@@ -10,7 +10,7 @@ const [fotos,fonts,audio,work,out,T0,T1]=process.argv.slice(2);
   let t=0;const pistas=[];
   for(const s of cfg.escenas){s._t0=t;
     for(const k of ['audio','voz']){ if(!s[k])continue; const mp3=path.join(audio,`navidad-${s[k]}.mp3`); if(fs.existsSync(mp3)){pistas.push({f:mp3,at:t+0.35});
-      const al=path.join(audio,`navidad-${s[k]}.alineacion.json`); if(fs.existsSync(al))s.al=JSON.parse(fs.readFileSync(al,'utf8'))}}
+      const al=path.join(audio,`navidad-${s[k]}.alineacion.json`); if(fs.existsSync(al)&&!s.ty)s.al=JSON.parse(fs.readFileSync(al,'utf8'))}}
     t+=s.d}
   const total=t,fps=cfg.fps;
   const html=fs.readFileSync(path.join(__dirname,'plantilla.html'),'utf8').replace('__CFG__',JSON.stringify(cfg))
@@ -30,7 +30,7 @@ const [fotos,fonts,audio,work,out,T0,T1]=process.argv.slice(2);
   if(T0){fs.copyFileSync(silent,out);return}
   const args=['-nostdin','-v','error','-y','-i',silent,'-f','lavfi','-t',String(total),'-i','anullsrc=r=44100:cl=stereo'];
   pistas.forEach(x=>args.push('-i',x.f));
-  const fl=pistas.map((x,i)=>`[${i+2}:a]adelay=${Math.round(x.at*1000)}:all=1,volume=1.6[a${i}]`).join(';');
+  const fl=pistas.map((x,i)=>`[${i+2}:a]adelay=${Math.round(x.at*1000)}:all=1,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=44100[a${i}]`).join(';');
   const mix=`${fl}${fl?';':''}[1:a]${pistas.map((_,i)=>`[a${i}]`).join('')}amix=inputs=${pistas.length+1}:normalize=0:duration=first[m]`;
   args.push('-filter_complex',mix,'-map','0:v','-map','[m]','-c:v','copy','-c:a','aac','-b:a','192k','-t',String(total),out);
   execFileSync('ffmpeg',args);console.log('listo',out,total,'s');
