@@ -11,6 +11,7 @@ Reel vertical 9:16 (1080×1920, 30 fps, ~58 s) con 13 fotos familiares, nieve, l
 - Voces: narrador (ElevenLabs, alias `narrador`, 182 caracteres) y notas de voz reales de Tomás, papá y mamá
   (`navidad-tomas|papa|mama.mp3`, fuera del repo). El texto en pantalla sigue lo que dijeron de verdad
   (transcrito localmente), no el guion original; los tiempos `ty` de `escenas.json` están calados con cada nota.
+- Texto: entra letra por letra en blanco y encima caen capas dorada, verde, roja y blanca (efecto apilado).
 - Fuentes: Tomás y mamá Titan One, narrador Henny Penny, papá Nunito Black (sustituto libre de Avenir, que es de pago).
 - Sin música (la pone Andrés).
 - Pendiente: visto bueno de Andrés; voz de narrador más «crooner» requiere que autorice una voz nueva; imagen realista de Panamá cuando vuelva el generador.

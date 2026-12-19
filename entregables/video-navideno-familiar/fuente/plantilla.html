@@ -1,6 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:Titan;src:url(FONTS/titan-one/files/titan-one-latin-400-normal.woff2)}
 @font-face{font-family:Lilita;src:url(FONTS/lilita-one/files/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Avenirlike;font-weight:900;src:url(FONTS/nunito/files/nunito-latin-900-normal.woff2)}
 @font-face{font-family:Henny;src:url(FONTS/henny-penny/files/henny-penny-latin-400-normal.woff2)}
 *{box-sizing:border-box;margin:0}
 body{width:1080px;height:1920px;overflow:hidden;background:#3a0a10;position:relative}
@@ -19,6 +20,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#3a0a10;position:rela
 .echo{white-space:nowrap;line-height:1.1;margin-top:6px;position:relative;left:0}
 .echo div{display:inline-block}
 #e1{color:#f2c14a;text-shadow:3px 3px 0 #6b3f00}#e2{color:#45c872;text-shadow:3px 3px 0 #0b3b1d}#e3{color:#ff5c6c;text-shadow:3px 3px 0 #5a0b14}
+#stack{position:relative;display:inline-block;width:100%}.lay{position:absolute;inset:0;line-height:1.08;pointer-events:none}.lay i{font-style:normal;display:inline-block;white-space:pre}.lay b{font-weight:400;display:inline-block;white-space:nowrap}#l1{color:#f2c14a}#l2{color:#35b866}#l3{color:#e8323f}#l4{color:#fff}.echo{display:none}
 #fx{position:absolute;inset:0;z-index:8;pointer-events:none}
 #title{z-index:5;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#1a1446;overflow:hidden}#pan{position:absolute;inset:0}#pan svg{width:100%;height:100%;display:block}#dim{position:absolute;inset:0;background:rgba(20,6,30,.42)}#title h1,#title h2{position:relative}
 #title h1{font:170px/1.05 Titan;color:#fff;text-shadow:8px 8px 0 #0e4d25,0 0 40px rgba(0,0,0,.5);padding:0 40px}
@@ -30,7 +32,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#3a0a10;position:rela
 <div class="card" id="cA"><div class="in"><img></div></div>
 <div class="card" id="cB"><div class="in"><img></div></div>
 <div id="who"><span></span></div>
-<div id="txt"><div id="line"></div><div class="echo" id="e1"><div></div></div><div class="echo" id="e2"><div></div></div><div class="echo" id="e3"><div></div></div></div>
+<div id="txt"><div id="stack"><div id="line"></div><div class="lay" id="l1"></div><div class="lay" id="l2"></div><div class="lay" id="l3"></div><div class="lay" id="l4"></div></div><div class="echo" id="e1"><div></div></div><div class="echo" id="e2"><div></div></div><div class="echo" id="e3"><div></div></div></div>
 <div id="title"><div id="pan"></div><div id="dim"></div><h1></h1><h2></h2></div>
 <canvas id="fx" width="1080" height="1920"></canvas>
 <div id="flash"></div>
@@ -38,7 +40,7 @@ body{width:1080px;height:1920px;overflow:hidden;background:#3a0a10;position:rela
 const CFG=__CFG__;const S=CFG.escenas;let acc=0;S.forEach(s=>{s.t0=acc;acc+=s.d});const TOTAL=acc;
 const $=id=>document.getElementById(id);
 const src=n=>"FOTOS/f"+String(n).padStart(2,"0")+".jpg", bsrc=n=>"BLUR/f"+String(n).padStart(2,"0")+".jpg";
-const FONT={"Tomás":"Titan","Mamá":"Titan","Papá":"Lilita","Narrador":"Henny"};
+const FONT={"Tomás":"Titan","Mamá":"Titan","Papá":"Avenirlike","Narrador":"Henny"};
 const COL={"Tomás":"#1f8a46","Mamá":"#c8202f","Papá":"#1d5fb0","Narrador":"#a8740c"};
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), eo=x=>1-Math.pow(1-cl(x),3), eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
 const back=x=>{x=cl(x);const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
@@ -175,22 +177,22 @@ window.render=function(t){
   if(ph){
     txt.style.display="block";txt.style.top=isP?"190px":"1404px";
     const chars=[...ph.t],N=chars.length,font=FONT[ph.w];
-    const size=isP?(N>40?86:112):N>80?58:N>60?64:N>40?74:N>24?86:100;
-    const line=$("line");line.className=ph.w==="Narrador"?"narr":"";line.style.font=`${size}px ${font}`;
-    const key=n+"|";if(line.dataset.k!==key){line.dataset.k=key;line.innerHTML=spans(ph.t)}
+    const size=isP?(N>40?92:120):N>80?66:N>60?74:N>40?84:N>24?98:116;
+    const line=$("line");line.className=ph.w==="Narrador"?"narr":"";const W=font==='Avenirlike'?900:400;line.style.font=`${W} ${size}px ${font}`;
+    const lays=["l1","l2","l3","l4"].map($);
+    const key=n+"|";if(line.dataset.k!==key){line.dataset.k=key;line.innerHTML=spans(ph.t);lays.forEach(l=>l.innerHTML=spans(ph.t))}
     const v=typed(ph,tl);const out=cl((ph.d-tl)/0.25);
     line.querySelectorAll("i").forEach((el,i)=>{const a=cl(v-i);const k=back(a);el.style.opacity=a>0?1:0;
-      el.style.transform=`translateY(${(1-k)*26+Math.sin(t*4+i*.6)*(a>=1?3:0)}px) scale(${.4+.6*k}) rotate(${(1-k)*-18}deg)`});
-    txt.style.opacity=out;
-    const esz=Math.round(size*0.7);
-    [["e1",.3,1],["e2",.55,-1],["e3",.8,1]].forEach(([id,th,dir],j)=>{
-      const e=$(id);e.style.font=`${esz}px ${font}`;const d=e.firstChild;
-      const cnt=Math.max(0,Math.floor(v)-Math.round(th*N*0.5));d.textContent=chars.slice(0,cnt).join("");
-      const drift=dir*(60-(tl/ph.d)*120);
-      e.style.opacity=cnt>0?1:0;d.style.transform=`translateX(${drift}px) scale(${1+.04*Math.sin(t*5+j*2)})`;
-      e.style.transform="";e.style.marginLeft="0";e.style.width="auto";const w=d.scrollWidth;
-      if(w>1000){e.style.transformOrigin="0 50%";e.style.width=w+"px";e.style.transform=`scale(${1000/w})`}
-    });
+      el.style.transform=`translateY(${(1-k)*26}px) scale(${.4+.6*k}) rotate(${(1-k)*-18}deg)`});
+    // capas de color que entran encima, una tras otra: dorado, verde, rojo y blanco final
+    let T0,T1;if(ph.ty){T0=ph.ty[0];T1=ph.ty[1]}else if(ph.al){const ts=ph.al.character_start_times_seconds;T0=0.35;T1=0.35+ts[ts.length-1]+0.15}else{T0=0.35;T1=0.35+Math.min(ph.d*0.55,N*0.06+0.4)}
+    const D=T1-T0,OFF=Math.max(4,Math.round(size*0.065));
+    lays.forEach((l,j)=>{const st=T0+(j+1)*0.24*D+0.12;let wd=Math.min(D,ph.d-0.45-st);if(wd<0.35)wd=0.35;const vv=cl((tl-st)/wd)*N*1.0001;
+      l.style.font=`${W} ${size}px ${font}`;l.style.transform=`translate(${-(j+1)*OFF}px,${-(j+1)*OFF}px)`;
+      l.style.textShadow=j===3?"0 0 2px rgba(0,0,0,.35)":"none";
+      l.querySelectorAll("i").forEach((el,i)=>{const a=cl(vv-i);const k=back(a);el.style.opacity=a>0?1:0;
+        el.style.transform=`translateY(${(1-k)*-40}px) scale(${1.6-.6*k})`})});
+    txt.style.opacity=out;txt.style.transform=`translate(${2*OFF}px,${2*OFF}px)`;
   }else txt.style.display="none";
   const c0=$("fx").getContext("2d");c0.clearRect(0,0,1080,1920);
   if(panOn){const c=c0;c.save();c.globalAlpha=+ti.style.opacity||1;const cols=["#ff4d5e","#ffd257","#4ee07f","#6fb6ff","#fff"];
