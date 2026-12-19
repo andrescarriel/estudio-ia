@@ -1,0 +1,22 @@
+{
+ "actualizado": "2026-12-19T05:05:58Z",
+ "clave": "f2bdc5e061f3d516e765",
+ "creado": "2026-12-19T05:05:58Z",
+ "detalle": "",
+ "estado": "enviado",
+ "event_id": "b8bc66835b0d4232be2af713349570a1",
+ "id": "7bf7dc2cffec45c3a1096939717a64a4",
+ "parametros": {
+  "clave": "f2bdc5e061f3d516e765",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/1B.png",
+  "imagen_sha256": "8b9c73371e152cd6a5669c3ba2f465a050da8e784b712087096b16e8905dfe0c",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The glowing white phone screen brightens and the hand picks that phone up from the table. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "sesion": "b0887f05e9e142bc97b539dff73f64c7"
+}
