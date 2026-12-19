@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-19T05:06:30Z",
+ "archivo": ".estudio-ia/salidas/wan-15b951e30be4a9949e30.mp4",
+ "bytes": 278112,
+ "clave": "15b951e30be4a9949e30",
+ "creado": "2026-12-19T05:06:16Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "e4ed7e8736c544cf9da9381b5269e245",
+ "id": "ef61e7392dae4f648b08f50fd5c71003",
+ "parametros": {
+  "clave": "15b951e30be4a9949e30",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/1C.png",
+  "imagen_sha256": "4f1faa1e49b54a817ffc011f1ae1da124cb314ed04f8d3234b4a929e003a2a27",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hands gently clink the glasses together in a toast and hold them there. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "8f77ef8c58dc4b20b537763f789cea86",
+ "sha256": "3f38db848b05fab70bb7e34f7b0e446f107388040dc8e690e7774c82f4df1022",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

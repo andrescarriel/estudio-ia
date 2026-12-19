@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-19T05:07:52Z",
+ "archivo": ".estudio-ia/salidas/wan-c6459901d04a6fdf226b.mp4",
+ "bytes": 130777,
+ "clave": "c6459901d04a6fdf226b",
+ "creado": "2026-12-19T05:07:39Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "d7d904493dc54a8c95207dfd72518a34",
+ "id": "0dd7609fcdd64166bcd865f0f390daaf",
+ "parametros": {
+  "clave": "c6459901d04a6fdf226b",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/3B.png",
+  "imagen_sha256": "dd823c422524465ef7ba5e7d224e305e59e497a122c759a46dd5996a544b98f4",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand slides the yellow highlighter along the paper, extending the yellow stripe. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "d8cac6f6aeef453e8709231569b8b68b",
+ "sha256": "07440b9316ea10e2c0ee0ee00259b6083c0293b1d0e5cfcd80b457ea9965db0d",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

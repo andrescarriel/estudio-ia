@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-19T05:07:39Z",
+ "archivo": ".estudio-ia/salidas/wan-102a94710636b6e9663f.mp4",
+ "bytes": 140362,
+ "clave": "102a94710636b6e9663f",
+ "creado": "2026-12-19T05:07:26Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "c46c6fc8e7704068bedda7865f83d62b",
+ "id": "ee7fd83a41c643b5b68a2e110acc3583",
+ "parametros": {
+  "clave": "102a94710636b6e9663f",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/3A.png",
+  "imagen_sha256": "9c0cac7dc6ae237b5847bf0468ea06f1f7ad9804a6481c970b2d76d0c1b19487",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand slowly moves the magnifying glass down along the long paper receipt. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "69e4f69ffa074d3383337d2dfa5c9fdc",
+ "sha256": "b3d071961e3c7f9bba87b60fcbc23d334ecc306716b9e88f7e1c33c79f9c81ce",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

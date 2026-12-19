@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-19T05:07:25Z",
+ "archivo": ".estudio-ia/salidas/wan-f77364332e530281f9df.mp4",
+ "bytes": 159877,
+ "clave": "f77364332e530281f9df",
+ "creado": "2026-12-19T05:07:11Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "399009bec4a04f95b2ccbea8fe19f0ef",
+ "id": "8b205c5dd0f64d059378e76834021bc0",
+ "parametros": {
+  "clave": "f77364332e530281f9df",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/E-ci.png",
+  "imagen_sha256": "332bf134d642d36b58283a0bf5666f4a4b74697781fba55b28684faf3fd764e8",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. One hand presses the wooden stamp down onto the folder and lifts it again; the other hand stays flat on the folder. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "5d9b68ae63d4418587e9bcd34793eaf6",
+ "sha256": "2226302349380042a28c324c57b50381a114b569a3fdd09a5f1b17640a5f2c35",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

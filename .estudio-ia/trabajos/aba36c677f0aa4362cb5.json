@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-19T05:06:57Z",
+ "archivo": ".estudio-ia/salidas/wan-aba36c677f0aa4362cb5.mp4",
+ "bytes": 171553,
+ "clave": "aba36c677f0aa4362cb5",
+ "creado": "2026-12-19T05:06:44Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "82a5c5f57af64c78b974f314227c7aaf",
+ "id": "beb8f34aca814a08aad62dd6ade97e12",
+ "parametros": {
+  "clave": "aba36c677f0aa4362cb5",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/1E.png",
+  "imagen_sha256": "7e340e7672dc9e88e46f2c7b79cffbf5bc6e4637292756112737a4d775fc3bb0",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The finger taps the white phone screen once and lifts away. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "c613a4058b3a44d4b56a5a99bca253fa",
+ "sha256": "1e341279446e4dd567a1cf9335240969d5d0f261365edffa5a20434cd9b6ef46",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}
