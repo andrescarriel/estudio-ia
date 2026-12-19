@@ -1,20 +1,162 @@
 {
  "fps": 30,
- "nota": "ty = [inicio, fin] en segundos dentro de la escena en que el texto se escribe, calado con la nota de voz. La nota de cada persona entra una sola vez (campo audio) en su primera escena y sigue sonando en las siguientes.",
+ "nota": "ty = [inicio, fin] en segundos dentro de la escena en que el texto se escribe, calado con la nota de voz. La nota de cada persona entra una sola vez (campo audio) en su primera escena y sigue sonando en las siguientes. En t, *así* marca las palabras grandes.",
  "escenas": [
-  {"tipo": "titulo", "t": "¡Feliz Navidad!", "sub": "de nuestra familia", "d": 2.8},
-  {"f": 1, "w": "Narrador", "t": "Esta Navidad, una familia muy especial quiere decirles algo…", "d": 5.0, "audio": "narr1", "tr": "zoom", "kb": "in"},
-  {"f": [3, 2], "w": "Tomás", "t": "¡Feliz Navidad a todos!", "d": 4.4, "audio": "tomas", "ty": [0.35, 2.45], "tr": "caer", "kb": "out"},
-  {"f": 4, "w": "Narrador", "t": "Y ahora… unas palabras de papá", "d": 3.6, "audio": "narr2", "tr": "giro", "kb": "in"},
-  {"f": 6, "w": "Papá", "t": "¡Feliz Navidad!", "d": 3.05, "audio": "papa", "ty": [0.35, 2.25], "tr": "der", "kb": "in"},
-  {"tipo": "paisaje", "w": "Papá", "t": "Aunque estemos lejos, siempre están en mi corazón, muy cerca de mí.", "d": 5.1, "ty": [0.1, 4.8], "deco": "corazones"},
-  {"f": [9, 10], "w": "Papá", "t": "Quiero que en esta Navidad el viejito pascuero les traiga todos los regalos que le pidieron.", "d": 5.8, "ty": [0.26, 4.94], "tr": "zoom", "kb": "pan"},
-  {"f": 8, "w": "Narrador", "t": "Y mamá también tiene algo que decirles…", "d": 3.6, "audio": "narr3", "tr": "giro", "kb": "out"},
-  {"f": 7, "w": "Mamá", "t": "¡Feliz Navidad, querida familia!", "d": 3.59, "audio": "mama", "ty": [1.23, 3.31], "tr": "zoom", "kb": "in"},
-  {"f": 11, "w": "Mamá", "t": "Gracias por hacerme sentir parte de esta hermosa familia.", "d": 3.5, "ty": [0.28, 3.18], "tr": "der", "kb": "in", "deco": "corazones"},
-  {"f": 5, "w": "Mamá", "t": "Deseo de todo corazón que nunca nos falte la salud, el amor y la unidad.", "d": 5.89, "ty": [0.32, 5.58], "tr": "izq", "kb": "out", "deco": "corazones"},
-  {"f": 13, "w": "Mamá", "t": "Los quiero mucho. Que tengan una hermosa Nochebuena.", "d": 3.9, "ty": [0.31, 2.39], "tr": "zoom", "kb": "in", "deco": "corazones"},
-  {"f": 12, "w": "Narrador", "t": "¡Feliz Navidad! Con amor, de nuestra casa a la suya.", "d": 5.2, "audio": "narr4", "tr": "caer", "kb": "out"},
-  {"tipo": "titulo", "t": "Con amor,", "sub": "de nuestra casa a la suya", "d": 3.2, "deco": "corazones"}
+  {
+   "tipo": "titulo",
+   "t": "¡Feliz Navidad!",
+   "sub": "de nuestra familia",
+   "d": 2.8
+  },
+  {
+   "f": 1,
+   "w": "Narrador",
+   "t": "Esta *Navidad*, una familia muy especial quiere decirles algo…",
+   "d": 5.0,
+   "audio": "narr1",
+   "tr": "zoom",
+   "kb": "in"
+  },
+  {
+   "f": [
+    3,
+    2
+   ],
+   "w": "Tomás",
+   "t": "*¡Feliz Navidad* a todos!",
+   "d": 4.4,
+   "audio": "tomas",
+   "ty": [
+    0.35,
+    2.45
+   ],
+   "tr": "caer",
+   "kb": "out"
+  },
+  {
+   "f": 4,
+   "w": "Narrador",
+   "t": "Y ahora… unas palabras de *papá*",
+   "d": 3.6,
+   "audio": "narr2",
+   "tr": "giro",
+   "kb": "in"
+  },
+  {
+   "f": 6,
+   "w": "Papá",
+   "t": "*¡Feliz Navidad!*",
+   "d": 3.05,
+   "audio": "papa",
+   "ty": [
+    0.35,
+    2.25
+   ],
+   "tr": "der",
+   "kb": "in"
+  },
+  {
+   "tipo": "paisaje",
+   "w": "Papá",
+   "t": "Aunque estemos lejos, siempre están en *mi corazón*, muy cerca de mí.",
+   "d": 5.1,
+   "ty": [
+    0.1,
+    4.8
+   ],
+   "deco": "corazones"
+  },
+  {
+   "f": [
+    9,
+    10
+   ],
+   "w": "Papá",
+   "t": "Quiero que en esta Navidad el *viejito pascuero* les traiga todos los *regalos* que le pidieron.",
+   "d": 5.8,
+   "ty": [
+    0.26,
+    4.94
+   ],
+   "tr": "zoom",
+   "kb": "pan"
+  },
+  {
+   "f": 8,
+   "w": "Narrador",
+   "t": "Y *mamá* también tiene algo que decirles…",
+   "d": 3.6,
+   "audio": "narr3",
+   "tr": "giro",
+   "kb": "out"
+  },
+  {
+   "f": 7,
+   "w": "Mamá",
+   "t": "*¡Feliz Navidad,* querida familia!",
+   "d": 3.59,
+   "audio": "mama",
+   "ty": [
+    1.23,
+    3.31
+   ],
+   "tr": "zoom",
+   "kb": "in"
+  },
+  {
+   "f": 11,
+   "w": "Mamá",
+   "t": "*Gracias* por hacerme sentir parte de esta hermosa familia.",
+   "d": 3.5,
+   "ty": [
+    0.28,
+    3.18
+   ],
+   "tr": "der",
+   "kb": "in",
+   "deco": "corazones"
+  },
+  {
+   "f": 5,
+   "w": "Mamá",
+   "t": "Deseo de todo corazón que nunca nos falte la *salud*, el *amor* y la *unidad*.",
+   "d": 5.89,
+   "ty": [
+    0.32,
+    5.58
+   ],
+   "tr": "izq",
+   "kb": "out",
+   "deco": "corazones"
+  },
+  {
+   "f": 13,
+   "w": "Mamá",
+   "t": "*Los quiero mucho.* Que tengan una hermosa Nochebuena.",
+   "d": 3.9,
+   "ty": [
+    0.31,
+    2.39
+   ],
+   "tr": "zoom",
+   "kb": "in",
+   "deco": "corazones"
+  },
+  {
+   "f": 12,
+   "w": "Narrador",
+   "t": "*¡Feliz Navidad!* Con amor, de nuestra casa a la suya.",
+   "d": 5.2,
+   "audio": "narr4",
+   "tr": "caer",
+   "kb": "out"
+  },
+  {
+   "tipo": "titulo",
+   "t": "Con amor,",
+   "sub": "de nuestra casa a la suya",
+   "d": 3.2,
+   "deco": "corazones"
+  }
  ]
 }
