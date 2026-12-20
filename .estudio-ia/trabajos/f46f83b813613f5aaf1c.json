@@ -1,0 +1,22 @@
+{
+ "actualizado": "2026-12-20T05:15:42Z",
+ "clave": "f46f83b813613f5aaf1c",
+ "creado": "2026-12-20T05:15:41Z",
+ "detalle": "",
+ "estado": "enviado",
+ "event_id": "35696a2f34664aaba8acfdb11875cb83",
+ "id": "76f122d94636460db34a63b5c8e90e1d",
+ "parametros": {
+  "clave": "f46f83b813613f5aaf1c",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/1C.png",
+  "imagen_sha256": "4f1faa1e49b54a817ffc011f1ae1da124cb314ed04f8d3234b4a929e003a2a27",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hands gently clink the glasses together in a toast and hold them there. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 12
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "sesion": "52188fa2c4f3425ab6a7137e270d8c77"
+}
