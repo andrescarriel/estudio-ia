@@ -5,7 +5,7 @@ Nada se publica sin el sí de Andrés.
 
 Cada plano tiene su imagen fija `<código>.png` a 1080×1920. Los clips de Wan salen a 480×832 y 16 fps, 2 s.
 
-| Plano | Estado (2026-12-19, 05:30 UTC) | Observaciones de la imagen fija |
+| Plano | Estado (2026-12-20, 05:20 UTC) | Observaciones de la imagen fija |
 |---|---|---|
 | 1A | imagen por rehacer (aprobado por Andrés); sin clip | hay más de 4 manos; ninguna toca aún la bandejita |
 | 1B | clip listo (Wan, 480×832): bien. La pantalla encendida y una mano toma ese teléfono | 4 teléfonos, uno encendido en blanco |
