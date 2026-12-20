@@ -7,11 +7,11 @@ Cada plano tiene su imagen fija `<código>.png` a 1080×1920. Los clips de Wan s
 
 | Plano | Estado (2026-12-20, 05:20 UTC) | Observaciones de la imagen fija |
 |---|---|---|
-| 1A | imagen por rehacer (aprobado por Andrés); sin clip | hay más de 4 manos; ninguna toca aún la bandejita |
+| 1A | RETIRADO (20 dic, Andrés): «El grupo no cuadra» sale con un corte ya montado; no se rehace. Lo ya hecho se conserva | hay más de 4 manos; ninguna toca aún la bandejita |
 | 1B | clip listo (Wan, 480×832): bien. La pantalla encendida y una mano toma ese teléfono | 4 teléfonos, uno encendido en blanco |
-| 1C | clip rehecho (semilla 12, 20 dic) pero sigue DUDOSO: sirve solo el primer segundo; después las manos se separan y aparecen vasos de más. Se rehace con otra semilla | 4 manos, pero solo 2 vasos |
+| 1C | RETIRADO (20 dic, Andrés): «El grupo no cuadra» sale con un corte ya montado; no se rehace. Lo ya hecho se conserva | 4 manos, pero solo 2 vasos |
 | 1D | clip listo (Wan): bien, con poco movimiento (el teléfono se queda sobre el ticket) | el ticket tiene marcas impresas ilegibles y un código de barras inventado |
-| 1E | clip rehecho (semilla 12, 20 dic) pero sigue MAL: sirve menos de un segundo; el dedo se va y al final entran dedos deformes. Se rehace con otra semilla | toca un índice, no un pulgar; hay una segunda mano |
+| 1E | RETIRADO (20 dic, Andrés): «El grupo no cuadra» sale con un corte ya montado; no se rehace. Lo ya hecho se conserva | toca un índice, no un pulgar; hay una segunda mano |
 | 1F | clip listo (Wan): bien. El pulgar se mueve sobre la pantalla, que ya estaba encendida | la pantalla ya está encendida en la imagen |
 | E-ap | clip listo (por código: la lámpara se enciende), 1080×1920 | sobre de papel kraft en vez de carpeta |
 | E-ci | clip listo (Wan): bien. La mano estampa el sello y lo deja sobre el sobre | sobre kraft, sello de madera |
