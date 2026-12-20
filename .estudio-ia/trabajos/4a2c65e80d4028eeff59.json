@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-20T05:16:59Z",
+ "archivo": ".estudio-ia/salidas/wan-4a2c65e80d4028eeff59.mp4",
+ "bytes": 141565,
+ "clave": "4a2c65e80d4028eeff59",
+ "creado": "2026-12-20T05:16:45Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "8ba77a80a63b40319cb1e5b572207706",
+ "id": "36d5d385b19e4e709a29d7ece2207484",
+ "parametros": {
+  "clave": "4a2c65e80d4028eeff59",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/4B.png",
+  "imagen_sha256": "4d3fb1499f09ff091e36f75e2d10812f280d51cc811d0450b24ecaa06b17cd68",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand lowers the phone slightly over the small paper slip and holds it steady. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "8037f33d81fb4c4b9fd0dda831b15799",
+ "sha256": "0cf53bc83897ef19f3fd99132428d03773d433cfefe0fe07ec4553d3ef2e3a13",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

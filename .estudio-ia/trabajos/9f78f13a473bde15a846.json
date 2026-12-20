@@ -1,9 +1,11 @@
 {
- "actualizado": "2026-12-20T05:16:32Z",
+ "actualizado": "2026-12-20T05:16:45Z",
+ "archivo": ".estudio-ia/salidas/wan-9f78f13a473bde15a846.mp4",
+ "bytes": 121635,
  "clave": "9f78f13a473bde15a846",
  "creado": "2026-12-20T05:16:32Z",
  "detalle": "",
- "estado": "enviado",
+ "estado": "completo",
  "event_id": "e1c155bcfb034593a4d3a9f1b1f4dc98",
  "id": "ae023817a8004a5cbefc6c3722a3ffc1",
  "parametros": {
@@ -18,5 +20,14 @@
   "semilla": 11
  },
  "proyecto": "estudio-ia-pruebas",
- "sesion": "009b5719c1d34359b8f5f3df3a79bb68"
+ "semilla_usada": 11,
+ "sesion": "009b5719c1d34359b8f5f3df3a79bb68",
+ "sha256": "09ead097cacf2c0b40db33d6ae33cf342fd95ff757804fec48dca3b608a9282c",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
 }

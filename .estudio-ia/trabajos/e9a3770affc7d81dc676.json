@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-20T05:17:42Z",
+ "clave": "e9a3770affc7d81dc676",
+ "creado": "2026-12-20T05:17:42Z",
+ "detalle": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+ "estado": "cuota",
+ "event_id": "3b469aa0aa8e4b8fbbefd3282951e6cd",
+ "id": "e7dc89e0f159457dad1e8abaffdad1d7",
+ "parametros": {
+  "clave": "e9a3770affc7d81dc676",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/5A.png",
+  "imagen_sha256": "1465fdd748c2171f497a832c6a6df1e5a921cc3e1b13626dc346b5d356fb4d3c",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand pulls the large teal box off the shelf toward the camera. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "reanudar_despues": null,
+ "sesion": "53d53320292c44eeaa2a1ae27ca60533"
+}

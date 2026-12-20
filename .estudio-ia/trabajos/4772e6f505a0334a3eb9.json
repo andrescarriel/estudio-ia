@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-20T05:17:42Z",
+ "archivo": ".estudio-ia/salidas/wan-4772e6f505a0334a3eb9.mp4",
+ "bytes": 177553,
+ "clave": "4772e6f505a0334a3eb9",
+ "creado": "2026-12-20T05:17:28Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "34f13ad72e4f40eea21cfbb24bfed4ea",
+ "id": "f0abab2078bf45c18a3270e39e121f68",
+ "parametros": {
+  "clave": "4772e6f505a0334a3eb9",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/2D.png",
+  "imagen_sha256": "d18e8f3d46f3e35cfa353ee5786717e1b155ea70ec12015259b38ab44d8476ea",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand lowers the bag of rice into the cloth tote bag and lets go. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "6a6e612f6e62468bba6374a3fd021092",
+ "sha256": "9e15fa818fcc93867937ac3c213670e8a8995cc02ef2ac68534ff2561a8f55a9",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

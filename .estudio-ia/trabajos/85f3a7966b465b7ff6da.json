@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-20T05:17:13Z",
+ "archivo": ".estudio-ia/salidas/wan-85f3a7966b465b7ff6da.mp4",
+ "bytes": 84210,
+ "clave": "85f3a7966b465b7ff6da",
+ "creado": "2026-12-20T05:16:59Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "08317e5d59bc43acb74c8c71431f0643",
+ "id": "5ee56e00d2b649f18f896a017f1268ef",
+ "parametros": {
+  "clave": "85f3a7966b465b7ff6da",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/4C.png",
+  "imagen_sha256": "2a2d5916d2da40b47d3fd7ae342bf1b1826607fa388ba0468c00308f3866d587",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand slides the small paper slip away to the right, out of frame; the long receipt stays in the center. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "6046d0b948494272b326116ac0667e0f",
+ "sha256": "b05cbd97eb58e3f8ecbc9925f36b1ec4f71c64552c831e2d63af1a87ef5654b6",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}

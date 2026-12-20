@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-20T05:17:27Z",
+ "archivo": ".estudio-ia/salidas/wan-5db4e1d492031c84220e.mp4",
+ "bytes": 570743,
+ "clave": "5db4e1d492031c84220e",
+ "creado": "2026-12-20T05:17:13Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "bea5f78bb2f14b4289ecef4e0b93ccdd",
+ "id": "b266071f539f45d0be7433f6f1e59e49",
+ "parametros": {
+  "clave": "5db4e1d492031c84220e",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/2A.png",
+  "imagen_sha256": "136b9149ffb3cc1c4c4ef3667353bcd42d71586edb426a12ad727a8eed5984df",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The shopping cart rolls forward slightly and stops; the groceries wobble a little. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 11,
+ "sesion": "e72172f336984b9db6c120362a2e83dc",
+ "sha256": "46cfaae92659fd4e2c0c9abf4a6e103ecb1249e49a91f57af6ca4f580061fcf8",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}
