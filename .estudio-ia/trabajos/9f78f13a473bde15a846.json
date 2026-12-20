@@ -1,0 +1,22 @@
+{
+ "actualizado": "2026-12-20T05:16:32Z",
+ "clave": "9f78f13a473bde15a846",
+ "creado": "2026-12-20T05:16:32Z",
+ "detalle": "",
+ "estado": "enviado",
+ "event_id": "e1c155bcfb034593a4d3a9f1b1f4dc98",
+ "id": "ae023817a8004a5cbefc6c3722a3ffc1",
+ "parametros": {
+  "clave": "9f78f13a473bde15a846",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/4A.png",
+  "imagen_sha256": "8253c4a434a62f535a46d4c8cab88b711f2b83fac25594268e4e113616a86546",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand slides the short paper slip away from the long paper receipt, separating them. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 11
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "sesion": "009b5719c1d34359b8f5f3df3a79bb68"
+}

@@ -1,11 +1,13 @@
 {
- "actualizado": "2026-12-19T05:08:05Z",
+ "actualizado": "2026-12-20T05:16:31Z",
+ "archivo": ".estudio-ia/salidas/wan-0725d01d838ab351a2a6.mp4",
+ "bytes": 149366,
  "clave": "0725d01d838ab351a2a6",
- "creado": "2026-12-19T05:08:04Z",
- "detalle": "You have exceeded your ZeroGPU runs limit. Subscribe to Hugging Face PRO to get 40 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
- "estado": "cuota",
- "event_id": "05b9d90632a44a78aedf8642c6b2d0d8",
- "id": "0af1c48572734c61afa92fb47588db13",
+ "creado": "2026-12-20T05:16:18Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "63d2c500b55346f8b03c9f245e2d8d82",
+ "id": "8fd7d665b5e44e5dba480693849512d2",
  "parametros": {
   "clave": "0725d01d838ab351a2a6",
   "destino": "wan_i2v",
@@ -18,6 +20,14 @@
   "semilla": 11
  },
  "proyecto": "estudio-ia-pruebas",
- "reanudar_despues": null,
- "sesion": "e7195edfb38f4aad934356d802aab910"
+ "semilla_usada": 11,
+ "sesion": "614a569f86384450a177891da5b879a2",
+ "sha256": "e80573092486fb0f99e76ce049a2289215c71d82aec3f5576865c75f9d700458",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
 }
