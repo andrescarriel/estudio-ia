@@ -18,3 +18,4 @@ Plugin con adaptadores bajo política para NVIDIA Nemotron, Wan 2.2 (Spaces de H
 - CLAUDE.md es para reglas que siempre aplican. Los flujos largos van en skills manuales por proyecto; carga solo lo necesario para la tarea.
 - Reutiliza el flujo y las herramientas existentes. Si basta un comando local, no agregues un MCP permanente. Si hace falta otra herramienta, intégrala solo al proyecto que la usa.
 - Separa lo que requiere criterio del modelo de lo que puede hacer un script: Claude decide y escribe; el código compone, transforma y renderiza. No uses más agentes ni más contexto para repetir trabajo mecánico.
+- Reduce las salidas antes de pasarlas al modelo: primero el error relevante, el archivo y la línea; conserva el original completo y sus referencias. Decisiones y pendientes van en archivos del proyecto; memoria y permisos separados por proyecto (Xtra, LÜM y Senda no se mezclan).
