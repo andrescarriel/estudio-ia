@@ -5,7 +5,7 @@ Nada se publica sin el sí de Andrés.
 
 Cada plano tiene su imagen fija `<código>.png` a 1080×1920. Los clips de Wan salen a 480×832 y 16 fps, 2 s.
 
-| Plano | Estado (2026-12-20, 05:20 UTC) | Observaciones de la imagen fija |
+| Plano | Estado (2026-12-21, 05:35 UTC) | Observaciones de la imagen fija |
 |---|---|---|
 | 1A | RETIRADO (20 dic, Andrés): «El grupo no cuadra» sale con un corte ya montado; no se rehace. Lo ya hecho se conserva | hay más de 4 manos; ninguna toca aún la bandejita |
 | 1B | clip listo (Wan, 480×832): bien. La pantalla encendida y una mano toma ese teléfono | 4 teléfonos, uno encendido en blanco |
@@ -18,14 +18,14 @@ Cada plano tiene su imagen fija `<código>.png` a 1080×1920. Los clips de Wan s
 | 3A | clip listo (Wan): bien. La lupa baja por el ticket | ticket en blanco |
 | 3B | clip listo (Wan): aceptable, con poco movimiento del resaltador | dos franjas amarillas verticales, no dos líneas de texto |
 | 3C | imagen y clip listos (`3C.mp4`, 20 dic): el teléfono se mueve apenas sobre el ticket | |
-| 4A | clip hecho (20 dic) pero MAL: el papel pequeño se deforma y termina como una cajita doblada. Se rehace con otra semilla | |
+| 4A | imagen y clip listos (`4A.mp4`, rehecho el 21 dic con semilla 21): la mano dobla el papel pequeño y se retira; al final queda la mano abierta en cuadro | |
 | 4B | imagen y clip listos (`4B.mp4`, 20 dic): poco movimiento | el teléfono se ve de frente con pantalla apagada |
 | 4C | imagen y clip listos (`4C.mp4`, 20 dic): la mano con el papel sale de cuadro en la primera mitad | |
 | 2A | imagen y clip listos (`2A.mp4`, 20 dic): leve vaivén del carrito | empaques lisos sin etiqueta; sin cebollas; no hay mano en cuadro |
 | 2B | imagen por rehacer (aprobado por Andrés); sin clip | empaques lisos; sin tomates ni cebollas; no hay mano en cuadro; el lugar es tropical genérico, no identificable como Panamá |
 | 2C | clip listo (por código: cambio suave de luz), 1080×1920 | etiqueta blanca vacía en el arroz |
 | 2D | imagen y clip listos (`2D.mp4`, 20 dic): la mano se retira de la bolsa | una mano, no dos |
-| 5A | imagen lista; clip pendiente (la cuota se agotó el 20 dic a las 05:17 UTC) | etiquetas de góndola con marcas ilegibles; frascos borrosos al fondo |
+| 5A | imagen y clip listos (`5A.mp4`, 21 dic, semilla 23): la mano inclina la caja en la góndola. Un primer intento se descartó (al sacar la caja aparecía una pecera inventada) | etiquetas de góndola con marcas ilegibles; frascos borrosos al fondo |
 
 - `fuente/generar.py`: imágenes fijas (flux.2-klein-4b). `fuente/base/`: candidatas elegidas.
 - `fuente/animar.sh`: animación con Wan mediante el plugin, solo cuota gratuita.

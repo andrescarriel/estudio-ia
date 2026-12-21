@@ -22,7 +22,7 @@ M[4C]="The hand slides the small paper slip away to the right, out of frame; the
 M[2A]="The shopping cart rolls forward slightly and stops; the groceries wobble a little."
 M[2B]="A hand comes in from the right and sets one more silver can down on the wooden counter next to the others."
 M[2D]="The hand lowers the bag of rice into the cloth tote bag and lets go."
-M[5A]="The hand pulls the large teal box off the shelf toward the camera."
+M[5A]="The hand tilts the large teal box slightly forward on the shelf and holds it there. The box stays on the shelf. Behind it there are only more identical teal boxes."
 for k in "$@"; do
   r=$(python3 scripts/estudio.py wan generar --clasificacion sintetico --imagen "$D/$k.png" --sin-personas-reales --duracion 2 --semilla ${SEM:-11} --timeout 500 --prompt "$A${M[$k]}$Z" 2>&1)
   e=$(echo "$r" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('estado') or ('denegado: '+str(d.get('motivo'))), '|', d.get('detalle',''), '|', d.get('archivo',''))" 2>/dev/null || echo "$r" | tail -3)

@@ -1,0 +1,33 @@
+{
+ "actualizado": "2026-12-21T05:33:37Z",
+ "archivo": ".estudio-ia/salidas/wan-d0e5350fee95143d5d9a.mp4",
+ "bytes": 201753,
+ "clave": "d0e5350fee95143d5d9a",
+ "creado": "2026-12-21T05:33:19Z",
+ "detalle": "",
+ "estado": "completo",
+ "event_id": "f64a79d8978d407b838fff1c9b4f7aa9",
+ "id": "6a63592dc9d5498c9c4b4723fd99b66d",
+ "parametros": {
+  "clave": "d0e5350fee95143d5d9a",
+  "destino": "wan_i2v",
+  "duracion": 2.0,
+  "imagen": "entregables/lum-reels-enero-9x16/realista/5A.png",
+  "imagen_sha256": "1465fdd748c2171f497a832c6a6df1e5a921cc3e1b13626dc346b5d356fb4d3c",
+  "negativo": "Bright tones, overexposed, static, blurred details, subtitles, style, works, paintings, images, static, overall gray, worst quality, low quality, JPEG compression residue, ugly, incomplete, extra fingers",
+  "pasos": 4,
+  "prompt": "Locked static camera, no zoom, no camera movement. Realistic footage. The hand tilts the large teal box slightly forward on the shelf and holds it there. The box stays on the shelf. Behind it there are only more identical teal boxes. Hands keep five fingers and a natural shape. No text appears anywhere. Everything else stays still.",
+  "semilla": 23
+ },
+ "proyecto": "estudio-ia-pruebas",
+ "semilla_usada": 23,
+ "sesion": "fa87d46d42a34525baa771ddd8f34b29",
+ "sha256": "8604e7aead47315b69a97441c3637d97465041eec3998568ab6657b78aa6f5c4",
+ "video": {
+  "alto": 832,
+  "ancho": 480,
+  "codec": "h264",
+  "duracion_s": 2.06,
+  "fps": "16/1"
+ }
+}
