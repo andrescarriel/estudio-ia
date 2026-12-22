@@ -1,0 +1,11 @@
+{"id": "lum-expediente-1", "titulo": "Expediente LÜM · Caso 1: el producto que se cobró dos veces", "voz": "narrador", "chip": "EXPEDIENTE LÜM · CASO 1", "cama": "noir",
+"escenas":[
+{"id": "a", "clip": "E-ap", "src": [0.55, 2.0], "t": "Pagó treinta y dos con cuarenta. Y algo no le cuadraba.", "sub": "~{6} / Y algo *no *le *cuadraba", "g": "total", "min": 3.4, "sfx": [["golpe", 0.0], ["clic", "0.15d"]]},
+{"id": "b", "clip": "3A", "src": [0, 2.0], "t": "El total no dice nada. El detalle, sí.", "sub": "El total no dice *nada / El detalle, *sí", "imp": 1, "min": 3.0, "sfx": [["papel", 0.1]]},
+{"id": "c", "g": "factura", "t": "Mismo aceite. Mismo precio. Dos veces. Y solo llevó uno.", "sub": "*Mismo aceite / *Mismo precio / *Dos *veces / Y solo llevó *uno", "min": 5.0, "sfx": [["papel", 0.0], ["pop", "w1"], ["pop", "w3"], ["golpe", "w5"], ["marcador", "w9"]], "fondo": "3A"},
+{"id": "d", "clip": "3B", "src": [0, 2.0], "t": "Revisa las líneas antes de salir de la caja.", "sub": "Revisa las *líneas / antes de *salir de la caja", "imp": 1, "min": 2.8, "marca": 1, "sfx": [["marcador", 0.5]], "suby": 1500},
+{"id": "e", "clip": "4C", "src": [0.75, 2.0], "t": "¿Ya saliste? Vuelve con la factura. Esa línea repetida es tu prueba.", "sub": "¿Ya *saliste? / Vuelve con la *factura / Esa línea repetida / es *tu *prueba", "imp": 1, "min": 4.0, "marca": 2, "sfx": [["papel", 0.05]], "suby": 1660},
+{"id": "f", "clip": "3C", "src": [0, 2.0], "g": "", "t": "En Lum, cada factura queda guardada, con sus productos y sus precios.", "sub": "En *LÜM, cada factura / queda *guardada / con sus *productos / y sus *precios", "min": 4.2, "corte": 1.45, "ui": "visor", "sfx": [["beep", 1.15]], "Z": [1.15, 0.5, 0.35], "imp": 1, "marca": 2},
+{"id": "f2", "clip": "1F", "src": [1.7, 2.0], "sigue": "f", "ui": "detalle", "g": "aro", "Z": [1.75, 0.53, 0.57], "sfx": [["pop", 1.2]]},
+{"id": "g", "clip": "E-ci", "src": [0, 2.0], "g": "sello", "t": "Caso cerrado. El próximo: el comprobante impostor.", "sub": "Caso *cerrado / El próximo: / el comprobante *impostor", "min": 3.6, "sfx": [["sello", "0.46d"]], "suby": 1520},
+{"id": "z", "g": "cierre", "cta": "Descárgala gratis", "lema": ["Escanea.", "Guarda.", "Revisa."], "min": 2.6, "sfx": [["moneda", 1.02], ["moneda", 1.14], ["pop", 2.0]]}]}

@@ -29,3 +29,9 @@ Cada plano tiene su imagen fija `<código>.png` a 1080×1920. Los clips de Wan s
 
 - `fuente/generar.py`: imágenes fijas (flux.2-klein-4b). `fuente/base/`: candidatas elegidas.
 - `fuente/animar.sh`: animación con Wan mediante el plugin, solo cuota gratuita.
+
+## Montaje (22 dic 2026)
+
+De los 15 planos con clip, 14 ya están montados en cuatro Reels, con voz, efectos y cama: `../../lum-expediente-1/`, `../../lum-expediente-2/`, `../../lum-mismo-carrito/` (borrador: falta 2B) y `../../lum-empaque-grande/` (reserva). El proyecto editable está en `../montaje/`. 1B no se usa: era de «El grupo no cuadra», que sale con otro corte.
+
+Para insertar 2B: guardar el clip como `2B.mp4` en esta carpeta y correr, desde la raíz, `python3 entregables/lum-reels-enero-9x16/montaje/montar.py mismo-carrito <carpeta-de-trabajo>` y después `python3 entregables/lum-reels-enero-9x16/montaje/documentos.py`. La carpeta de trabajo necesita `fonts/` con `npm i @fontsource/poppins @fontsource/ibm-plex-mono`.

@@ -1,0 +1,11 @@
+{"id": "lum-expediente-2", "titulo": "Expediente LÜM · Caso 2: el comprobante impostor", "voz": "narrador", "chip": "EXPEDIENTE LÜM · CASO 2", "cama": "noir",
+"escenas":[
+{"id": "a", "clip": "4B", "src": [0, 2.0], "g": "", "t": "Pagó. Tiene el comprobante. Y aun así, no le sirvió.", "sub": "*Pagó / Tiene el comprobante / Y aun así / *no *le *sirvió", "min": 3.4, "ui": "pago", "Z": [1.25, 0.52, 0.5], "sfx": [["moneda", 0.05], ["golpe", "w8"]], "suby": 1560},
+{"id": "b", "clip": "E-ap", "src": [0.45, 2.0], "t": "¿Eso es una factura? Veamos los dos papeles.", "sub": "¿Eso es una *factura? / Veamos los *dos *papeles", "min": 3.0, "sfx": [["clic", "0.2d"]]},
+{"id": "c", "clip": "4A", "src": [0, 0.5], "imp": 1, "g": "dosA", "t": "El comprobante dice cuánto pagaste.", "sub": "El comprobante dice / *cuánto *pagaste", "min": 2.6, "sfx": [["papel", 0.1]], "papel": "factura2"},
+{"id": "d", "clip": "4A", "src": [0.5, 0.55], "imp": 1, "g": "dosB", "t": "La factura dice qué compraste, a quién, y trae el código de la DGI.", "sub": "La factura dice / *qué *compraste / *a *quién / y trae el *QR *de *la *DGI", "min": 4.6, "sfx": [["papel", 0.05], ["pop", "w4"], ["pop", "w6"], ["pop", "w10"]], "papel": "factura2", "suby": 1480},
+{"id": "e", "clip": "4C", "src": [0, 2.0], "imp": 1, "t": "Pide siempre la factura. Es la que vale.", "sub": "Pide siempre la *factura / Es *la *que *vale", "min": 3.0, "sfx": [["papel", 0.1]], "suby": 1660, "papel": "factura2"},
+{"id": "f", "clip": "1D", "src": [0, 2.0], "g": "escaneo", "t": "Escanea la factura con Lum,", "sub": "Escanea la *factura / con *LÜM", "min": 1.8, "sfx": [["beep", 1.2]]},
+{"id": "h", "clip": "1F", "src": [1.7, 2.0], "g": "", "t": "y suma Lumis por cada factura reciente.", "sub": "y suma *Lümis / por cada factura *reciente", "min": 3.0, "ui": "registrada", "Z": [1.75, 0.53, 0.57], "sfx": [["moneda", 0.5], ["moneda", 0.65]]},
+{"id": "g", "clip": "E-ci", "src": [0, 2.0], "g": "sello", "t": "Caso cerrado. ¿Cuál investigamos ahora?", "sub": "Caso *cerrado / ¿Cuál *investigamos ahora?", "min": 3.2, "sfx": [["sello", "0.46d"]], "suby": 1520},
+{"id": "z", "g": "cierre", "cta": "Descárgala gratis", "lema": ["Pide.", "Escanea.", "Suma."], "min": 2.6, "sfx": [["moneda", 1.02], ["moneda", 1.14], ["pop", 2.0]]}]}

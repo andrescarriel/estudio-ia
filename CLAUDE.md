@@ -29,3 +29,7 @@ Plugin con adaptadores bajo política para NVIDIA Nemotron, Wan 2.2 (Spaces de H
 - Elige el estilo según la historia, no por moda. El primer segundo muestra algo visualmente extraordinario o relevante.
 - Diseña el sonido por eventos. Verifica la voz en español latino: prosodia y mezcla.
 - No dupliques herramientas ya instaladas. Antes de instalar algo aquí, di qué y por qué. Sin APIs pagas ni publicación sin autorización.
+
+### Solo piezas de LÜM
+
+- Genera los planos, monta lo que debe ser exacto. Usa IA para personajes, fondos y movimiento; mantén continuidad de luz, encuadre y personaje. Compón aparte la interfaz real, el logo, los textos y las cifras. Usa animación por código para gráficos y transiciones; reserva el generador de video para movimiento que sí lo necesite.

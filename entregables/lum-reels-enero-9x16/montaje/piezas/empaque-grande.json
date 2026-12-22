@@ -1,0 +1,7 @@
+{"id": "lum-empaque-grande", "titulo": "La trampa del empaque grande", "voz": "valeria", "chip": "", "cama": "calle",
+"escenas":[
+{"id": "a", "clip": "5A", "src": [0, 2.0], "g": "precios", "t": "¿Cuál sale más barato? Tienes tres segundos.", "sub": "¿Cuál sale *más *barato? / Tienes *3 segundos", "min": 5.6, "sfx": [["pop", 0.05], ["pop", 0.2], ["tic", 2.7], ["tic", 3.6], ["tic", 4.5]]},
+{"id": "b", "clip": "5A", "src": [1.9, 2.0], "g": "formula", "t": "Divide el precio entre los gramos, y multiplica por cien.", "sub": "", "min": 4.0, "sfx": [["pop", "w3"], ["pop", "w6"], ["pop", "w8"], ["caja", "0.62d"], ["caja", "0.76d"]]},
+{"id": "c", "clip": "5A", "src": [1.9, 2.0], "g": "resultado", "t": "Aquí, el grande sale más caro. No siempre pasa. Por eso se calcula.", "sub": "~{6} / *No siempre pasa / Por eso *se *calcula", "min": 5.2, "sfx": [["pop", 0.05], ["golpe", "w5"]]},
+{"id": "d", "clip": "1F", "src": [0, 2.0], "g": "", "t": "En Lum guardas la factura y recuerdas cuánto pagaste.", "sub": "En *LÜM guardas / la *factura / y recuerdas / *cuánto *pagaste", "min": 3.6, "ui": "detalle3", "Z": [1.75, 0.53, 0.57], "sfx": [["pop", 0.3]]},
+{"id": "z", "g": "cierre", "cta": "Guárdalo para tu próxima compra", "lema": ["Precio", "÷ gramos", "× 100"], "min": 2.8, "sfx": [["moneda", 1.02], ["moneda", 1.14], ["pop", 2.0]]}]}
