@@ -199,7 +199,10 @@ if '--prueba' in sys.argv:
     H.save(W / 'hoja.jpg', quality=90)
     sys.exit()
 if '--solo-audio' not in sys.argv:
-    subprocess.run(['node', AQUI / 'render.js', pag, W / 'cuadros', str(N), str(FPS)], check=True)
+    # --tramo=a-b rehace solo esos cuadros y vuelve a montar
+    r = [x[8:].split('-') for x in sys.argv if x.startswith('--tramo=')]
+    tramo = [','.join(map(str, range(int(r[0][0]), int(r[0][1]) + 1)))] if r else []
+    subprocess.run(['node', AQUI / 'render.js', pag, W / 'cuadros', str(N), str(FPS)] + tramo, check=True)
     ff('-framerate', FPS, '-i', W / 'cuadros/%05d.jpg', '-frames:v', N, '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', 18, '-preset', 'medium', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', W / 'mudo.mp4')
 mezcla(W)
 for nom, s in (('completa', ''), ('sin-musica', '-sin-musica')):

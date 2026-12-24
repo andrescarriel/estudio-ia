@@ -5,7 +5,7 @@ const [pag,sal,N,fps,sueltos]=process.argv.slice(2);
   fs.mkdirSync(sal,{recursive:true});
   const lista=sueltos?sueltos.split(',').map(Number):[...Array(+N).keys()];
   let k=0;
-  await Promise.all([...Array(sueltos?1:4)].map(async()=>{
+  await Promise.all([...Array(lista.length<40?1:4)].map(async()=>{
     const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); // un navegador por página: cada uno tiene su proceso gráfico
     const p=await b.newPage({viewport:{width:1080,height:1920}});
     p.on('pageerror',e=>{console.error(String(e));process.exit(1)});

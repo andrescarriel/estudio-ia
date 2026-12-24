@@ -2,6 +2,7 @@
 
 Estado (24 dic 2026): **segunda versión, en 3D, para que Andrés la revise**. **Uso interno:** no se publica en ningún lado, es solo para enviarlo al equipo de desarrolladores (Andrés, 24 dic 2026).
 
+- `naranjita-navidad-chat.mp4`: copia ligera (720p) para mandar por chat.
 - `naranjita-navidad.mp4` (con música) y `naranjita-navidad-sin-musica.mp4` (voz y efectos).
 - `audio/`: voz, efectos y música por separado. `GUION.md`, `storyboard.jpg`, `fotogramas/`.
 - Proyecto editable: `montaje/escena3d.js` (personaje, sala, luces y animación), `montaje/escena.html` (página, textos y cierre), `montaje/montar.py` (tiempos, sonido, subtítulos), `montaje/voces.json` (textos).
