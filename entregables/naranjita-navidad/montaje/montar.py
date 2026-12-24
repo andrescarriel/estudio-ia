@@ -1,6 +1,7 @@
 """Monta el saludo. Desde la raíz: python3 entregables/naranjita-navidad/montaje/montar.py <trabajo> [--prueba|--solo-audio]
-<trabajo>/fuentes.css: @font-face de Poppins e IBM Plex Mono (lo genera lum-reels-enero-9x16/montaje/texturas.js)."""
-import json, pathlib, re, subprocess, sys
+<trabajo>/fuentes.css: @font-face de Poppins e IBM Plex Mono (lo genera lum-reels-enero-9x16/montaje/texturas.js).
+Junto a <trabajo>, una carpeta «tres» con: npm i three esbuild (3D y empaquetado, licencia MIT)."""
+import json, os, pathlib, re, subprocess, sys
 import numpy as np
 from PIL import Image
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -184,8 +185,10 @@ def mezcla(W):
 W = pathlib.Path(sys.argv[1]).resolve()
 W.mkdir(parents=True, exist_ok=True)
 D = dict(m=M, subs=subs, amp=[round(float(x), 3) for x in amp], vis=[round(float(x), 2) for x in vis], fps=FPS, parpadeos=[1.9, 4.6, 7.4, 8.9, t['3'] + 1.7, t['3'] + 4, M['jeje'] + .9, t['7'] + 1.3, t['8'] + .3, t['9'] + 1.4])
+TRES = W.parent / 'tres/node_modules'
+subprocess.run([TRES / '.bin/esbuild', AQUI / 'escena3d.js', '--bundle', '--minify', '--charset=utf8', '--log-level=warning', f'--outfile={W / "escena.js"}'], check=True, env={**os.environ, 'NODE_PATH': str(TRES)})
 pag = W / 'pagina.html'
-pag.write_text((AQUI / 'escena.html').read_text().replace('/*FUENTES*/', (W / 'fuentes.css').read_text()).replace('/*DATOS*/null', json.dumps(D, ensure_ascii=False)))
+pag.write_text((AQUI / 'escena.html').read_text().replace('/*FUENTES*/', (W / 'fuentes.css').read_text()).replace('/*DATOS*/null', json.dumps(D, ensure_ascii=False)).replace('/*ESCENA*/', (W / 'escena.js').read_text().replace('</script', '<\\/script')))
 print({k: round(v, 2) for k, v in M.items()}, DUR)
 if '--prueba' in sys.argv:
     T = [0, .5, 1.6, 4.6, 7.0, 9.0, t['3'] + 1, M['gris0'] + .8, M['trabajo'] + 1.3, M['mal'] + 1, M['golpe'] + .5, M['risa'] + .7, M['risa'] + 2.2, color + .1, color + .85, M['jeje'] + .5, M['v7'] + 1.2, M['v8'] + .7, M['negro'] + 1.4, M['asoma'] + 1.2]
