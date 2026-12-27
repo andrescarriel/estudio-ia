@@ -1,0 +1,146 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { CFG, FOCOS } from '../src/config.js';
+import { EJERCICIOS, ejercicio, respiracion } from '../src/catalogo.js';
+import { ESCENAS, resolver, dibujar, dibujarEquipo } from '../src/figuras.js';
+import * as C from '../src/cargas.js'; import { recomendar } from '../src/motor.js'; import * as P from '../src/plan.js'; import * as D from '../src/datos.js';
+import { abrirAlmacen, motorMemoria, guardarSesion, K } from '../src/almacen.js'; import { interpretar } from '../src/lector.js';
+
+const AH = new Date(2026, 5, 15, 18).getTime(), DIA = 864e5;
+const par = v => ({ k: 'par', v, u: 'kg' }), una = v => ({ k: 'una', v, u: 'kg' });
+let n = 0; const ser = (carga, reps, margen = 2, o = {}) => ({ id: 's' + ++n, tipo: 'trabajo', carga, reps, margen, tecnica: 'buena', molestia: 'no', ...o });
+const ses3 = (carga, reps, m = 2, o) => [1, 2, 3].map(() => ser(carga, reps, m, o)), expo = (series, d = 3) => ({ at: AH - d * DIA, series, previstas: 3 });
+const curl = ejercicio('curl_mancuernas'), ops = [18, 20, 22].map(par);
+const rec = o => recomendar({ ej: curl, ops, estado: 'ok', perfil: { nivel: 'intermedio' }, rango: [8, 12], previstas: 3, expos: [], hoy: [], ahora: AH, ...o });
+function gym(pesos = [[4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 1], [16, 2], [20, 2]]) { const g = C.gimnasioNuevo('G'); g.eq.mancuernas = { hay: true, confirmadas: true, unidad: 'kg', pesos: pesos.map(([p, n]) => ({ p, n })) }; for (const k in g.eq) if (k.startsWith('maq')) C.nuevaTabla(g.eq[k], { unidad: 'nivel', pos: C.posicionesSinKg(12) }); return g; }
+const perfil = (o = {}) => D.perfilNuevo({ alias: 'Prueba', edad: 30, nivel: 'intermedio', ...o });
+const ctx = (o = {}) => ({ perfil: perfil(), gym: gym(), sesiones: [], ahora: AH, minutos: 45, foco: 'espalda', fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ...o });
+
+test('ejemplo del encargo: 20 kg 3×12 dos veces -> 22 × 8', () => {
+  const r = rec({ expos: [expo(ses3(par(20), 12), 6), expo(ses3(par(20), 12), 3)] });
+  assert.equal(r.accion, 'subir'); assert.deepEqual(r.carga, par(22)); assert.equal(r.reps, 8); assert.match(r.motivo, /20 kg por mano.*3 series de 12 en dos sesiones/); assert.equal(r.confianza, 'alta');
+});
+test('acepta 22 y hace 5: vuelve a 20; con 10 mantiene lo real', () => {
+  const expos = [expo(ses3(par(20), 12), 6), expo(ses3(par(20), 12), 3)];
+  const r = rec({ expos, hoy: [ser(par(22), 5, 0)] }); assert.equal(r.accion, 'reducir'); assert.equal(r.carga.v, 20);
+  assert.equal(rec({ expos, hoy: [ser(par(20), 10, 2)] }).carga.v, 20);
+});
+test('es determinista', () => { const e = { expos: [expo(ses3(par(18), 9))] }; assert.deepEqual(rec(e), rec(e)); assert.ok(rec(e).version); });
+test('principiante necesita dos sesiones comparables', () => {
+  const p = { nivel: 'principiante' }, a = expo(ses3(par(20), 12), 6), b = expo(ses3(par(20), 12), 3);
+  assert.equal(rec({ perfil: p, expos: [b] }).accion, 'mantener'); assert.equal(rec({ perfil: p, expos: [a, b] }).accion, 'subir'); assert.equal(rec({ expos: [b] }).accion, 'subir');
+});
+test('sin historial: calibra y no usa edad ni sexo', () => {
+  const r = rec({ perfil: { nivel: 'avanzado', edad: 25, sexo: 'hombre' } }), s = rec({ perfil: { nivel: 'avanzado', edad: 70, sexo: 'mujer' } });
+  assert.equal(r.accion, 'calibrar'); assert.equal(r.tipo, 'aprox'); assert.equal(r.confianza, 'baja'); assert.deepEqual(r, s);
+});
+test('antecedente «12 kg máximo 8» propone menos y submáximo', () => {
+  const o = [8, 10, 12, 14].map(par), r = rec({ ops: o, antecedente: { carga: par(12), reps: 8, at: AH } });
+  assert.equal(r.carga.v, 10); assert.equal(r.accion, 'comprobar'); assert.equal(r.tipo, 'aprox');
+  assert.equal(rec({ ops: o, antecedente: { carga: par(12), reps: 8, at: AH - 200 * DIA } }).carga.v, 8);
+});
+test('dolor detiene; rechazo no vuelve a subir; energía baja tampoco', () => {
+  assert.equal(rec({ hoy: [ser(par(18), 10, 2, { molestia: 'nueva' })] }).accion, 'detener');
+  const expos = [expo(ses3(par(20), 12), 6), expo(ses3(par(20), 12), 3)];
+  assert.equal(rec({ expos, rechazo: true }).carga.v, 20); assert.equal(rec({ expos, energia: 'baja' }).carga.v, 20);
+  assert.equal(rec({ hoy: [ser(par(18), 12, 3)], rechazo: true }).accion, 'mantener'); assert.equal(rec({ hoy: [ser(par(18), 12, 3)] }).accion, 'subir');
+});
+test('esfuerzo desconocido o series faltantes no suben', () => {
+  assert.equal(rec({ expos: [expo(ses3(par(20), 12, null))] }).accion, 'comprobar');
+  assert.equal(rec({ expos: [expo(ses3(par(20), 12).slice(0, 2))] }).accion, 'comprobar');
+  assert.equal(rec({ expos: [expo(ses3(par(20), 12, 0))] }).accion, 'mantener');
+});
+test('tope del inventario y saltos grandes', () => {
+  const o = [32, 36].map(par), r = rec({ ops: o, expos: [expo(ses3(par(36), 12), 6), expo(ses3(par(36), 12), 3)] }); assert.equal(r.accion, 'consolidar'); assert.equal(r.siguiente, null);
+  const e2 = [expo(ses3(par(10), 12), 6), expo(ses3(par(10), 12), 3)]; assert.equal(rec({ ops: [10, 12].map(par), expos: e2 }).accion, 'comprobar_salto');
+  assert.equal(rec({ ops: [4, 6].map(par), expos: [expo(ses3(par(4), 12), 6), expo(ses3(par(4), 12), 3)] }).accion, 'consolidar');
+});
+test('4 kg excesivos llevan a una variante', () => { const e = ejercicio('elevacion_lateral'); const r = recomendar({ ej: { ...e, acc: 'press_hombro_maquina' }, ops: [par(4), par(6)], perfil: { nivel: 'principiante' }, rango: [10, 12], hoy: [ser(par(4), 4, 0)], ahora: AH }); assert.equal(r.accion, 'variante'); assert.ok(r.alternativa); });
+test('pausa larga y dos bajones revisan antes de subir', () => {
+  assert.equal(rec({ expos: [expo(ses3(par(20), 12), 40)] }).accion, 'calibrar'); assert.equal(rec({ expos: [expo(ses3(par(20), 12), 40)] }).carga.v, 18);
+  assert.equal(rec({ expos: [expo(ses3(par(20), 11), 9), expo(ses3(par(20), 9), 6), expo(ses3(par(20), 8), 3)] }).accion, 'revisar');
+});
+test('nunca propone cargas fuera de la escalera', () => {
+  for (const nivel of ['principiante', 'avanzado']) for (const c of ops) for (let r = 1; r <= 15; r++) for (const m of [0, 1, 2, 3, null]) for (const hoy of [[], [ser(c, r, m)], [ser(c, r, m, { tipo: 'aprox' })]]) for (const expos of [[], [expo(ses3(c, r, m))]]) { const x = rec({ perfil: { nivel }, hoy, expos }); for (const y of [x.carga, x.entrada, x.siguiente?.carga]) if (y) assert.ok(ops.some(o => o.v === y.v), JSON.stringify(y)); if (x.reps) assert.ok(x.reps >= 6 && x.reps <= 12); }
+});
+test('placas sin kg: posición nunca se vuelve kilos ni porcentaje', () => {
+  const g = gym(), e = ejercicio('jalon'), o = C.opciones(e, g); assert.equal(o.ops.length, 12); assert.ok(o.ops.every(x => x.v === null && x.u === 'nivel')); assert.equal(C.fmtCarga(o.ops[5]), 'Posición 6'); assert.equal(C.salto(o.ops[4], o.ops[5]), null);
+  const r = recomendar({ ej: e, ops: o.ops, perfil: { nivel: 'intermedio' }, rango: [8, 12], expos: [expo(ses3(o.ops[5], 12))], ahora: AH }); assert.equal(r.accion, 'subir'); assert.equal(r.carga.pos, '7'); assert.doesNotMatch(r.motivo, /kg|%/);
+});
+test('corregir la tabla conserva lo registrado', () => {
+  const g = gym(), c = g.eq.maq_jalon, v1 = C.opciones(ejercicio('jalon'), g).ops[2]; const s = ser(v1, 10);
+  C.nuevaTabla(c, { unidad: 'kg', pos: C.serieUniforme(12, 5, 5) }); assert.equal(c.tabla.v, 2); assert.equal(c.tablas.length, 1); assert.equal(s.carga.v, null); assert.equal(s.carga.tv, 1); assert.equal(C.opciones(ejercicio('jalon'), g).ops[2].v, 15);
+});
+test('mancuernas: pares y unidades sueltas, sin inventar', () => {
+  const g = gym(); assert.ok(!C.opciones(curl, g).ops.some(o => o.v === 14)); assert.ok(C.opciones(ejercicio('sentadilla_copa'), g).ops.some(o => o.v === 14));
+  assert.equal(C.fmtCarga(par(12)), '12 kg por mano'); assert.equal(C.fmtCarga(una(12)), '12 kg en total'); g.eq.mancuernas.confirmadas = false; assert.equal(C.opciones(curl, g).ops.length, 0);
+});
+test('barra: solo totales armables con los discos reales', () => {
+  const g = gym(); g.eq.barra = { hay: true, barras: [{ p: 20 }] }; g.discos = { unidad: 'kg', lista: [{ p: 10, n: 2 }, { p: 5, n: 4 }, { p: 2.5, n: 1 }] };
+  assert.deepEqual(C.opciones(ejercicio('remo_barra'), g).ops.map(o => o.v), [20, 30, 40, 50, 60]); assert.match(C.fmtCarga(C.opciones(ejercicio('remo_barra'), g).ops[4]), /60 kg \(barra 20 \+ 10 \+ 5 \+ 5 por lado\)/);
+});
+test('lista pegada', () => {
+  assert.deepEqual(C.leerLista('1=5kg, 2=10, 3=?').pos, [{ e: '1', kg: 5 }, { e: '2', kg: 10 }, { e: '3', kg: null }]); assert.deepEqual(C.leerLista('2,5; 5; 7,5 kg').pos.map(p => p.kg), [2.5, 5, 7.5]); assert.deepEqual(C.leerLista('4, 6, 8').pos.map(p => p.kg), [4, 6, 8]);
+});
+
+test('duración por tiempo disponible y mínimos de bloque', () => {
+  for (const m of [20, 45, 75]) { const p = P.proponer(ctx({ minutos: m })); assert.ok(p.estMin <= m + 2, `${m} -> ${p.estMin}`); assert.ok(p.items.length); if (p.cabe) assert.ok(p.items.length >= 4); else assert.ok(p.requiereAceptar && p.bloques[0].dividido); }
+  const p = P.proponer(ctx({ minutos: 20 })); assert.match(P.tituloBloque(p.bloques[0]), /Espalda · parte 1 · \d de 4/); assert.equal(P.proponer(ctx({ minutos: 5 })).items.length, 0); assert.ok(P.proponer(ctx({ minutos: 5 })).minimo > 5);
+});
+test('grupos pequeños 3, grandes 4, series 3–5, reps 6–12, en todos los focos', () => {
+  const g = C.gimnasioNuevo('C', 'completo'); g.eq.mancuernas = gym().eq.mancuernas; g.eq.barra.barras = [{ p: 20 }]; g.discos.lista = [{ p: 10, n: 4 }];
+  for (const f in FOCOS) for (const nivel of ['principiante', 'avanzado']) { const p = P.proponer(ctx({ foco: f, minutos: 240, gym: g, perfil: perfil({ nivel }), energia: 'alta' })); for (const b of p.bloques) if (!b.corto) assert.equal(b.n, P.minimoBloque(b.g)); assert.equal(new Set(p.items.map(i => i.ejId)).size, p.items.length); for (const i of p.items) { assert.ok(i.series >= 3 && i.series <= 5); assert.ok(i.rango[0] >= 6 && i.rango[1] <= 12); } }
+});
+test('equipo base: todos los focos principales alcanzan su mínimo', () => { for (const f of ['pecho', 'espalda', 'pierna', 'hombros', 'biceps', 'triceps', 'pantorrillas']) for (const nivel of ['principiante', 'intermedio']) { const p = P.proponer(ctx({ foco: f, minutos: 240, perfil: perfil({ nivel }) })); assert.ok(p.bloques.every(b => !b.corto), f + nivel + JSON.stringify(p.bloques)); } });
+test('equipo ocupado y restricciones se respetan también al sustituir', () => {
+  const p = P.proponer(ctx({ fuera: ['maq_jalon'], minutos: 90 })); assert.ok(!p.items.some(i => i.ejId.startsWith('jalon')));
+  const c = ctx({ perfil: perfil({ restricciones: { movimientos: ['sobre_cabeza'], zonas: [], ejercicios: [] } }), foco: 'hombros', minutos: 90 }); assert.ok(P.proponer(c).items.every(i => !ejercicio(i.ejId).mov.includes('sobre_cabeza')));
+  assert.ok(P.alternativas('elevacion_lateral', c).every(a => !a.e.mov.includes('sobre_cabeza'))); const alt = P.alternativas('sentadilla_barra', ctx()); assert.equal(alt[0].falta.length, 0); assert.ok(alt.some(a => a.e.id === 'prensa' && a.falta.length));
+});
+test('bloque dividido continúa después y conserva principales', () => {
+  const c = ctx({ minutos: 20 }), p = P.proponer(c), s = D.sesionNueva({ perfil: c.perfil, gym: c.gym, prop: p, minutos: 20, ahora: AH - 3 * DIA });
+  s.ejercicios.forEach(x => ses3(par(10), 10).forEach(q => D.ponerSerie(s, x.id, q))); D.cerrarSesion(s, AH - 3 * DIA + 12e5);
+  const g = P.sugerirFoco(ctx({ sesiones: [s] })); assert.equal(g.foco, 'espalda'); assert.match(g.motivo, /llevas \d de 4/); const p2 = P.proponer(ctx({ sesiones: [s], minutos: 45 })); assert.equal(p2.bloques[0].parte, 2); assert.ok(p2.items.every(i => !s.ejercicios.some(x => x.ejId === i.ejId)));
+});
+test('recorte a mitad de sesión solo toca lo pendiente', () => { const p = P.proponer(ctx({ minutos: 90 })); const r = P.recortar(p.items.slice(1), 10, perfil()); assert.ok(r.quedan.length < 3 && r.min <= 11); assert.equal(r.quedan.length + r.fuera.length, p.items.length - 1); });
+test('duración: el último descanso no se cuenta dos veces y cuenta ambos lados', () => { const e = ejercicio('curl_mancuernas'), it = { ejId: e.id, series: 3, rango: [8, 12], descanso: 60 }; assert.equal(P.segundosItem(it, e), 3 * 40 + 120); assert.equal(P.segundosItem(it, { ...e, uni: 1 }), 3 * 92 + 120); });
+
+function historia(k = 15, p = perfil(), g = gym()) { p.gymId = g.id; const out = []; for (let i = 0; i < k; i++) { const t = AH - (k - i) * 2 * DIA, c = { perfil: p, gym: g, sesiones: out, ahora: t, minutos: 45, foco: 'biceps', fuera: [], zonasHoy: [], energia: 'normal' }, s = D.sesionNueva({ perfil: p, gym: g, prop: P.proponer(c), minutos: 45, ahora: t }); s.ejercicios.forEach(x => [0, 1, 2].forEach(j => D.ponerSerie(s, x.id, { ...ser(par(10), 8 + (i + j) % 4), id: `${s.id}-${x.ejId}-${j}` }))); out.push(D.cerrarSesion(s, t + 24e5)); } return { perfil: p, gimnasios: [g], sesiones: out }; }
+const aplicar = (act, r) => ({ perfil: r.perfil || act.perfil, gimnasios: [...act.gimnasios.filter(g => !r.gimnasios.some(x => x.id === g.id)), ...r.gimnasios], sesiones: [...act.sesiones.filter(s => !r.borrar.includes(s.id) && !r.sesiones.some(x => x.id === s.id)), ...r.sesiones] });
+test('15 sesiones: exportar, importar dos veces y sesión 16', () => {
+  const h = historia(), txt = JSON.stringify(D.exportar(h)), v = D.validar(txt); assert.ok(v.ok, v.error);
+  let a = { perfil: null, gimnasios: [], sesiones: [] }; a = aplicar(a, D.resolverImportacion(v.datos, a, 'fusionar')); a = aplicar(a, D.resolverImportacion(D.validar(txt).datos, a, 'fusionar'));
+  assert.equal(a.sesiones.length, 15); assert.deepEqual(a.sesiones, JSON.parse(JSON.stringify(h.sesiones))); assert.equal(JSON.stringify(D.exportar(a).sesiones), JSON.stringify(D.exportar(h).sesiones));
+  a.sesiones.push(D.sesionNueva({ perfil: a.perfil, gym: a.gimnasios[0], ahora: AH, libre: true })); assert.equal(a.sesiones.length, 16); const k = C.clave(curl, a.gimnasios[0]); assert.equal(D.exposiciones(a.sesiones, k).length, D.exposiciones(h.sesiones, k).length); assert.doesNotMatch(txt, /data:image/);
+});
+test('archivo dañado, futuro, ajeno o con conflicto', () => {
+  const h = historia(2), d = D.exportar(h), malo = f => { const x = JSON.parse(JSON.stringify(d)); f(x); return D.validar(JSON.stringify(x)); };
+  assert.ok(!D.validar('{"app":').ok); assert.match(malo(x => { x.esquema = 99; }).error, /más nueva/); assert.ok(!malo(x => { x.sesiones[0].perfilId = 'otro'; }).ok); assert.ok(!malo(x => { x.sesiones[0].ejercicios[0].series[0].reps = 9999; }).ok); assert.ok(!malo(x => { x.sesiones[1].id = x.sesiones[0].id; }).ok); assert.ok(!malo(x => { x.sesiones[0].ejercicios[0].series[0].carga.u = 'arrobas'; }).ok);
+  const x = JSON.parse(JSON.stringify(d)); x.sesiones[0].ejercicios[0].series[0].reps = 6; const r = D.resolverImportacion(x, h, 'fusionar'); assert.equal(r.resumen.conflictos.length, 1); assert.equal(r.sesiones.length, 0); assert.equal(D.resolverImportacion(x, h, 'fusionar', 'archivo').sesiones.length, 1);
+  assert.throws(() => D.resolverImportacion(x, { perfil: null, gimnasios: [], sesiones: h.sesiones.map(s => ({ ...s, perfilId: 'perfil-z' })) }, 'fusionar'));
+});
+test('mismo alias, datos separados', () => { const a = historia(3, perfil({ alias: 'Ale' })), b = historia(2, perfil({ alias: 'Ale' })); assert.notEqual(a.perfil.id, b.perfil.id); const ids = new Set(a.sesiones.map(s => s.id)); assert.ok(b.sesiones.every(s => !ids.has(s.id))); assert.notEqual(D.nombreArchivo(a.perfil), D.nombreArchivo(b.perfil)); assert.ok(!JSON.stringify(D.exportar(a)).includes(b.perfil.id)); });
+test('sesión parcial, vacía, doble guardado y día asistido', () => {
+  const p = perfil(), g = gym(), prop = P.proponer(ctx({ minutos: 45 })), s = D.sesionNueva({ perfil: p, gym: g, prop, ahora: AH }), q = ser(par(10), 10); D.ponerSerie(s, s.ejercicios[0].id, q); D.ponerSerie(s, s.ejercicios[0].id, q); assert.equal(s.ejercicios[0].series.length, 1); D.cerrarSesion(s, AH + 6e5); assert.equal(s.estado, 'parcial'); assert.equal(s.ejercicios[1].estado, 'sin_registrar'); assert.equal(s.ejercicios[1].series.length, 0);
+  const v = D.cerrarSesion(D.sesionNueva({ perfil: p, gym: g, prop, ahora: AH }), AH + 1e5); assert.equal(v.estado, 'sin_registros'); assert.ok(!D.asistio(v)); const r = D.resumenAsistencia([s, { ...s, id: 'z' }, v], '2026-06-01', '2026-06-30'); assert.equal(r.sesiones, 2); assert.equal(r.dias, 1);
+});
+test('almacén: orden, fallo de escritura y unión sin duplicar', async () => {
+  const m = motorMemoria(); let falla = false; const al = await abrirAlmacen({ ...m, lote: o => falla ? Promise.reject(new Error('lleno')) : m.lote(o) });
+  const p = perfil(), s = D.sesionNueva({ perfil: p, gym: gym(), prop: P.proponer(ctx()), ahora: AH }), q = ser(par(10), 10); D.ponerSerie(s, s.ejercicios[0].id, q); await guardarSesion(al, s); await guardarSesion(al, s);
+  const copia = structuredClone(s); D.ponerSerie(copia, s.ejercicios[0].id, ser(par(10), 9)); await guardarSesion(al, copia); D.ponerSerie(s, s.ejercicios[0].id, ser(par(10), 8)); await guardarSesion(al, s); assert.equal((await al.leer(K.sesion(p.id, s.id))).ejercicios[0].series.length, 3);
+  falla = true; D.ponerSerie(s, s.ejercicios[0].id, ser(par(10), 7)); await assert.rejects(guardarSesion(al, s)); falla = false; await guardarSesion(al, s); assert.equal((await al.todos(K.sesiones(p.id)))[0][1].ejercicios[0].series.length, 4);
+});
+test('récord de carga y de repeticiones son distintos', () => { const r = D.records([expo([ser(par(20), 12), ser(par(22), 6), ser(par(20), 11), ser(par(36), 20, 2, { tipo: 'aprox' })])]); assert.equal(r.carga.carga.v, 22); assert.equal(r.reps.reps, 12); assert.equal(D.comparar([expo(ses3(par(20), 9))], 'carga', par(20)).n, 3); });
+
+test('lector: etiquetas, huecos, dudas y numeración sin kg', () => {
+  const f = (v, i, conf = 95) => ({ t: String(v), conf, x: 10, y: i * 30, w: 20, h: 15 }); const r = interpretar([f('5kg', 0), f(10, 1), f(20, 3), f(25, 4, 40)]); assert.equal(r.unidad, 'kg'); assert.deepEqual(r.filas.map(x => x.estado), ['Leído', 'Leído', 'Sin identificar', 'Leído', 'Dudoso']);
+  assert.ok(interpretar([1, 2, 3, 4].map((v, i) => f(v, i))).soloNumeracion); assert.equal(interpretar([]).filas.length, 0);
+});
+test('catálogo: figura propia, anatomía posible y ficha completa', () => {
+  const vistos = new Set();
+  for (const e of EJERCICIOS) {
+    const s = ESCENAS[e.id]; assert.ok(s, e.id); const svg = [0, .5, 1].map(t => dibujar(e.id, { t })).join(''); assert.ok(!/NaN|undefined/.test(svg), e.id); assert.ok(!vistos.has(svg), 'figura repetida ' + e.id); vistos.add(svg);
+    assert.ok(e.guia.prep.length && e.guia.pos && e.guia.eje.length === 4 && e.guia.err.length >= 2 && e.guia.bien && e.guia.sen && e.guia.cue.length >= 2, e.id); assert.ok(respiracion(e, 1) !== respiracion(e, 3)); for (const q of e.eq.flat()) assert.ok(q === 'peso_corporal' || dibujarEquipo(q), q);
+    if (!s.v) for (const p of [s.a, s.b]) { const J = resolver(p); for (const [m, a, b, k] of [['codo', J.br.a1, J.br.a2, 1], ['rodilla', J.pi.a1, J.pi.a2, -1], ['codo2', J.br2.a1, J.br2.a2, 1], ['rodilla2', J.pi2.a1, J.pi2.a2, -1]]) { const fl = ((b - a) * k % 360 + 540) % 360 - 180; assert.ok(fl >= -8 && fl <= 170, `${e.id} ${m} ${Math.round(fl)}°`); } }
+  }
+  assert.equal(respiracion(ejercicio('jalon'), 1), 'Suelta el aire'); assert.equal(respiracion(ejercicio('sentadilla_copa'), 1), 'Toma aire'); assert.ok(CFG.repsMin === 6);
+});

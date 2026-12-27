@@ -1,0 +1,15 @@
+# Entrenador de hipertrofia
+
+App independiente del plugin de la raíz. JavaScript sin dependencias en ejecución; un solo código para dos salidas (`dist/artefacto`, `dist/web`).
+
+- `src/config.js` parámetros y versiones · `catalogo.js` ejercicios y guías · `figuras.js` ilustraciones SVG · `cargas.js` inventario y tablas · `motor.js` siguiente carga · `plan.js` sesión, tiempo y sustitutos · `datos.js` sesiones, progreso, importar/exportar · `almacen.js` persistencia · `nube.js` copia opcional · `lector.js` OCR · `ui-*.js` interfaz.
+- `construir.mjs` quita `import`/`export` y envuelve cada módulo. Exporta **un nombre por línea** (`export const A = …;`) y respeta `ORDEN`.
+- Tras cualquier cambio: `npm run probar`, `npm run construir`, `npm run probar:ui`.
+- Si cambias una regla de carga, sube `VERSION_REGLAS`; si cambias la forma de los datos, sube `VERSION_ESQUEMA` y migra en `validar`.
+
+Reglas que no se rompen:
+- Nunca convertir una posición de placa en kilos ni recomendar una carga fuera del inventario confirmado.
+- Mostrar «Serie guardada» solo cuando la escritura terminó.
+- Sin datos personales reales en código, demos o pruebas. Sin fotos guardadas. Nada sale del dispositivo sin que la persona lo active.
+- En el visor de artefactos, `fetch` recibe texto, no objetos `URL`; no hay `alert`, `<a download>` ni service worker.
+- No decir que algo se probó en un teléfono físico si fue emulación.

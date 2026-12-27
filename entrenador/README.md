@@ -1,0 +1,65 @@
+# Entrenador de hipertrofia
+
+App para el celular, en español, que propone la sesión según tu tiempo y el equipo que hay, muestra la técnica ilustrada, registra cada serie y sugiere la siguiente carga con reglas explicables. Sin cuentas, telemetría ni servidor propio.
+
+## Usarla
+
+- **Artefacto de Claude:** el enlace privado que se entrega en el chat. Se abre desde el teléfono con tu sesión de Claude.
+- **Web portátil:** los mismos archivos servidos por cualquier alojamiento estático.
+
+```bash
+npm install
+```
+
+```bash
+npm run construir
+```
+
+```bash
+npm run servir
+```
+
+El último comando muestra la dirección para abrirla desde el teléfono en el mismo Wi-Fi. Hazlo solo en una red de confianza: es HTTP sin cifrar. Por HTTP guarda datos, pero **no abre sin conexión**: eso exige HTTPS. Para tenerlo, sube `dist/web` a un alojamiento con HTTPS y ábrelo una vez con internet. El lector de fotos queda disponible sin conexión después de usarlo una vez.
+
+Cada dirección (artefacto, web local, otro dominio) guarda por separado. Para pasar de una a otra: **Progreso → Guardar mi progreso**, y en la otra **Importar progreso**.
+
+## Primer uso
+
+1. Alias, edad, experiencia y cuidados.
+2. Elige lo más parecido a tu gimnasio y marca lo que hay: mancuernas (par o una sola), barras, discos, bancos con inclinaciones y placas de cada máquina.
+3. En **Hoy**, tiempo y foco → **Ver mi sesión** → marca lo que hoy no esté → **Empezar**.
+4. Registra carga, repeticiones y margen → **Guardar serie**.
+
+Puedes tener varios lugares. Cada máquina lleva su historial; las mancuernas se comparan entre lugares cuando la unidad es la misma.
+
+## Placas desde una foto
+
+En una máquina: **Con una foto** → encuadra las etiquetas → **Leer etiquetas**. Se lee en el teléfono, no se guarda ni se envía, y siempre revisas la tabla antes de confirmar. Si no lee, toca cada placa para contarlas o pega una lista.
+
+Formato de lista (una por línea o separadas por comas; `?` = desconocido):
+
+```
+1=5 kg, 2=10, 3=15, 4=?
+```
+
+Instrucción para que Claude la extraiga de una foto: *«Lee las placas de esta foto y respóndeme solo con posición=peso y unidad, así: 1=5 kg, 2=10 kg; escribe ? donde no se vea».* En ese caso la foto sí se envía a Claude: es tu decisión.
+
+## Datos
+
+- Se guardan en el navegador (IndexedDB; si falta, localStorage; si no hay ninguno, se anuncia «Modo temporal»).
+- Los perfiles de un dispositivo están separados, pero **no son cuentas protegidas**.
+- En el artefacto hay una **copia privada opcional** en tu cuenta de Claude, apagada por defecto. Al activarla, tu historial sale del dispositivo hacia tu espacio privado.
+- El respaldo JSON contiene datos personales legibles.
+- iPhone y algunos navegadores pueden borrar datos de sitios sin uso. Exporta con frecuencia o activa la copia privada.
+
+## Pruebas
+
+```bash
+npm run probar
+```
+
+```bash
+npm run construir && npm run probar:ui
+```
+
+Las de interfaz necesitan Playwright con Chromium. Emulan un teléfono: **no sustituyen una prueba en un teléfono físico**. Detalle en [docs/VERIFICACION.md](docs/VERIFICACION.md). Fuentes y límites en [docs/FUENTES.md](docs/FUENTES.md).

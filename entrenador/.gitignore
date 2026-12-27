@@ -1,0 +1,8 @@
+node_modules/
+tests/capturas/
+progreso-*.json
+respaldos/
+*.jpg
+*.jpeg
+*.heic
+dist/

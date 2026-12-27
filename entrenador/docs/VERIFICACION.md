@@ -1,0 +1,23 @@
+# Verificación
+
+Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. «Visor» = el visor de artefactos de Claude ejecutado localmente con servicios simulados.
+
+| Prueba | Web portátil | Artefacto |
+|---|---|---|
+| Alta, calibración de principiante, referencia de persona con historial | Pasó, emulado | Mismo código |
+| Dos perfiles con el mismo alias | Pasó, emulado | Mismo código |
+| Inventario irregular, una sola unidad, 4 y 36 kg | Pasó, reglas | Mismo código |
+| 12 placas sin kg: se guarda la posición, nunca kg | Pasó, emulado | Mismo código |
+| Lector con imagen legible (sintética) y borrosa | Pasó, 10/10 y sin inventar | Pasó, 10/10, emulado y visor |
+| 20, 45 y 75 min, equipo ausente, «Me quedan 10 min» | Pasó, emulado | Mismo código |
+| Subida rechazada; 22 kg propuestos y 20 × 10 hechos | Pasó, emulado | Mismo código |
+| Doble toque, cierre tras la segunda serie, fallo de escritura | Pasó, emulado | Mismo código |
+| Sesión parcial, sin marcas y completar después | Pasó, emulado | Mismo código |
+| 15 sesiones, importar dos veces, sesión 16 | Pasó, emulado | Importación, visor |
+| Archivo dañado, versión futura, conflicto | Pasó, emulado | Mismo código |
+| 360 y 390 px, teclado (altura reducida), descanso tras bloqueo (reloj adelantado) | Pasó, emulado | Mismo código |
+| Guardado al reabrir | Pasó, emulado | Pasó, visor |
+| Exportar | Pasó, emulado | Pasó con descarga simulada |
+| Abrir sin conexión | Pasó por localhost | No aplica |
+| Copia privada en la cuenta | No aplica | Pasó, servicio simulado |
+| iPhone o Android físico, cámara real, foto real de placas, bloqueo real de pantalla | **Sin verificar** | **Sin verificar** |

@@ -1,0 +1,63 @@
+// Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
+export const VERSION_REGLAS = '1.0.0';
+export const VERSION_ESQUEMA = 1;
+export const VERSION_APP = '1.0.0';
+export const CFG = {
+  toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
+  repsMin: 6, repsMax: 12,
+  subrangos: { compuesto: [6, 10], general: [8, 12], aislado: [10, 12] },
+  seriesMin: 3, seriesMax: 5, seriesBase: 3,
+  minEjerciciosGrande: 4, minEjerciciosPequeno: 3,
+  gruposGrandes: ['pecho', 'espalda', 'piernas'],
+  gruposPequenos: ['biceps', 'triceps', 'hombros', 'pantorrillas', 'gluteos', 'cuadriceps', 'isquios', 'abdomen'],
+  mancuernaMin: 4, mancuernaMax: 36,
+  rirObjetivo: [1, 3], rirMinSubir: 1,
+  saltoRevision: 0.10,          // un salto mayor pide una comprobación antes de adoptarlo
+  saltoDesproporcionado: 0.25,  // un salto mayor pide consolidar más antes de comprobar
+  exposicionesParaSubir: { principiante: 2, regreso: 2, intermedio: 1, avanzado: 1 },
+  exposicionesSaltoGrande: 3,
+  diasPausa: 21, diasAntecedenteViejo: 60,
+  horasRecuperacion: 48, seriesSemanaObjetivo: 10, seriesSemanaMax: 20, factorIndirecto: 0.5,
+  tiempo: { preparacionMin: 4, preparacionCortaMin: 3, segPorRep: 4, cambioLado: 12, transicion: 60, seriesAprox: 1, repsAprox: 8, descansoAprox: 45 },
+  descanso: { compuesto: 120, aislado: 75, barra: 150 }, descansoExtra: 30, descansoRapido: 60,
+  edadMinima: 18, sesionesPorPagina: 15,
+};
+export const NIVELES = { principiante: 'Principiante', intermedio: 'Intermedio', avanzado: 'Avanzado', regreso: 'Regreso tras una pausa' };
+export const GRUPOS = { pecho: 'Pecho', espalda: 'Espalda', piernas: 'Piernas', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', pantorrillas: 'Pantorrillas', cuadriceps: 'Cuádriceps', isquios: 'Isquiotibiales', gluteos: 'Glúteos', abdomen: 'Abdomen' };
+// Subgrupos que ya pertenecen a «piernas»: nunca se suman dos veces.
+export const SUB_PIERNAS = ['cuadriceps', 'isquios', 'gluteos'];
+export const FOCOS = {
+  completo: { n: 'Cuerpo completo', g: ['piernas', 'espalda', 'pecho'] },
+  torso: { n: 'Torso', g: ['pecho', 'espalda'] },
+  pierna: { n: 'Piernas', g: ['piernas'] },
+  empuje: { n: 'Empuje', g: ['pecho', 'hombros', 'triceps'] },
+  tiron: { n: 'Tirón', g: ['espalda', 'biceps'] },
+  brazos: { n: 'Brazos', g: ['biceps', 'triceps'] },
+  ...Object.fromEntries(['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'pantorrillas', 'cuadriceps', 'isquios', 'gluteos', 'abdomen'].map(g => [g, { n: GRUPOS[g], g: [g] }])),
+};
+export const MOVIMIENTOS = { sobre_cabeza: 'Empujes por encima de la cabeza', bisagra: 'Inclinar el tronco con carga (bisagra)', sentadilla: 'Sentadillas y zancadas profundas', suelo: 'Acostarme en el suelo', apoyo_manos: 'Apoyar el peso en las manos', colgarse: 'Colgarme de una barra' };
+export const ZONAS = { hombro: 'Hombro', codo: 'Codo', muneca: 'Muñeca', lumbar: 'Espalda baja', cuello: 'Cuello', cadera: 'Cadera', rodilla: 'Rodilla', tobillo: 'Tobillo' };
+export const EQUIPOS = {
+  peso_corporal: { n: 'Peso corporal', cat: 'Básico' },
+  mancuernas: { n: 'Mancuernas', cat: 'Peso libre' },
+  barra: { n: 'Barra recta', cat: 'Peso libre' },
+  barra_ez: { n: 'Barra EZ', cat: 'Peso libre' },
+  jaula: { n: 'Jaula o soportes', cat: 'Peso libre' },
+  banco_plano: { n: 'Banco plano', cat: 'Bancos' },
+  banco_ajustable: { n: 'Banco ajustable', cat: 'Bancos' },
+  maq_jalon: { n: 'Jalón al pecho', cat: 'Máquinas', placas: 1 },
+  maq_press_pecho: { n: 'Press de pecho', cat: 'Máquinas', placas: 1 },
+  maq_press_hombro: { n: 'Press de hombros', cat: 'Máquinas', placas: 1 },
+  maq_extension: { n: 'Extensión de rodilla', cat: 'Máquinas', placas: 1 },
+  maq_curl: { n: 'Flexión de rodilla', cat: 'Máquinas', placas: 1 },
+  prensa: { n: 'Prensa de piernas', cat: 'Máquinas', placas: 1, discos: 1 },
+  smith: { n: 'Máquina Smith', cat: 'Máquinas', discos: 1 },
+  pec_deck: { n: 'Pec deck (contractora)', cat: 'Máquinas', placas: 1 },
+  remo_maq: { n: 'Remo en máquina', cat: 'Máquinas', placas: 1 },
+  remo_polea_baja: { n: 'Remo sentado en polea', cat: 'Máquinas', placas: 1 },
+  polea: { n: 'Polea ajustable (alta y baja)', cat: 'Máquinas', placas: 1 },
+  polea_doble: { n: 'Poleas cruzadas', cat: 'Máquinas', placas: 1 },
+  barra_dominadas: { n: 'Barra de dominadas', cat: 'Otros' },
+  paralelas: { n: 'Barras paralelas', cat: 'Otros' },
+  accesorio_neutro: { n: 'Agarre cerrado para polea', cat: 'Otros' },
+};
