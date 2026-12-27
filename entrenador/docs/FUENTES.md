@@ -12,6 +12,7 @@
 - Trabajar entre 6 y 12 repeticiones, 3 series de base y 4 ejercicios por grupo grande o 3 por pequeño.
 - Umbrales del motor: repeticiones para subir, salto máximo, porcentaje de vuelta tras una pausa. Son conservadores y están en `src/config.js`.
 - Mínimo de ejercicios por rutina aunque falte tiempo, y descansos sugeridos de 1:15 a 2:30 entre series y 2:00 entre ejercicios.
+- Pesos típicos del gimnasio inicial: valores orientativos elegidos para esta app, no medidos ni tomados de un fabricante.
 - Contar la mitad de las series indirectas.
 
 Las cargas ligeras también pueden desarrollar músculo. Las guías e ilustraciones son propias y **no han sido revisadas por un profesional de la salud o del ejercicio**. La app no diagnostica ni rehabilita.

@@ -146,3 +146,14 @@ test('catálogo: figura propia, anatomía posible y ficha completa', () => {
   }
   assert.equal(respiracion(ejercicio('jalon'), 1), 'Suelta el aire'); assert.equal(respiracion(ejercicio('sentadilla_copa'), 1), 'Toma aire'); assert.ok(CFG.repsMin === 6);
 });
+
+test('gimnasio típico: completo desde el inicio, marcado por revisar y sin pisar lo registrado', () => {
+  for (const u of ['kg', 'lb']) { const g = C.gimnasioNuevo('T', 'completo'); assert.ok(C.sinDatos(g).length > 8); C.rellenarTipico(g, u); assert.deepEqual(C.sinDatos(g), []);
+    for (const f of ['espalda', 'pecho', 'pierna', 'hombros', 'biceps', 'triceps']) { const p = P.proponer(ctx({ gym: g, foco: f, minutos: 90 })); assert.ok(!p.corto); for (const i of p.items) assert.ok(C.opciones(ejercicio(i.ejId), g).ops.length, `${u} ${i.ejId}`); }
+    const o = C.opciones(ejercicio('jalon_pecho') || ejercicio(P.proponer(ctx({ gym: g, foco: 'espalda', minutos: 90 })).items.find(i => ejercicio(i.ejId).carga === 'maq').ejId), g).ops; assert.equal(o[0].u, u); assert.equal(o[0].tip, 1); assert.match(C.fmtCarga(o[1]), /≈/); }
+  const m = gym(), antes = JSON.stringify(m.eq.mancuernas), t = JSON.stringify(m.eq.maq_jalon.tabla); C.rellenarTipico(m, 'lb'); assert.equal(JSON.stringify(m.eq.mancuernas), antes); if (t !== 'null') assert.equal(JSON.stringify(m.eq.maq_jalon.tabla), t);
+});
+test('corregir una máquina típica conserva la placa del historial y no repite versión', () => {
+  const g = C.gimnasioNuevo('T'); C.rellenarTipico(g, 'kg'); const c = g.eq.maq_jalon, vieja = { k: 'placa', ix: 3, pos: '4', v: 20, u: 'kg', tv: 1, tip: 1 }; C.cambiarUnidadTipica(g, 'lb'); assert.equal(c.tabla.unidad, 'lb'); assert.equal(c.tabla.v, 2);
+  C.nuevaTabla(c, { unidad: 'kg', pos: C.serieUniforme(12, 7, 7) }); assert.equal(c.tabla.v, 3); assert.ok(C.mismaCarga(vieja, { k: 'placa', ix: 3, pos: '4', v: 28, u: 'kg', tv: 3 })); assert.ok(C.mismaCarga({ k: 'placa', ix: 3, v: null, u: 'nivel' }, vieja)); assert.ok(!C.mismaCarga(vieja, { ...vieja, ix: 4 })); assert.equal(vieja.v, 20);
+});

@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
 export const VERSION_REGLAS = '1.1.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.1.0';
+export const VERSION_APP = '1.2.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -37,6 +37,13 @@ export const FOCOS = {
 };
 export const MOVIMIENTOS = { sobre_cabeza: 'Empujes por encima de la cabeza', bisagra: 'Inclinar el tronco con carga (bisagra)', sentadilla: 'Sentadillas y zancadas profundas', suelo: 'Acostarme en el suelo', apoyo_manos: 'Apoyar el peso en las manos', colgarse: 'Colgarme de una barra' };
 export const ZONAS = { hombro: 'Hombro', codo: 'Codo', muneca: 'Muñeca', lumbar: 'Espalda baja', cuello: 'Cuello', cadera: 'Cadera', rodilla: 'Rodilla', tobillo: 'Tobillo' };
+// Punto de partida orientativo (elección del producto, no una medida): la persona corrige lo que no coincida.
+export const TIPICO = {
+  kg: { mancuernas: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30], barra: 20, barra_ez: 10, discos: [[1.25, 4], [2.5, 4], [5, 4], [10, 4], [15, 2], [20, 4]], placa: 5 },
+  lb: { mancuernas: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70], barra: 45, barra_ez: 20, discos: [[2.5, 4], [5, 4], [10, 4], [25, 4], [35, 2], [45, 4]], placa: 10 },
+  placas: { maq_press_hombro: 16, maq_curl: 16, polea: 16, polea_doble: 16, otras: 20 },
+  angulos: [0, 30, 45, 60, 90], curl: 'sentado',
+};
 export const EQUIPOS = {
   peso_corporal: { n: 'Peso corporal', cat: 'Básico' },
   mancuernas: { n: 'Mancuernas', cat: 'Peso libre' },

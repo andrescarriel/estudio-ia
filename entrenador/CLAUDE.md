@@ -8,7 +8,7 @@ App independiente del plugin de la raíz. JavaScript sin dependencias en ejecuci
 - Si cambias una regla de carga, sube `VERSION_REGLAS`; si cambias la forma de los datos, sube `VERSION_ESQUEMA` y migra en `validar`.
 
 Reglas que no se rompen:
-- Nunca convertir una posición de placa en kilos ni recomendar una carga fuera del inventario confirmado.
+- Nunca convertir una posición de placa en kilos ni recomendar una carga fuera del inventario. Lo típico (`TIPICO`, `tipico`, `tip`) es un punto de partida: se marca «por revisar», se muestra con ≈ y nunca pisa lo registrado.
 - La rutina propuesta nunca baja de 4 ejercicios por grupo grande y 3 por pequeño por falta de tiempo.
 - Principiante desactivado salvo que la persona lo active (`principianteElegido`).
 - Mostrar «Serie guardada» solo cuando la escritura terminó.

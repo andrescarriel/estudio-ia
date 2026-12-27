@@ -9,6 +9,7 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | Inventario irregular, una sola unidad, 4 y 36 kg | Pasó, reglas | Mismo código |
 | 12 placas sin kg: se guarda la posición, nunca kg | Pasó, emulado | Mismo código |
 | Lector con imagen legible (sintética) y borrosa | Pasó, 10/10 y sin inventar | Pasó, 10/10, emulado y visor |
+| Gimnasio típico en kg y lb, corrección por máquina y en plena sesión, sin pisar datos propios | Pasó, emulado | Mismo código |
 | Mínimo de 4 y 3 ejercicios por grupo con 20, 45 y 75 min; descansos visibles y ajustables | Pasó, emulado | Mismo código |
 | Principiante desactivado, también en perfiles ya guardados | Pasó, emulado | Mismo código |
 | Memoria: conexión cortada, base que no abre, sin espacio | Pasó, fallos simulados | Mismo código |
