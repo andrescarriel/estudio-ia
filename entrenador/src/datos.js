@@ -66,6 +66,20 @@ export function exposiciones(sesiones, k, sinSesion) {
   }
   return r;
 }
+/** Último registro del mismo ejercicio en otra máquina, lugar o unidad. Sirve de punto de partida; nunca se mezcla con los récords. */
+export function referenciaOtro(sesiones, ejId, k, sinSesion) {
+  for (const s of [...sesiones].sort((a, b) => b.inicio - a.inicio)) for (const x of s.id === sinSesion ? [] : s.ejercicios) {
+    if (x.ejId !== ejId || x.clave === k || !trabajoDe(x).length) continue;
+    const carga = cargaPrincipal(x.series), r = trabajoDe(x).filter(q => mismaCarga(q.carga, carga)).map(q => q.reps), libre = ['par', 'una', 'barra'].includes(carga?.k);
+    if (carga && r.length) return { carga, reps: Math.min(...r), at: s.inicio, dia: s.dia, lugar: s.gymNombre, libre };
+  }
+  return null;
+}
+/** Mayor número de días seguidos sin entrenar nada, desde una fecha hasta hoy. Distingue una pausa de un ejercicio que solo dejó de tocar. */
+export function mayorHueco(sesiones, desde, ahora, sinSesion) {
+  const t = [desde, ...sesiones.filter(s => s.id !== sinSesion && s.inicio > desde && s.inicio < ahora && s.ejercicios.some(x => trabajoDe(x).length)).map(s => s.inicio).sort((a, b) => a - b), ahora];
+  return Math.floor(Math.max(...t.slice(1).map((x, i) => x - t[i])) / 864e5);
+}
 /** Récords separados: mayor carga y más repeticiones con la carga actual. Solo series de trabajo. */
 export function records(expos) {
   const t = expos.flatMap(x => trabajoDe({ series: x.series }).map(s => ({ ...s, dia: x.dia }))).filter(s => s.carga && s.reps >= 1);

@@ -10,6 +10,11 @@ export function cargaPrincipal(series) {
   for (let i = t.length - 1; i >= 0; i--) { const c = t.filter(x => mismaCarga(x.carga, t[i].carga)).length; if (c > n) { n = c; mejor = t[i].carga; } }
   return mejor;
 }
+/** Carga de la que se parte la próxima vez: la última, si ese día se subió y salió bien; si no, la más usada. */
+function cargaBase(series, lo) {
+  const p = cargaPrincipal(series), u = trabajo(series).at(-1);
+  return u && p && orden(u.carga) > orden(p) && u.carga.u === p.u && u.reps >= lo && u.margen >= 1 && u.tecnica !== 'mala' ? u.carga : p;
+}
 const veces = n => n === 1 ? 'en tu última sesión' : n === 2 ? 'en dos sesiones' : `en ${n} sesiones`;
 const plural = (n, a, b) => n === 1 ? a : b;
 
@@ -18,11 +23,16 @@ function evaluar(ex, hi, carga) {
   const tope = m.length >= Math.max(CFG.seriesMin, ex.previstas || CFG.seriesMin) && m.every(s => s.reps >= hi);
   const rirs = m.map(s => s.margen).filter(x => x !== null && x !== undefined);
   return { n: m.length, tope, dolor: t.some(s => s.molestia === 'nueva'), mala: t.some(s => s.tecnica === 'mala'), sinTecnica: m.some(s => !s.tecnica),
+    todasFaciles: t.length >= 2 && t.every(s => s.margen >= 3), ultReps: m.at(-1)?.reps ?? 0, serie: m.map(s => s.reps),
     rirConocido: rirs.length === m.length && m.length > 0, rirMin: rirs.length ? Math.min(...rirs) : null, bajas: t.filter(s => s.reps < CFG.repsMin).length, minReps: m.length ? Math.min(...m.map(s => s.reps)) : 0, total: m.reduce((a, s) => a + s.reps, 0) };
 }
 
+/** Dos bajadas seguidas, comparando las mismas primeras series: hacer menos series no es rendir menos. */
+function menosReps(a, b, d) { const k = Math.min(a.n, b.n, d.n), t = x => x.serie.slice(0, k).reduce((p, r) => p + r, 0); return t(b) < t(a) && t(d) < t(b); }
+
 /**
  * c: { ej, ops, estado, perfil:{nivel}, rango:[lo,hi], previstas, expos:[{at,series,previstas}] (antigua→reciente, comparables),
+ *      hueco (mayor número de días seguidos sin entrenar nada desde el último registro), referencia:{carga,reps,at,lugar,libre} (mismo ejercicio en otra máquina o unidad),
  *      ritmo (hoy: 'corto' | 'biserie' | null; también en cada exposición), hoy:[series], rechazo, energia, antecedente:{carga,reps,at,margen}, ahora, zonaMolesta }
  */
 export function recomendar(c) {
@@ -42,34 +52,53 @@ export function recomendar(c) {
   };
 
   if (c.zonaMolesta) return fin('detener', null, null, `Hoy marcaste molestia en ${c.zonaMolesta}. Mejor cambia este movimiento.`, 'alta', { alternativa: ej.acc || null });
-  const U = hoy.at(-1), ult = expos.at(-1), base = ult ? cargaPrincipal(ult.series) : null;
+  const U = hoy.at(-1), ult = expos.at(-1), base = ult ? cargaBase(ult.series, lo) : null, B = CFG.busqueda;
+  const exp = nivel === 'intermedio' || nivel === 'avanzado', diasUlt = ult ? Math.floor((ahora - ult.at) / DIA) : 0, pausa = diasUlt > CFG.diasPausa;
+  // Tamaño relativo de una carga. Sin kilos se usa el número de posición solo para decidir el tamaño del paso, nunca como peso.
+  const peso = o => o.v > 0 && o.u !== 'nivel' ? o.v : (o.ix ?? 0) + 1;
+  /** Cuántas podría hacer con «o» si con «x» puede hacer n (fórmula de Epley, solo como freno). */
+  const caben = (n, x, o) => 30 * ((1 + n / 30) * peso(x) / peso(o) - 1);
+  const hasta = (x, f) => ops.filter(o => peso(o) <= peso(x) * f * 1.001).at(-1) || null;
+  const bajar = (x, r) => { const o = hasta(x, (1 + r / 30) / (1 + (lo + 2) / 30)); return exp && x.k !== 'banda' && o && orden(o) < orden(x) ? o : ant(x); };
+  /** Primera prueba: lo más ligero, o un poco más si hay experiencia. */
+  const inicio = () => { const l = ops.filter(o => o.k !== 'bw'); if (!exp || !l.length || l[0].k === 'banda' || l[0].k === 'barra') return ops[0]; const i = l[0].k === 'par' || l[0].k === 'una' ? (ej.comp ? B.inicioMancuerna : 0) : l[0].k === 'discos' ? l.filter(o => o.v <= l.at(-1).v * B.inicioComp).length - 1 : Math.floor(l.length * (ej.comp ? B.inicioComp : B.inicioAisl)); return l[Math.max(0, Math.min(l.length - 1, i))]; };
+  const repsEn = (x, r, o) => exp && x.k !== 'banda' ? Math.max(lo, Math.min(hi, Math.floor(caben(r, x, o)) - 2)) : lo;
+  const topar = o => pausa && o && base && orden(o) > orden(base) ? exacta(base) || ant(base) : o;
 
   // ---------- Durante el ejercicio ----------
   if (U) {
     if (hoy.some(s => s.molestia === 'nueva')) return fin('detener', null, null, 'Registraste dolor. Detén este movimiento; lo que hiciste ya quedó guardado.', 'alta', { alternativa: ej.acc || null });
-    const calibrando = !base || hoy.every(s => s.tipo === 'aprox');
+    const calibrando = !base || hoy.some(s => s.tipo === 'aprox'), prueba = U.tipo === 'aprox';
     const L = fmtCarga(U.carga);
     if (U.reps < CFG.repsMin || U.tecnica === 'mala') {
       const causa = U.reps < CFG.repsMin ? `Hiciste ${U.reps} ${plural(U.reps, 'repetición', 'repeticiones')} con ${L}` : `La técnica se perdió con ${L}`;
-      const volver = base && exacta(base) && orden(U.carga) > orden(base) ? exacta(base) : ant(U.carga);
-      if (volver) return fin('reducir', volver, lo, `${causa}. Descansa un poco más y ${base && mismaCarga(volver, base) ? 'vuelve a' : 'prueba'} ${fmtCarga(volver)}.`, 'alta', { descansoExtra: CFG.descansoExtra });
+      const volver = base && exacta(base) && orden(U.carga) > orden(base) ? exacta(base) : prueba ? bajar(U.carga, Math.min(U.reps, lo)) : ant(U.carga);
+      if (volver) return fin('reducir', volver, prueba && U.tecnica !== 'mala' ? repsEn(U.carga, U.reps, volver) : lo, `${causa}. Descansa un poco más y ${base && mismaCarga(volver, base) ? 'vuelve a' : 'prueba'} ${fmtCarga(volver)}.`, 'alta', { descansoExtra: CFG.descansoExtra });
       if (U.reps < CFG.repsMin) return fin('variante', exacta(U.carga) || U.carga, lo, `${causa} y no hay un peso menor disponible. Descansa más o usa una variante más accesible.`, 'alta', { descansoExtra: CFG.descansoExtra, alternativa: ej.acc || null });
       return fin('recuperar', exacta(U.carga) || U.carga, lo, `${causa}. Descansa más y haz menos repeticiones, limpias.`, 'media', { descansoExtra: CFG.descansoExtra, alternativa: ej.acc || null });
     }
     if (U.margen === 0) {
       const P = hoy.at(-2), dos = P && P.margen === 0 && mismaCarga(P.carga, U.carga), menos = ant(U.carga);
+      if (prueba && bajar(U.carga, U.reps)) { const b = bajar(U.carga, U.reps); return fin('reducir', b, repsEn(U.carga, U.reps, b), `Con ${L} llegaste al límite. Trabaja con ${fmtCarga(b)}.`, 'alta', { descansoExtra: CFG.descansoExtra }); }
       if (dos && menos) return fin('reducir', menos, lo, `Dos series seguidas sin margen con ${L}. Baja a ${fmtCarga(menos)} para seguir con buena técnica.`, 'alta', { descansoExtra: CFG.descansoExtra });
       return fin('recuperar', exacta(U.carga) || U.carga, Math.max(CFG.repsMin, Math.min(U.reps - 1, hi)), 'Llegaste al límite. Descansa un poco más y deja al menos una repetición sin hacer.', 'alta', { descansoExtra: CFG.descansoExtra });
     }
-    if (calibrando && U.margen === 3 && U.reps >= (U.tipo === 'aprox' ? CFG.repsMin : hi) && !c.rechazo && c.energia !== 'baja') {
-      const exp = nivel === 'intermedio' || nivel === 'avanzado'; let s = sig(U.carga);
-      const s2 = exp && s && U.carga.k !== 'banda' ? sig(s) : null; if (s2 && U.tipo === 'aprox' && (salto(U.carga, s2) ?? .5) <= .5) s = s2;
-      const nApr = hoy.filter(x => x.tipo === 'aprox').length;
-      if (s) return fin('subir', s, U.tipo === 'aprox' ? CFG.tiempo.repsAprox : lo, `Hiciste ${U.reps} con ${L} y te sobraban 3 o más. Descansa y prueba ${fmtCarga(s)}.`, 'baja', { tipo: U.tipo === 'aprox' && nApr < 3 ? 'aprox' : 'trabajo', prueba: true });
+    if (calibrando && U.margen >= 3 && !c.rechazo && c.energia !== 'baja') {
+      const n = U.reps + U.margen, sobra = `Hiciste ${U.reps} con ${L} y te sobraban ${U.margen >= 10 ? '10 o más' : U.margen >= 5 ? '5 o más' : prueba ? '3 o 4' : '3 o más'}.`, un = sig(U.carga);
+      const f = U.margen >= 10 ? !base && hoy.length <= 2 ? B.muchas : B.muchasDespues : B.varias, lejos = exp && prueba && U.margen >= 5 && U.carga.k !== 'banda' ? hasta(U.carga, f) : null;
+      let s = lejos && orden(lejos) > orden(U.carga) ? lejos : un;
+      // Un paso se da si, aun en el peor caso, quedan repeticiones de sobra; con «10 o más» siempre cabe al menos uno.
+      if (s && U.carga.k !== 'banda' && !(prueba && U.margen >= 10) && caben(n, U.carga, s) < (prueba && U.margen >= 5 ? CFG.repsMin : lo + 1)) s = null;
+      if (s && U.carga.k === 'banda' && !(U.margen >= 5 || U.reps >= hi)) s = null;
+      const t = topar(s), freno = s && orden(t) < orden(s); s = t && orden(t) > orden(U.carga) ? t : null;
+      const nApr = hoy.filter(x => x.tipo === 'aprox').length, sigue = prueba && U.margen >= 5 && nApr < B.maxPruebas;
+      if (s) return fin('subir', s, sigue ? CFG.tiempo.repsAprox : lo, `${sobra} ${sigue ? 'Descansa y prueba' : 'Trabaja con'} ${fmtCarga(s)}.${freno ? ' Hoy no pasamos de lo que usabas antes de la pausa.' : ''}`, sigue ? 'baja' : 'media', { tipo: sigue ? 'aprox' : 'trabajo', prueba: true });
+      if (prueba) return fin('mantener', exacta(U.carga) || U.carga, freno || U.margen < 5 ? lo : hi, `${sobra} ${freno ? 'Hoy trabaja con esta carga: no pasamos de lo que usabas antes de la pausa.' : U.margen < 5 ? 'Es tu carga: empieza tus series.' : un ? `El siguiente peso es un salto grande. Trabaja con este hasta ${hi} repeticiones.` : 'Es lo máximo disponible aquí. Trabaja con más repeticiones.'}`, 'media');
     }
-    const carga = exacta(U.carga) || U.carga, r = Math.max(lo, Math.min(hi, U.margen >= 2 ? U.reps + 1 : U.reps));
-    if (U.tipo === 'aprox') return fin('mantener', carga, lo, `${L} se ve adecuada para trabajar. Empieza tus series con esa carga.`, 'media');
-    const m = U.margen === null || U.margen === undefined ? 'No sabemos cuánto te sobraba: mantén la carga y fíjate al terminar.' : c.rechazo ? 'Mantienes la carga que elegiste.' : U.reps >= hi ? `Llegaste a ${hi}. Mantén la carga y repítelo en las demás series.` : `Te ${U.margen === 1 ? 'quedaba 1' : `quedaban ${U.margen}${U.margen === 3 ? ' o más' : ''}`}. Mantén la carga${r > U.reps ? ' y busca una repetición más si sale limpia' : ''}.`;
+    const carga = exacta(U.carga) || U.carga, r = Math.max(lo, Math.min(hi, U.reps + (U.margen >= 3 ? 2 : U.margen >= 2 ? 1 : 0)));
+    if (prueba && U.margen == null && U.reps >= lo) return fin('mantener', carga, lo, `No marcaste cuántas te sobraban con ${L}. Si la sentiste ligera, sube con + y márcalo en la próxima.`, 'baja');
+    if (prueba) return fin('mantener', carga, lo, `${L} se ve adecuada para trabajar. Empieza tus series con esa carga.`, 'media');
+    const m = U.margen === null || U.margen === undefined ? 'No sabemos cuánto te sobraba: mantén la carga y fíjate al terminar.' : c.rechazo ? 'Mantienes la carga que elegiste.' : U.reps >= hi ? `Llegaste a ${hi}. Mantén la carga y repítelo en las demás series.` : `Te ${U.margen === 1 ? 'quedaba 1' : `quedaban ${U.margen}${U.margen >= 3 ? ' o más' : ''}`}. Mantén la carga${r > U.reps ? ` y busca ${r - U.reps === 1 ? 'una repetición' : `${r - U.reps} repeticiones`} más si salen limpias` : ''}.`;
     return fin('mantener', carga, r, m, U.margen == null ? 'baja' : 'media');
   }
 
@@ -88,21 +117,37 @@ export function recomendar(c) {
       if (orden(o) <= orden(A.carga)) return fin('comprobar', o, lo, `Me dijiste que tu máximo limpio fue ${A.reps} con ${fmtCarga(A.carga)}${viejo ? ', hace tiempo' : ''}. Comprueba primero ${fmtCarga(o)} × ${lo} dejando 2 o 3 sin hacer.`, 'baja', { tipo: 'aprox', antecedente: true });
       return fin('variante', null, null, `La carga más baja disponible (${fmtCarga(o)}) supera lo que me contaste. Usa una variante más accesible.`, 'media', { alternativa: ej.acc || null });
     }
+    const R = c.referencia;
+    if (R?.carga && ops.length) {
+      const viejo = ahora - R.at > CFG.diasPausa * DIA, en = `${R.lugar ? `En ${R.lugar}` : 'En otra unidad'} hacías ${fmtCarga(R.carga)} × ${R.reps}`, k = R.carga.u === ops[0].u ? 1 : R.carga.u === 'lb' ? .4536 : 2.2046, sabe = R.carga.v > 0 && R.carga.u !== 'nivel' && ops[0].u !== 'nivel' && ops.some(o => o.v > 0);
+      if (sabe) { const max = R.carga.v * k * (R.libre ? B.otraUnidad : B.otroLugar) * (viejo ? CFG.vuelta[1][1] : 1), o = ops.filter(o => o.v <= max * 1.001).at(-1) || ops[0]; return fin('comprobar', o, CFG.tiempo.repsAprox, `${en}. ${R.libre ? 'Aquí los pesos van en otra unidad: comprueba' : 'Otra máquina puede sentirse distinta: prueba primero'} ${fmtCarga(o)}.`, 'baja', { tipo: 'aprox', deOtro: true }); }
+      const o = inicio(); return fin('calibrar', o, CFG.tiempo.repsAprox, `${en}. Aquí la misma posición puede pesar distinto: empieza con ${fmtCarga(o)} y subimos rápido.`, 'baja', { tipo: 'aprox', porCalibrar: true, deOtro: true });
+    }
     if (!ops.length) return fin('calibrar', null, CFG.tiempo.repsAprox, c.estado === 'sin_tabla' ? 'Aún no conozco las placas de esta máquina. Empieza por una de las primeras posiciones y anota cuál usaste.' : 'Faltan pesos confirmados. Elige uno ligero y anótalo.', 'baja', { tipo: 'aprox', porCalibrar: true, libre: true });
-    return fin('calibrar', ops[0], CFG.tiempo.repsAprox, `Primera vez: ensaya la técnica con ${fmtCarga(ops[0])}. Si ya conoces tu peso, elígelo.`, 'baja', { tipo: 'aprox', porCalibrar: true });
+    const o = inicio(); return fin('calibrar', o, CFG.tiempo.repsAprox, `Primera vez: haz una prueba con ${fmtCarga(o)} y dime cuántas te sobraron. Si ya conoces tu peso, dímelo.`, 'baja', { tipo: 'aprox', porCalibrar: true });
   }
 
   // ---------- Con historial ----------
   const E = evaluar(ult, hi, base), dias = Math.floor((ahora - ult.at) / DIA), aqui = exacta(base), L = fmtCarga(base);
-  if (dias > CFG.diasPausa) { const o = ant(base) || aqui || ops[0] || base; return fin('calibrar', o, lo, `Pasaron ${dias} días desde tu último registro (${L} × ${E.minReps}). Vuelve con ${fmtCarga(o)} y recalibramos.`, 'baja', { tipo: 'aprox' }); }
+  if (pausa) {
+    const activo = c.hueco != null && c.hueco <= CFG.diasPausa, [, f, pasos] = activo ? CFG.vuelta[0] : CFG.vuelta.find(x => dias <= x[0]);
+    const i = Math.max(0, idx(base)), kilos = base.v > 0 && base.u !== 'nivel', o = (kilos ? hasta(base, f) : ops[Math.max(0, i - pasos)]) || ops[0] || base, menor = orden(o) < orden(base) ? o : ant(base) || aqui || o;
+    if (orden(menor) > orden(base)) return fin('variante', null, null, `Aquí la carga mínima es ${fmtCarga(menor)}, más de lo que usabas. Conviene otra variante.`, 'media', { alternativa: ej.acc || null });
+    return fin('calibrar', menor, lo, `${activo ? `Hace ${dias} días que no haces este ejercicio` : `Vuelves después de ${dias} días`}. Antes hacías ${L} × ${E.minReps}: ${base.k === 'bw' ? `haz ${lo} limpias y deja varias sin hacer` : `empieza con ${fmtCarga(menor)}${orden(menor) < orden(base) ? ` y hoy no pases de ${fmtCarga(base, true)}` : ''}`}.`, 'baja', { tipo: 'aprox', vuelta: true });
+  }
   if (!aqui && ops.length) { const o = ops[Math.max(0, idx(base))]; return orden(o) <= orden(base) ? fin('comprobar', o, lo, `Aquí no está ${L}. ${fmtCarga(o)} es lo más cercano por debajo.`, 'media') : fin('variante', null, null, `Aquí la carga mínima es ${fmtCarga(o)}, más de lo que usabas. Conviene otra variante.`, 'media', { alternativa: ej.acc || null }); }
   const carga = aqui || base, masUna = Math.max(lo, Math.min(hi, E.minReps + 1));
   if (E.dolor) return fin('revisar', ant(carga) || carga, lo, 'La última vez registraste dolor. Si hoy sigue, cambia el ejercicio; si no, empieza más ligero y sin subir.', 'media', { alternativa: ej.acc || null });
   if (E.bajas >= Math.ceil(trabajo(ult.series).length / 2) && !E.mala && ult.ritmo && !c.ritmo) return fin('comprobar', carga, lo, `La última vez no llegaste a ${CFG.repsMin} con ${L}, pero descansaste menos. Hoy, con descanso normal, prueba el mismo peso.`, 'media');
   if (E.bajas >= Math.ceil(trabajo(ult.series).length / 2) || E.mala) { const m = ant(carga); return m ? fin('reducir', m, lo, `La última vez ${E.mala ? 'la técnica se perdió' : `no llegaste a ${CFG.repsMin}`} con ${L}. Empieza con ${fmtCarga(m)}.`, 'alta') : fin('variante', carga, lo, `${L} todavía exige demasiado y no hay algo menor. Prueba una variante más accesible.`, 'media', { alternativa: ej.acc || null }); }
+  // Todas las series sobradas: la carga se quedó corta, así que se vuelve a buscar con una prueba
+  if (E.todasFaciles && !c.rechazo && c.energia !== 'baja' && E.minReps >= CFG.repsMin && base.k !== 'bw') {
+    const s = sig(carga), pide = nivel === 'principiante' || nivel === 'regreso' ? hi : lo;
+    if (s && E.minReps >= pide && (base.k === 'banda' ? E.minReps >= hi : caben(E.ultReps + 3, carga, s) >= CFG.repsMin + 1)) return fin('subir', s, CFG.tiempo.repsAprox, `La última vez te sobraron 3 o más en todas las series con ${L}. Haz una prueba con ${fmtCarga(s)} y ajustamos.`, 'media', { tipo: 'aprox', prueba: true });
+  }
   const mismas = expos.filter(x => mismaCarga(cargaPrincipal(x.series), base)).map(x => ({ ...evaluar(x, hi, base), ritmo: x.ritmo || null }));
   const [a, b, d] = mismas.slice(-3);
-  if (d && a.ritmo === b.ritmo && b.ritmo === d.ritmo && b.total < a.total && d.total < b.total && !E.tope) return fin('revisar', carga, lo, `Tus dos últimas sesiones con ${L} rindieron menos. Mantén o baja, y revisa sueño, descanso y comida antes de subir.`, 'media');
+  if (d && a.ritmo === b.ritmo && b.ritmo === d.ritmo && menosReps(a, b, d) && !E.tope) return fin('revisar', carga, lo, `Tus dos últimas sesiones con ${L} rindieron menos. Mantén o baja, y revisa sueño, descanso y comida antes de subir.`, 'media');
   if (E.tope) {
     let racha = 0; for (let i = expos.length - 1; i >= 0; i--) { const v = evaluar(expos[i], hi, base); if (v.tope && mismaCarga(cargaPrincipal(expos[i].series), base) && !v.dolor && !v.mala && v.rirConocido && v.rirMin >= CFG.rirMinSubir) racha++; else break; }
     if (!E.rirConocido) return fin('comprobar', carga, hi, `Completaste ${E.n} series de ${hi} con ${L}, pero falta saber cuánto te sobraba. Repite y márcalo para decidir la subida.`, 'baja');
@@ -111,7 +156,7 @@ export function recomendar(c) {
     if (!s) return fin('consolidar', carga, hi, ej.carga === 'bw' ? `Ya dominas ${hi} repeticiones. Baja más lento${ej.dif ? ' o prueba una variante más exigente' : ''}.` : `${L} es lo máximo disponible y ya lo dominas. Consolida: baja más lento o prueba otra variante.`, 'alta', { alternativa: ej.dif || null, maximo: true });
     if (c.energia === 'baja') return fin('mantener', carga, hi, `Ya podrías subir, pero hoy tienes poca energía. Repite ${L} y subimos la próxima.`, 'media');
     if (c.rechazo) return fin('mantener', carga, hi, `Mantienes ${L}, como elegiste.`, 'alta');
-    const j = salto(carga, s), pide = Math.max(CFG.exposicionesParaSubir[nivel] ?? 2, E.sinTecnica ? 2 : 1, carga.k === 'banda' ? 2 : 1, j > CFG.saltoDesproporcionado ? CFG.exposicionesSaltoGrande : 1);
+    const j = salto(carga, s), pide = Math.max(CFG.exposicionesParaSubir[nivel] ?? 2, E.sinTecnica ? 2 : 1, carga.k === 'banda' ? 2 : 1, j > CFG.saltoDesproporcionado || (exp && j !== null && caben(hi + E.rirMin, carga, s) < CFG.repsMin) ? CFG.exposicionesSaltoGrande : 1);
     if (racha < pide) return fin(j > CFG.saltoDesproporcionado ? 'consolidar' : 'mantener', carga, hi, `Muy bien: ${E.n} × ${hi} con ${L}. Repítelo ${pide - racha === 1 ? 'una sesión más' : `${pide - racha} sesiones más`} y probamos ${fmtCarga(s)}${j > CFG.saltoDesproporcionado ? `, porque es un salto del ${Math.round(j * 100)} %` : ''}.`, 'media');
     const porque = `Con ${L} ya completaste ${E.n} series de ${hi} ${veces(Math.min(racha, 9))} y te ${E.rirMin === 1 ? 'quedaba al menos una más' : `quedaban ${E.rirMin} o más`}.`;
     if (j !== null && j > CFG.saltoRevision) return fin('comprobar_salto', s, lo, `${porque} El siguiente peso sube ${Math.round(j * 100)} %: haz una sola serie de prueba y decide.`, 'media', { prueba: true });

@@ -42,7 +42,7 @@ A.gusta = x => { const p = S.perfil.preferencias, i = p.gustan.indexOf(x); i < 0
 A.evita = x => { const p = S.perfil.preferencias, i = p.evitar.indexOf(x); i < 0 ? p.evitar.push(x) : p.evitar.splice(i, 1); p.gustan = p.gustan.filter(y => y !== x); guardarPerfil(); pintar(); };
 
 // ---------- PROGRESO ----------
-const serieTxt = q => `${fmtCarga(q.carga, true)} × ${q.lados ? `${q.lados.izq ?? '–'}/${q.lados.der ?? '–'}` : q.reps ?? '–'}${q.margen !== null && q.margen !== undefined ? ` (margen ${q.margen}${q.margen === 3 ? '+' : ''})` : ''}`;
+const serieTxt = q => `${fmtCarga(q.carga, true)} × ${q.lados ? `${q.lados.izq ?? '–'}/${q.lados.der ?? '–'}` : q.reps ?? '–'}${q.margen !== null && q.margen !== undefined ? ` (margen ${q.margen}${q.margen >= 3 ? '+' : ''})` : ''}`;
 V.progreso = () => {
   if (S.p.id) return histEj(S.p.id); const t = S.pTab ||= 'cal', hoy = diaLocal(), todas = S.sesiones, M = S.mes ||= hoy.slice(0, 7), [y, m] = M.split('-').map(Number);
   const cab = `<h1>Progreso</h1><div style="height:10px"></div>${chips('pTab', [['cal', 'Calendario'], ['ses', 'Sesiones'], ['ej', 'Ejercicios']], t)}`;

@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
-export const VERSION_REGLAS = '1.3.0';
+export const VERSION_REGLAS = '2.0.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.4.1';
+export const VERSION_APP = '1.5.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -17,6 +17,10 @@ export const CFG = {
   exposicionesParaSubir: { principiante: 2, regreso: 2, intermedio: 1, avanzado: 1 },
   exposicionesSaltoGrande: 3,
   diasPausa: 21, diasAntecedenteViejo: 60,
+  // Vuelta tras una pausa: [días hasta, parte de la carga anterior, posiciones menos si no hay kilos]. Ese día no se supera la carga anterior.
+  vuelta: [[42, .9, 1], [90, .8, 2], [Infinity, .7, 3]],
+  // Búsqueda del peso: cuánto subir según las que sobraron en la serie de prueba, y dónde empezar con experiencia (parte de la escalera).
+  busqueda: { muchas: 1.6, muchasDespues: 1.33, varias: 1.13, maxPruebas: 7, inicioComp: .15, inicioAisl: .1, inicioMancuerna: 2, otroLugar: .7, otraUnidad: .95, previstasComp: 5, previstasAisl: 4 },
   horasRecuperacion: 48, seriesSemanaObjetivo: 10, seriesSemanaMax: 20, factorIndirecto: 0.5,
   tiempo: { preparacionMin: 4, preparacionCortaMin: 3, segPorRep: 4, cambioLado: 12, transicion: 120, seriesAprox: 1, repsAprox: 8, descansoAprox: 45 },
   descanso: { compuesto: 120, aislado: 75, barra: 150, min: 30, max: 300 }, descansoExtra: 30,

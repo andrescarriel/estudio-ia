@@ -1,6 +1,7 @@
 // Planificador: elige foco, ejercicios, series y descansos según equipo, tiempo, historial y restricciones.
 import { CFG, FOCOS, GRUPOS, SUB_PIERNAS, EQUIPOS } from './config.js';
 import { EJERCICIOS, ejercicio } from './catalogo.js';
+import { clave } from './cargas.js';
 const DIA = 864e5;
 const NIV = { principiante: 1, regreso: 1, intermedio: 2, avanzado: 3 };
 export const esGrande = (g, perfil) => (perfil?.gruposGrandes || CFG.gruposGrandes).includes(g);
@@ -35,8 +36,30 @@ export function volumenSemana(sesiones, ahora, perfil, dias = 7) {
   }
   return { v, ult };
 }
+const medianoche = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+/** Días de calendario entre dos momentos: ayer a las 8 p. m. es «hace 1 día» aunque hayan pasado 11 horas. */
+export const diasEntre = (a, b) => Math.round((medianoche(b) - medianoche(a)) / DIA);
+/** ¿Vuelve tras una pausa? { dias, hoy } si hoy es el regreso; hoy: false durante la primera semana de vuelta. */
+export function vuelta(sesiones, ahora) {
+  const t = sesiones.filter(s => s.ejercicios?.some(x => trabajoDe(x).length)).map(s => s.inicio).sort((a, b) => a - b); if (!t.length) return null;
+  const u = diasEntre(t.at(-1), ahora); if (u > CFG.diasPausa) return { dias: u, hoy: true };
+  for (let i = t.length - 1; i > 0 && ahora - t[i] <= 7 * DIA; i--) { const d = diasEntre(t[i - 1], t[i]); if (d > CFG.diasPausa) return { dias: d, hoy: false }; }
+  return null;
+}
+/** Series de prueba previstas: más cuando todavía no se conoce la carga en esta máquina. */
+export function pruebasDe(e, gym, sesiones, perfil) {
+  const n = e.comp ? CFG.tiempo.seriesAprox : 0; if (e.carga === 'bw' || e.carga === 'banda' || !gym) return n;
+  const k = clave(e, gym); let otra = false;
+  for (const s of sesiones || []) for (const x of s.ejercicios || []) if (x.ejId === e.id && trabajoDe(x).length) { if (x.clave === k) return n; otra = true; }
+  return otra || perfil?.antecedentes?.[k] ? 2 : e.comp ? CFG.busqueda.previstasComp : CFG.busqueda.previstasAisl;
+}
+/** Los mismos ejercicios contando una sola aproximación: lo que durarán cuando ya se conozcan los pesos. */
+export const sinPruebas = items => items.map(({ ap, ...i }) => i);
+const segPruebas = e => CFG.tiempo.repsAprox * CFG.tiempo.segPorRep * (e.uni ? 2 : 1) + CFG.tiempo.descansoAprox;
+/** Lo estimado, más las pruebas que se hicieron y no estaban previstas: buscar pesos no significa que la persona vaya lento. */
+const estReal = s => s.plan.estMin + s.ejercicios.reduce((a, x) => { const e = ejercicio(x.ejId), it = s.plan.items?.find(i => i.ejId === x.ejId), ap = it?.ap ?? (e?.comp ? 1 : 0); return e ? a + (x.series.filter(q => q.tipo !== 'trabajo').length - ap) * segPruebas(e) / 60 : a; }, 0);
 export function factorTiempo(sesiones) {
-  const r = sesiones.filter(s => s.estado === 'completa' && s.plan?.estMin && s.activoMin).slice(-5).map(s => s.activoMin / s.plan.estMin);
+  const r = sesiones.filter(s => s.estado === 'completa' && s.plan?.estMin && s.activoMin).slice(-5).map(s => s.activoMin / Math.max(5, estReal(s)));
   return r.length >= 2 ? Math.min(1.3, Math.max(.8, r.reduce((a, b) => a + b, 0) / r.length)) : 1;
 }
 export function rangoDe(e, perfil) { const r = perfil?.rango; if (Array.isArray(r)) return r; return e.carga === 'bw' ? [6, 12] : e.comp ? (e.nivel >= 2 && e.carga === 'barra' ? CFG.subrangos.compuesto : CFG.subrangos.general) : e.pat === 'curl' || e.pat === 'extension' || e.pat === 'curl_f' ? CFG.subrangos.general : CFG.subrangos.aislado; }
@@ -45,7 +68,7 @@ export const descansoDe = (e, perfil, ritmo) => { const t = e.carga === 'barra' 
 /** Segundos de un ejercicio: aproximación + ejecución (ambos lados) + descansos ENTRE series. La transición reemplaza al último descanso. */
 export function segundosItem(it, e) {
   const T = CFG.tiempo, reps = (it.rango[0] + it.rango[1]) / 2, ej = reps * T.segPorRep * (e.uni ? 2 : 1) + (e.uni ? T.cambioLado : 0);
-  const ap = e.comp ? T.seriesAprox * (T.repsAprox * T.segPorRep * (e.uni ? 2 : 1) + T.descansoAprox) : 0;
+  const ap = (it.ap ?? (e.comp ? T.seriesAprox : 0)) * segPruebas(e);
   return ap + it.series * ej + (it.series - 1) * it.descanso;
 }
 /** Agrupa las biseries: cada unidad tiene uno o dos ejercicios. */
@@ -114,7 +137,7 @@ export const parRepite = (items, perfil) => unidades(items).some(u => u[1] && zo
 export function sugerirFoco(ctx) {
   const { sesiones, ahora, perfil, minutos: min } = ctx, { v, ult } = volumenSemana(sesiones, ahora, perfil), H = 36e5;
   const libre = g => !ult[g] || ahora - ult[g] >= CFG.horasRecuperacion * H;
-  const hay = g => candidatos(g, ctx).length > 0, dia = g => ult[g] ? Math.floor((ahora - ult[g]) / DIA) : null;
+  const hay = g => candidatos(g, ctx).length > 0, dia = g => ult[g] ? diasEntre(ult[g], ahora) : null;
   const G = ['espalda', 'pecho', 'piernas', 'hombros', 'biceps', 'triceps'].filter(hay);
   if (!G.length) return { foco: 'completo', motivo: 'Con el equipo y las restricciones de hoy hay pocas opciones; revisa tu gimnasio.' };
   const necesidad = g => (CFG.seriesSemanaObjetivo - Math.min(CFG.seriesSemanaObjetivo, v[g] || 0)) + Math.min(7, ult[g] ? (ahora - ult[g]) / DIA : 7) + (esGrande(g, perfil) ? 4 : 0) - (libre(g) ? 0 : 50) - ((v[g] || 0) >= CFG.seriesSemanaMax ? 30 : 0);
@@ -126,8 +149,8 @@ export function sugerirFoco(ctx) {
   const nombre = GRUPOS[g], d = dia(g), sem = Math.round(v[g] || 0);
   const por = !sesiones.some(s => s.ejercicios?.some(x => trabajoDe(x).length)) ? `Es tu primera sesión: ${nombre.toLowerCase()} permite empezar con movimientos estables.` : d === null ? `Aún no tienes registros de ${nombre.toLowerCase()}.` : `${nombre}: ${d === 0 ? 'entrenado hoy' : `${d} ${d === 1 ? 'día' : 'días'} desde la última vez`} y ${sem} ${sem === 1 ? 'serie' : 'series'} esta semana.`;
   const nota = saltado ? ` ${GRUPOS[saltado]} pide ${proponer({ ...ctx, foco: aFoco(saltado), modo: 'auto', simple: true }).completoMin} min para ir completo y tienes ${min}.` : '';
-  for (const f of { espalda: ['tiron'], pecho: ['empuje'], biceps: ['brazos'], triceps: ['brazos'] }[g] || []) {
-    if (FOCOS[f].g.every(x => libre(x) && hay(x))) if (entero(f)) return { foco: f, motivo: por + nota, base: por };
+  if (!vuelta(sesiones, ahora)) for (const f of { espalda: ['tiron'], pecho: ['empuje'], biceps: ['brazos'], triceps: ['brazos'] }[g] || []) {
+    if (FOCOS[f].g.every(x => libre(x) && hay(x))) if (entero(f)?.estMin <= min * (1 + CFG.toleranciaTiempo)) return { foco: f, motivo: por + nota, base: por };
   }
   return { foco: aFoco(g), motivo: por + nota, base: por };
 }
@@ -141,12 +164,12 @@ export function proponer(ctx) {
   const recientes = new Set(); for (const g of F.g) { const s = [...ctx.sesiones].sort((a, b) => b.inicio - a.inicio).find(s => s.ejercicios?.some(x => x.grupo === g && trabajoDe(x).length)); s?.ejercicios.forEach(x => x.grupo === g && trabajoDe(x).length && recientes.add(x.ejId)); }
   const c = { ...ctx, recientes, usados: [] }, grupos = ctx.modo === 'priorizar' && ctx.prioridad ? [ctx.prioridad] : F.g;
   const bloques = grupos.map(g => { const total = minimoBloque(g, ctx.perfil), ej = armarBloque(g, total, c); c.usados.push(...ej.map(e => e.id)); return { g, total, items: ej.map(e => itemDe(e, g, ctx.perfil, ctx.ritmo)) }; }), junta = its => ctx.ritmo === 'biserie' ? emparejar(its, ctx.perfil, ctx.gym, ctx.fuera) : its;
-  const tope = Math.floor(ctx.minutos * (1 + CFG.toleranciaTiempo)), dur = its => minutos(its, ctx.perfil, factor), items = junta(bloques.flatMap(b => b.items)), completoMin = dur(items), cabe = completoMin <= tope && items.length > 0, notas = [];
+  const tope = Math.floor(ctx.minutos * (1 + CFG.toleranciaTiempo)), dur = its => minutos(its, ctx.perfil, factor), items = junta(bloques.flatMap(b => b.items)).map(i => ({ ...i, ap: pruebasDe(ejercicio(i.ejId), ctx.gym, ctx.sesiones, ctx.perfil) })), completoMin = dur(sinPruebas(items)), regreso = vuelta(ctx.sesiones, ctx.ahora), cabe = completoMin <= tope && items.length > 0, notas = [];
   // Series adicionales: solo con experiencia, margen de tiempo, energía y volumen semanal por debajo del objetivo
   const exp = NIV[ctx.perfil.nivel] >= 2;
   // Se decide con el descanso normal: descansar menos ahorra tiempo, no quita series
   const durN = () => minutos(items.map(({ par, ritmo, ...i }) => ({ ...i, descanso: descansoDe(ejercicio(i.ejId), ctx.perfil) })), ctx.perfil, factor);
-  if (exp && ctx.energia !== 'baja' && cabe && durN() <= tope) {
+  if (exp && !regreso && ctx.energia !== 'baja' && cabe && durN() <= tope) {
     const max = ctx.perfil.nivel === 'avanzado' && ctx.energia === 'alta' ? CFG.seriesMax : 4;
     for (let k = CFG.seriesBase + 1; k <= max; k++) for (const it of items) if (it.series === k - 1 && (v[it.grupo] || 0) + items.filter(x => x.grupo === it.grupo).reduce((a, x) => a + x.series, 0) < CFG.seriesSemanaMax - 2 && ejercicio(it.ejId).comp) { it.series = k; if (durN() > ctx.minutos) { it.series = k - 1; break; } it.extra = `${k} series: tienes experiencia, tiempo y ${Math.round(v[it.grupo] || 0)} series de ${GRUPOS[it.grupo].toLowerCase()} esta semana.`; }
   }
@@ -154,6 +177,9 @@ export function proponer(ctx) {
   for (const b of B) if (b.corto) notas.push(`${GRUPOS[b.g]}: con el equipo y las restricciones de hoy solo hay ${b.n} de ${b.total} ejercicios distintos.`);
   if (ctx.energia === 'baja') notas.push('Energía baja: 3 series por ejercicio, más margen y sin subir cargas.');
   if (parRepite(items, ctx.perfil)) notas.push('Alguna biserie repite músculo: es normal que salgan menos repeticiones. Con Torso o Brazos se alternan músculos opuestos.');
+  if (regreso) notas.push(regreso.hoy ? `Vuelves después de ${regreso.dias} días: 3 series por ejercicio y cargas algo menores. Hoy no pases de lo que levantabas.` : 'Primera semana de vuelta: 3 series por ejercicio.');
+  const estMin = dur(items), pruebasMin = estMin - dur(sinPruebas(items));
+  if (pruebasMin >= 3) notas.push(`Incluye unos ${pruebasMin} min para encontrar tus pesos. La próxima vez no hacen falta.`);
   const opciones = [];
   if (!cabe && items.length && !ctx.simple) {
     opciones.push({ id: 'ampliar', min: Math.ceil(completoMin / 5) * 5, t: `Usar ${Math.ceil(completoMin / 5) * 5} min`, d: 'La rutina completa, tal como está abajo' });
@@ -164,10 +190,10 @@ export function proponer(ctx) {
     }
   }
   if (!cabe && items.length && !ctx.simple) for (const [r, t] of [['corto', 'Descansar menos'], ['biserie', 'Hacer biseries']]) if (ctx.ritmo !== r && ctx.ritmo !== 'biserie') { const p = proponer({ ...ctx, ritmo: r, simple: true }); if (p.cabe) opciones.splice(1, 0, { id: 'ritmo', ritmo: r, t, d: `Los mismos ejercicios en ${p.estMin} min` }); }
-  return { foco: ctx.foco, n: F.n, minutos: ctx.minutos, energia: ctx.energia, items, bloques: B, estMin: dur(items), completoMin, cabe, corto: B.some(b => b.corto), opciones, notas, requiereAceptar: !cabe && items.length > 0 };
+  return { foco: ctx.foco, n: F.n, minutos: ctx.minutos, energia: ctx.energia, items, bloques: B, estMin, pruebasMin, regreso, completoMin, cabe, corto: B.some(b => b.corto), opciones, notas, requiereAceptar: !cabe && items.length > 0 };
 }
 /** Minutos de la rutina que son descanso: entre series, tras la aproximación y entre ejercicios. */
-export const minutosDescanso = (items, perfil) => Math.round((items.reduce((a, it) => a + (ejercicio(it.ejId, perfil)?.comp ? CFG.tiempo.seriesAprox * CFG.tiempo.descansoAprox : 0), 0) + unidades(items).reduce((a, u) => a + descansoUnidad(u), 0) + Math.max(0, unidades(items).length - 1) * transicionDe(items)) / 60);
+export const minutosDescanso = (items, perfil) => Math.round((items.reduce((a, it) => a + (it.ap ?? (ejercicio(it.ejId, perfil)?.comp ? CFG.tiempo.seriesAprox : 0)) * CFG.tiempo.descansoAprox, 0) + unidades(items).reduce((a, u) => a + descansoUnidad(u), 0) + Math.max(0, unidades(items).length - 1) * transicionDe(items)) / 60);
 export const tituloBloque = b => `${GRUPOS[b.g]}${b.dividido || b.parte > 1 ? ` · parte ${b.parte}` : ''} · ${b.n} de ${b.total}`;
 
 /** Sustitutos ordenados por parecido. Incluye los que requieren equipo no registrado, marcados. */

@@ -85,13 +85,13 @@ test('lista pegada', () => {
 test('la rutina nunca baja del mínimo por falta de tiempo', () => {
   for (const f of ['espalda', 'pecho', 'pierna', 'empuje', 'completo', 'biceps', 'hombros']) for (const m of [5, 20, 45, 75, 120]) {
     const p = P.proponer(ctx({ foco: f, minutos: m })); for (const b of p.bloques) assert.ok(b.n >= P.minimoBloque(b.g) && !b.dividido, `${f} ${m} ${JSON.stringify(b)}`);
-    assert.equal(p.requiereAceptar, !p.cabe); if (p.cabe) assert.ok(p.estMin <= m * 1.05 + 1); else { assert.equal(p.opciones[0].id, 'ampliar'); assert.ok(p.opciones[0].min >= p.completoMin); }
+    assert.equal(p.requiereAceptar, !p.cabe); if (p.cabe) assert.ok(p.estMin - p.pruebasMin <= m * 1.05 + 1); else { assert.equal(p.opciones[0].id, 'ampliar'); assert.ok(p.opciones[0].min >= p.completoMin); }
   }
 });
 test('con poco tiempo se sugiere un grupo que cabe completo', () => { for (const m of [30, 45, 60]) { const c = ctx({ minutos: m }), g = P.sugerirFoco(c), p = P.proponer({ ...c, foco: g.foco }); assert.ok(p.cabe && !p.corto, `${m} ${g.foco} ${p.completoMin}`); } });
 test('los descansos se incluyen en el tiempo y respetan lo ajustado', () => {
   const a = P.proponer(ctx({ minutos: 90 })), id = a.items[0].ejId, b = P.proponer(ctx({ minutos: 90, perfil: perfil({ descansos: { [id]: 240 } }) }));
-  assert.equal(b.items.find(i => i.ejId === id).descanso, 240); assert.ok(b.completoMin > a.completoMin); assert.ok(a.items.every(i => i.descanso >= 60)); assert.ok(P.minutosDescanso(a.items) > 10 && P.minutosDescanso(a.items) < a.completoMin);
+  assert.equal(b.items.find(i => i.ejId === id).descanso, 240); assert.ok(b.completoMin > a.completoMin); assert.ok(a.items.every(i => i.descanso >= 60)); assert.ok(P.minutosDescanso(a.items) > 10 && P.minutosDescanso(a.items) < a.estMin);
 });
 test('grupos pequeños 3, grandes 4, series 3–5, reps 6–12, en todos los focos', () => {
   const g = C.gimnasioNuevo('C', 'completo'); g.eq.mancuernas = gym().eq.mancuernas; g.eq.barra.barras = [{ p: 20 }]; g.discos.lista = [{ p: 10, n: 4 }];
@@ -197,4 +197,44 @@ test('mat: ejercicios nuevos solo si hay mat; con bandas suma opciones sin ancla
   const con = C.gimnasioNuevo('Casa', 'bandas'), ids = g => P.candidatos('abdomen', ctx({ gym: g })).map(e => e.id), sin = structuredClone(con); assert.ok(con.eq.mat.hay); sin.eq.mat.hay = false;
   assert.ok(ids(con).includes('dead_bug_banda') && ids(con).includes('bicicleta')); assert.ok(!ids(sin).some(i => ejercicio(i).eq.flat().includes('mat'))); assert.equal(EJERCICIOS.filter(e => e.eq.includes('mat') && e.carga === 'bw').length, 9); assert.equal(EJERCICIOS.filter(e => e.eq.includes('mat') && e.carga === 'banda').length, 10); assert.equal(EJERCICIOS.filter(e => e.carga === 'banda').length, 37);
   assert.ok(C.gimnasioNuevo('x', 'multi').eq.mancuernas && C.gimnasioNuevo('x', 'completo').eq.mancuernas);
+});
+
+// ---------- Etapa 1: el peso correcto ----------
+const GT = (u = 'kg') => { const g = C.gimnasioNuevo('A', 'completo'); C.rellenarTipico(g, u); return g; };
+/** Persona ficticia que puede hacer 10 repeticiones con L (Epley) y acepta todo lo que se le propone. */
+const puede = (v, L) => v ? Math.max(0, Math.min(60, Math.floor(30 * (L * 4 / 3 / v - 1)))) : 60;
+function sesionDe(e, ops, L, expos, at, o = {}) {
+  const hoy = []; for (let i = 0; i < 14 && hoy.filter(s => s.tipo === 'trabajo').length < 3; i++) { const r = recomendar({ ej: e, ops, estado: 'ok', perfil: { nivel: 'intermedio' }, rango: P.rangoDe(e, {}), previstas: 3, expos, hoy, energia: 'normal', ahora: at, ...o }), mx = puede(r.carga.v, L), reps = Math.min(r.reps, mx), m = mx - reps; hoy.push({ tipo: r.tipo, carga: r.carga, reps, real: m, margen: r.tipo === 'aprox' && m >= 5 ? m >= 10 ? 10 : 5 : Math.min(3, m), tecnica: 'buena' }); }
+  return { at, series: hoy, previstas: 3 };
+}
+test('calibración: seis ejercicios llegan a margen de 2 o menos a más tardar en la segunda sesión, sin series de menos de 6', () => {
+  const g = GT(); for (const [id, L] of [['jalon', 55], ['press_maquina', 50], ['press_banca_mancuernas', 22], ['curl_mancuernas', 13], ['remo_barra', 60], ['prensa', 120]]) {
+    const e = ejercicio(id), { ops } = C.opciones(e, g), expos = []; for (let k = 0; k < 2; k++) expos.push(sesionDe(e, ops, L, expos, AH + k * 7 * DIA)); const T = expos.map(x => x.series.filter(s => s.tipo === 'trabajo'));
+    assert.ok(T.some(t => t.at(-1).real <= 2), `${id}: ${JSON.stringify(T.map(t => t.map(s => [s.carga.v, s.reps, s.real])))}`); assert.ok(expos.flatMap(x => x.series).every(s => s.reps >= 6), id); }
+});
+test('si todas las series sobraron, la siguiente sesión vuelve a buscar en vez de repetir', () => {
+  const o = [10, 12, 14, 16, 18, 20, 22].map(par), r = rec({ ops: o, expos: [expo(ses3(par(14), 10, 3))] }); assert.equal(r.accion, 'subir'); assert.equal(r.carga.v, 16); assert.equal(r.tipo, 'aprox'); assert.equal(rec({ ops: o, expos: [expo(ses3(par(14), 10, 2))] }).accion, 'mantener'); assert.equal(rec({ ops: o, expos: [expo(ses3(par(14), 10, 3))], energia: 'baja' }).accion, 'mantener');
+});
+test('vuelta tras una pausa: baja según la duración y ese día no supera lo anterior', () => {
+  const o = [8, 10, 12, 14, 16, 18, 20, 22, 24].map(par), en = d => rec({ ops: o, expos: [expo(ses3(par(20), 10), d)] }).carga.v; assert.deepEqual([22, 60, 200].map(en), [18, 16, 14]);
+  const e = ejercicio('press_inclinado_mancuernas'), { ops: O } = C.opciones(e, GT()), antes = { at: AH - 49 * DIA, series: ses3(par(12), 10), previstas: 3 }, s = sesionDe(e, O, 30, [antes], AH); assert.ok(s.series.every(q => q.carga.v <= 12), JSON.stringify(s.series.map(q => q.carga.v)));
+  assert.equal(rec({ ops: o, expos: [expo(ses3(par(20), 10), 60)], hueco: 4 }).carga.v, 18); assert.equal(D.mayorHueco([{ id: 'a', inicio: AH - 9 * DIA, ejercicios: [{ series: ses3(par(8), 8) }] }], AH - 60 * DIA, AH), 51);
+  const m = C.opciones(ejercicio('jalon'), gym()).ops, r = d => recomendar({ ej: ejercicio('jalon'), ops: m, perfil: { nivel: 'intermedio' }, rango: [8, 12], expos: [expo(ses3(m[6], 10), d)], ahora: AH }); assert.equal(r(30).carga.pos, '6'); assert.equal(r(120).carga.pos, '4'); assert.doesNotMatch(r(120).motivo, /kg|%/);
+});
+test('otro gimnasio: parte de lo conocido, sin decir «Primera vez» ni mezclar récords', () => {
+  const A = GT(), B = GT(), pf = perfil(), s = D.sesionNueva({ perfil: pf, gym: A, prop: P.proponer(ctx({ gym: A, foco: 'espalda', minutos: 90 })), minutos: 90, ahora: AH - 5 * DIA }), x = s.ejercicios.find(q => q.ejId === 'jalon') || s.ejercicios[0], e = ejercicio(x.ejId), oA = C.opciones(e, A).ops, oB = C.opciones(e, B).ops, c = oA[9]; for (let i = 0; i < 3; i++) D.ponerSerie(s, x.id, ser(c, 10));
+  const k = C.clave(e, B); assert.notEqual(k, x.clave); assert.equal(D.exposiciones([s], k).length, 0); const R = D.referenciaOtro([s], x.ejId, k), r = recomendar({ ej: e, ops: oB, estado: 'ok', perfil: pf, rango: [8, 12], expos: [], referencia: R, ahora: AH }); assert.match(r.motivo, /^En A hacías/); assert.doesNotMatch(r.motivo, /Primera vez/); assert.ok(r.carga.v <= c.v * .7 + .01 && r.carga.v >= c.v * .5); assert.equal(r.tipo, 'aprox');
+  const lb = [25, 30, 35, 40, 45, 50].map(v => ({ k: 'par', v, u: 'lb' })), q = rec({ ops: lb, referencia: { carga: par(20), reps: 10, at: AH - 3 * DIA, lugar: 'A', libre: true } }); assert.equal(q.carga.v, 40); const m = C.opciones(ejercicio('jalon'), gym()).ops, z = recomendar({ ej: ejercicio('jalon'), ops: m, perfil: pf, rango: [8, 12], referencia: { carga: c, reps: 10, at: AH - DIA, lugar: 'A' }, ahora: AH }); assert.equal(z.carga.ix, 1); assert.match(z.motivo, /puede pesar distinto/);
+});
+test('hacer menos series no es rendir menos', () => {
+  const e = n => Array.from({ length: n }, () => ser(par(20), 10)); assert.notEqual(rec({ expos: [{ ...expo(e(5), 9), previstas: 5 }, { ...expo(e(4), 6), previstas: 4 }, expo([ser(par(20), 11), ser(par(20), 10), ser(par(20), 10)], 3)] }).accion, 'revisar');
+});
+test('tiempo: las pruebas se suman la primera vez y no alargan las estimaciones siguientes', () => {
+  const g = GT(), pf = perfil(), c = o => ctx({ gym: g, perfil: pf, foco: 'espalda', minutos: 60, ...o }), a = P.proponer(c({})); assert.ok(a.pruebasMin >= 8 && a.cabe && a.notas.some(n => /encontrar tus pesos/.test(n)));
+  const mk = d => { const s = D.sesionNueva({ perfil: pf, gym: g, prop: { ...a, items: P.sinPruebas(a.items), estMin: a.completoMin }, minutos: 60, ahora: AH - d * DIA }); for (const x of s.ejercicios) { for (let i = 0; i < 5; i++) D.ponerSerie(s, x.id, ser(par(8), 8, 3, { tipo: 'aprox' })); for (let i = 0; i < x.previstas; i++) D.ponerSerie(s, x.id, ser(par(8), 10)); } D.cerrarSesion(s, s.inicio + (a.completoMin + 4 * 4 * 77 / 60) * 6e4); return s; };
+  const f = P.factorTiempo([mk(9), mk(5)]); assert.ok(Math.abs(f - 1) < .06, f); assert.equal(P.proponer(c({ sesiones: [mk(9)] })).items.filter(i => i.ap > 1).length, 0);
+});
+test('ayer es ayer aunque hayan pasado 11 horas; tras una pausa no hay series extra', () => {
+  assert.equal(P.diasEntre(new Date(2026, 9, 5, 20), new Date(2026, 9, 6, 7)), 1); const g = GT(), s = d => { const z = D.sesionNueva({ perfil: perfil(), gym: g, prop: P.proponer(ctx({ gym: g, minutos: 90 })), minutos: 90, ahora: AH - d * DIA }); z.ejercicios.forEach(x => [1, 2, 3].forEach(() => D.ponerSerie(z, x.id, ser(par(10), 10)))); return z; };
+  const p = P.proponer(ctx({ gym: g, minutos: 90, sesiones: [s(43)] })); assert.equal(p.regreso.dias, 43); assert.ok(p.items.every(i => i.series === 3)); assert.ok(P.proponer(ctx({ gym: g, minutos: 90, sesiones: [s(9)] })).items.some(i => i.series > 3)); assert.equal(P.vuelta([s(50), s(3)], AH).hoy, false);
 });
