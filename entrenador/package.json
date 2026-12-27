@@ -8,6 +8,7 @@
     "probar": "node --test tests/reglas.test.mjs",
     "probar:ui": "node tests/ui.mjs",
     "servir": "node servir.mjs",
+    "web": "node construir.mjs && rm -rf ../docs/entrenador && cp -r dist/web ../docs/entrenador",
     "demo": "node demo/generar.mjs"
   },
   "devDependencies": {

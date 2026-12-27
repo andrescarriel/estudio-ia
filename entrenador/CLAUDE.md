@@ -5,6 +5,7 @@ App independiente del plugin de la raíz. JavaScript sin dependencias en ejecuci
 - `src/config.js` parámetros y versiones · `catalogo.js` ejercicios y guías · `figuras.js` ilustraciones SVG · `cargas.js` inventario y tablas · `motor.js` siguiente carga · `plan.js` sesión, semana, tiempo y sustitutos · `mapa.js` mapa muscular · `datos.js` sesiones, progreso, importar/exportar · `almacen.js` persistencia · `nube.js` copia antigua en la cuenta (no se ofrece) · `lector.js` OCR · `ui-*.js` interfaz.
 - `construir.mjs` quita `import`/`export` y envuelve cada módulo. Exporta **un nombre por línea** (`export const A = …;`) y respeta `ORDEN`.
 - Tras cualquier cambio: `npm run probar`, `npm run construir`, `npm run probar:ui`.
+- `npm run web` copia `dist/web` a `docs/entrenador` del repositorio (GitHub Pages: `https://andrescarriel.github.io/estudio-ia/entrenador/`). Ahí es público: nunca datos reales. No cambies esa ruta ni el nombre de la base: ahí vive el historial de cada persona.
 - Si cambias una regla de carga, sube `VERSION_REGLAS`; si cambias la forma de los datos, sube `VERSION_ESQUEMA` y migra en `validar`.
 
 Reglas que no se rompen:
