@@ -2,7 +2,7 @@
 
 App independiente del plugin de la raíz. JavaScript sin dependencias en ejecución; un solo código para dos salidas (`dist/artefacto`, `dist/web`).
 
-- `src/config.js` parámetros y versiones · `catalogo.js` ejercicios y guías · `figuras.js` ilustraciones SVG · `cargas.js` inventario y tablas · `motor.js` siguiente carga · `plan.js` sesión, semana, tiempo y sustitutos · `mapa.js` mapa muscular · `datos.js` sesiones, progreso, importar/exportar · `almacen.js` persistencia · `nube.js` copia opcional · `lector.js` OCR · `ui-*.js` interfaz.
+- `src/config.js` parámetros y versiones · `catalogo.js` ejercicios y guías · `figuras.js` ilustraciones SVG · `cargas.js` inventario y tablas · `motor.js` siguiente carga · `plan.js` sesión, semana, tiempo y sustitutos · `mapa.js` mapa muscular · `datos.js` sesiones, progreso, importar/exportar · `almacen.js` persistencia · `nube.js` copia antigua en la cuenta (no se ofrece) · `lector.js` OCR · `ui-*.js` interfaz.
 - `construir.mjs` quita `import`/`export` y envuelve cada módulo. Exporta **un nombre por línea** (`export const A = …;`) y respeta `ORDEN`.
 - Tras cualquier cambio: `npm run probar`, `npm run construir`, `npm run probar:ui`.
 - Si cambias una regla de carga, sube `VERSION_REGLAS`; si cambias la forma de los datos, sube `VERSION_ESQUEMA` y migra en `validar`.
@@ -19,6 +19,7 @@ Reglas que no se rompen:
 - La semana (`sugerirFoco`, `ordenar`, `planSemana`) usa rutinas de `FOCOS`; si un músculo no entra o espera más de 7 días, se dice y se ofrece el cambio más pequeño que lo resuelve. Una falta se explica en una frase, sin culpa.
 - Tras una pausa nunca se pasa ese día de la carga anterior, y no hay series extra.
 - Una serie se guarda con un toque en «¿cuántas más podías?»; siempre con «limpia» a la vista, «Deshacer» y 700 ms sin repetir.
+- El respaldo es un archivo (`A.exportar`, «Abrir mi archivo»), sin cuenta. Nunca prometer guardado automático en archivo; si `downloads` da `null` (visitas al enlace desde fuera), `S.sinArchivos` cambia los textos a copiar.
 - Tipografía solo con los tokens de `:root` en `estilo.css`: Barlow Condensed 700–800 en títulos, récords y métricas de portada; Inter en lo demás; pesos, repeticiones, series y cronómetros en Inter tabular. Nada de `px` en letras, ni mayúsculas sostenidas. Las preguntas usan `h2.preg` (16/600).
 - La técnica se abre siempre con ícono (i) y el texto «Cómo se hace». En la serie, carga, repeticiones y botón deben verse sin desplazar.
 - En el visor de artefactos, `fetch` recibe texto, no objetos `URL`; no hay `alert`, `<a download>` ni service worker.

@@ -13,7 +13,7 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | Mínimo de 4 y 3 ejercicios por grupo con 20, 45 y 75 min; descansos visibles y ajustables | Pasó, emulado | Mismo código |
 | Principiante desactivado, también en perfiles ya guardados | Pasó, emulado | Mismo código |
 | Memoria: conexión cortada, base que no abre, sin espacio | Pasó, fallos simulados | Mismo código |
-| Memoria bloqueada; cuenta sin permiso de copia | No aplica | Pasó, fallos simulados |
+| Memoria bloqueada; visita sin permiso de descarga | No aplica | Pasó, fallos simulados: se copia como texto y se recupera |
 | Equipo ausente, «Me quedan 10 min» | Pasó, emulado | Mismo código |
 | Subida rechazada; 22 kg propuestos y 20 × 10 hechos | Pasó, emulado | Mismo código |
 | Doble toque, cierre tras la segunda serie, fallo de escritura | Pasó, emulado | Mismo código |
@@ -38,5 +38,8 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | Guardado al reabrir | Pasó, emulado | Pasó, visor |
 | Exportar | Pasó, emulado | Pasó con descarga simulada |
 | Abrir sin conexión | Pasó por localhost | No aplica |
-| Copia privada en la cuenta | No aplica | Pasó, servicio simulado |
+| Copia antigua en la cuenta (ya no se ofrece) | No aplica | Pasó, servicio simulado |
+| Crear perfil, guardar archivo, abrirlo en un navegador vacío y seguir entrenando | Pasó | Abrir y pegar: pasó. Descargar: solo simulado |
+| Archivos generados por 1.0, 1.1, 1.2, 1.3, 1.4.1 y 1.7.1 | Pasó: se abren, retoman la sesión y registran otra serie | Mismo código |
+| Menú Compartir en la app instalada en iPhone | Simulado | No aplica |
 | iPhone o Android físico, cámara real, foto real de placas, bloqueo real de pantalla | **Sin verificar** | **Sin verificar** |

@@ -70,11 +70,11 @@ export function pintar() {
   const f = document.activeElement?.id, y = scrollY, hy = document.querySelector('.hoja')?.scrollTop;
   const donde = { main: S.vista + (S.p.id || ''), '.hoja': S.hoja ? S.hoja.id + (S.hoja.p.id || '') : '' }, abiertas = Object.keys(donde).map(z => [z, antes[z] === donde[z] ? new Map(secciones(z).map(([d, k]) => [k, d.open])) : new Map()]); const misma = antes['.hoja'] === donde['.hoja']; antes = donde;
   const sinNav = S.vista === 'entreno' || S.vista === 'alta';
-  let cuerpo; try { cuerpo = V[S.vista](); } catch (e) { console.error(e); cuerpo = `<h1>Algo falló al mostrar esta pantalla</h1><p>Tus datos guardados no cambiaron.</p><p class="mut">${h(e.message)}</p><div class="pila">${btn('ir', 'Volver a Hoy', { x: 'hoy', c: 'p' })}${btn('exportar', 'Guardar mi progreso')}</div>`; }
+  let cuerpo; try { cuerpo = V[S.vista](); } catch (e) { console.error(e); cuerpo = `<h1>Algo falló al mostrar esta pantalla</h1><p>Tus datos guardados no cambiaron.</p><p class="mut">${h(e.message)}</p><div class="pila">${btn('ir', 'Volver a Hoy', { x: 'hoy', c: 'p' })}${btn('exportar', rotArchivo())}</div>`; }
   const conNube = nube.disponible && S.perfil?.copiaNube && nube.estado !== 'error';
-  const temporal = S.al?.temporal && !conNube ? `<div class="aviso r" role="alert"><b>Aquí no se guarda tu progreso.</b> Este navegador bloquea la memoria de la página: si cierras, se pierde. Suele pasar en ventanas privadas o al abrir el enlace dentro de otra app, como WhatsApp o Instagram. Ábrelo en Safari o Chrome normal.<div class="fila" style="margin-top:8px">${nube.disponible && S.perfil ? btn('nubeSi', 'Guardar en mi cuenta de Claude', { c: 'p' }) : ''}${S.perfil ? btn('exportar', 'Exportar ahora') : ''}${btn('recargarApp', 'Probar otra vez')}</div></div>`
+  const temporal = S.al?.temporal && !conNube ? `<div class="aviso r" role="alert"><b>Aquí no se guarda tu progreso.</b> Este navegador bloquea la memoria de la página: si cierras, se pierde. Suele pasar en ventanas privadas o al abrir el enlace dentro de otra app, como WhatsApp o Instagram. Ábrelo en Safari o Chrome normal.<div class="fila" style="margin-top:8px">${S.perfil ? btn('exportar', rotArchivo(), { c: 'p' }) : ''}${btn('recargarApp', 'Probar otra vez')}</div></div>`
     : S.al?.desvio ? `<div class="aviso r" role="alert"><b>Tu historial no respondió al abrir.</b> No se borró. Lo que registres ahora se guarda y se unirá después.<div class="fila" style="margin-top:8px">${btn('recargarApp', 'Volver a cargar', { c: 'p' })}</div></div>` : '';
-  const cfg = porGuardar.size ? `<div class="aviso r" role="alert" id="cfg-pendiente"><b>Hay cambios sin guardar.</b> ${S.lleno ? 'El teléfono no tiene espacio para esta página. Libera espacio y toca Reintentar.' : 'Siguen en pantalla. Toca Reintentar antes de cerrar.'}<div class="fila" style="margin-top:8px">${btn('reintentarCfg', 'Reintentar', { c: 'p' })}${S.perfil ? btn('exportar', 'Exportar ahora') : ''}</div></div>` : '';
+  const cfg = porGuardar.size ? `<div class="aviso r" role="alert" id="cfg-pendiente"><b>Hay cambios sin guardar.</b> ${S.lleno ? 'El teléfono no tiene espacio para esta página. Libera espacio y toca Reintentar.' : 'Siguen en pantalla. Toca Reintentar antes de cerrar.'}<div class="fila" style="margin-top:8px">${btn('reintentarCfg', 'Reintentar', { c: 'p' })}${S.perfil ? btn('exportar', rotArchivo()) : ''}</div></div>` : '';
   const fallo = S.fallo ? `<div class="aviso r" role="alert" id="pendiente"><b>Pendiente de guardar.</b> Tu dato sigue en pantalla; aún no quedó escrito en el teléfono.<div class="fila" style="margin-top:8px">${btn('reintentar', 'Reintentar')}${btn('rescatar', 'Rescatar JSON')}</div></div>` : '';
   app.innerHTML = `${typeof cuerpo === 'object' ? cuerpo.cab || '' : ''}<main tabindex="-1" class="${sinNav ? 'ses' : ''}">${temporal}${cfg}${fallo}${typeof cuerpo === 'object' ? cuerpo.html : cuerpo}</main>${sinNav ? '' : `<nav aria-label="Principal"><div>${NAV.map(([v, t]) => `<button type="button" data-a="ir" data-x="${v}"${RAIZ[S.vista] === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg>${t}</button>`).join('')}</div></nav>`}${S.hoja ? `<div class="velo" data-a="velo"><section class="hoja" tabindex="-1" role="dialog" aria-modal="true" aria-label="${h(S.hoja.t || HOJAS[S.hoja.id].t)}"><div class="cab"><h2>${h(typeof HOJAS[S.hoja.id].t === 'function' ? HOJAS[S.hoja.id].t(S.hoja.p) : HOJAS[S.hoja.id].t)}</h2>${btn('cerrar', 'Cerrar', { c: 'g' })}</div>${HOJAS[S.hoja.id].v(S.hoja.p)}</section></div>` : ''}`;
   document.body.style.overflow = S.hoja ? 'hidden' : '';
@@ -111,14 +111,20 @@ A.recargarApp = () => location.reload();
 
 // ---------- Exportar ----------
 export const textoExport = () => JSON.stringify(exportar({ perfil: S.perfil, gimnasios: S.gyms, sesiones: S.sesiones, borrador: S.bor }));
-HOJAS.json = { t: 'Tu progreso en texto', v: p => `<p>Copia todo y guárdalo en un archivo o una nota privada. Contiene datos personales legibles.</p><textarea id="json-txt" readonly rows="8">${h(p.txt)}</textarea>${btn('copiarJson', 'Copiar todo', { c: 'p an' })}` };
-A.copiarJson = async () => { const t = document.getElementById('json-txt'); try { await navigator.clipboard.writeText(t.value); aviso('Copiado'); } catch { t.focus(); t.select(); aviso('Mantén presionado el texto y elige Copiar'); } };
+/** Quien entra al enlace de Claude desde fuera de la cuenta dueña no puede descargar: se ofrece copiar, sin prometer un archivo. */
+export const rotArchivo = () => S.sinArchivos ? 'Copiar mi progreso' : 'Guardar mi archivo';
+export const ultimoArchivo = () => S.app.archivos?.[S.perfil?.id] || (S.perfiles.length === 1 && S.app.ultimoRespaldo) || 0;
+export const marcarArchivo = (id, t) => { S.app.archivos = { ...S.app.archivos, [id]: t }; guardarApp(); };
+export const DONDE = 'En iPhone queda en Archivos, carpeta Descargas; en Android, en Descargas. Contiene datos personales legibles.';
+HOJAS.json = { t: 'Tu progreso en texto', v: p => `<p>${S.sinArchivos ? 'Este enlace no deja guardar archivos a quien entra desde otra cuenta o sin cuenta. ' : ''}Copia todo y pégalo en una nota privada. Para recuperarlo: «Abrir mi archivo» y pega el texto. Contiene datos personales legibles.</p><textarea id="json-txt" readonly rows="8">${h(p.txt)}</textarea>${btn('copiarJson', 'Copiar todo', { c: 'p an' })}` };
+A.copiarJson = async () => { const t = document.getElementById('json-txt'); try { await navigator.clipboard.writeText(t.value); marcarArchivo(S.perfil.id, Date.now()); aviso('Copiado. Pégalo en una nota'); } catch { t.focus(); t.select(); aviso('Mantén presionado el texto y elige Copiar'); } };
 A.exportar = async () => {
   if (!S.perfil) return; const txt = textoExport(), nombre = nombreArchivo(S.perfil);
   try {
-    if (enArtefacto()) { const d = await Promise.race([globalThis.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 5000))]); if (!d) throw new Error('sin descarga'); await d.save({ filename: nombre, data: txt }); }
+    if (enArtefacto()) { const d = await Promise.race([globalThis.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 5000))]); if (!d) { S.sinArchivos = true; throw new Error('sin descarga'); } try { await d.save({ filename: nombre, data: txt }); } catch { return aviso('No se guardó el archivo', ['rescatar', 'Copiar texto']); } }
+    else if (navigator.standalone && navigator.canShare?.({ files: [new File([txt], nombre, { type: 'application/json' })] })) { try { await navigator.share({ files: [new File([txt], nombre, { type: 'application/json' })] }); } catch (e) { if (e.name === 'AbortError') return; throw e; } } // app en la pantalla de inicio del iPhone
     else { const u = URL.createObjectURL(new Blob([txt], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
-    S.app.ultimoRespaldo = Date.now(); guardarApp(); aviso(`Respaldo listo: ${nombre}`, ['rescatar', 'Ver texto']);
+    marcarArchivo(S.perfil.id, Date.now()); if (S.hoja?.id === 'archivo') cerrarHoja(); else if (S.vista === 'hoy' || S.vista === 'perfil') pintar(); aviso(`Búscalo en Descargas: ${nombre}`, ['rescatar', 'Ver texto']);
   } catch { abrirHoja('json', { txt }); }
 };
 
@@ -142,18 +148,20 @@ export async function arrancar() {
   S.al.alEscribir(ops => { const mias = ops.filter(([k]) => /^gym:/.test(k) || S.perfiles.some(p => p.copiaNube && k.includes(p.id))); if (mias.length) encolar(mias); });
   try { navigator.storage?.persist?.(); } catch { /* opcional */ }
   pintar();
-  if (await iniciarNube(() => { const n = document.getElementById('est-nube'); if (n) n.textContent = nube.estado; })) await sincronizar();
+  if (enArtefacto()) globalThis.claude.use('downloads').then(d => { if (!d) { S.sinArchivos = true; if (!S.hoja && ['hoy', 'perfil', 'progreso'].includes(S.vista)) pintar(); } }).catch(() => {});
+  // La copia en la cuenta ya no se ofrece: solo sigue para quien la activó antes. Nadie más toca su cuenta.
+  if (S.perfiles.some(p => p.copiaNube) && await encenderNube()) await sincronizar();
 }
+const encenderNube = () => iniciarNube(() => { const n = document.getElementById('est-nube'); if (n) n.textContent = nube.estado; });
 /** Trae de la copia privada lo que falte aquí o sea más reciente. */
 export async function sincronizar(todo) {
   const activos = S.perfiles.some(p => p.copiaNube); let r; try { if (!activos && S.perfiles.length && !todo) return pintar(); r = await leerNube(); } catch { return; }
   if (!r.length) { nube.activa = !!S.perfil?.copiaNube; return pintar(); }
-  if (!S.perfiles.length && !todo) { S.nubeHallada = r.filter(([k]) => k.startsWith('perfil:')).length; return pintar(); }
   const ops = []; for (const [k, v] of r) { const l = await S.al.leer(k); if (!l || (v.updatedAt || v.at || 0) > (l.updatedAt || l.at || 0)) ops.push([k, v]); }
   if (ops.length) { await S.al.lote(ops); const act = S.perfil?.id; await recargar(); if (!S.ses || S.vista !== 'entreno') await cargarPerfil(act || S.perfiles[0]?.id); if (S.vista === 'alta' && S.perfil) S.vista = 'hoy'; }
   nube.activa = !!S.perfil?.copiaNube; pintar();
 }
-A.recuperarNube = async () => { S.nubeHallada = 0; await sincronizar(true); aviso('Copia recuperada'); };
+A.recuperarNube = async () => { aviso('Buscando tu copia…'); const n = S.perfiles.length; if (await encenderNube()) await sincronizar(true); if (S.perfiles.length > n) { S.hoja = null; ir('hoy'); aviso('Copia recuperada'); } else aviso('No encontré una copia que falte aquí'); };
 
 export function escuchar() {
   try { marca = !!history.state?.eh; } catch { /* opcional */ } decir('');

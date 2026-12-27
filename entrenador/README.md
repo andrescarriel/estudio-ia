@@ -63,9 +63,12 @@ Instrucción para que Claude la extraiga de una foto: *«Lee las placas de esta 
 
 - Se guardan en el navegador (IndexedDB; si no responde, localStorage, y al volver se unen los dos). Si el navegador bloquea ambos, la app avisa «Aquí no se guarda tu progreso»: pasa en ventanas privadas o dentro de otras apps; ábrela en Safari o Chrome.
 - Los perfiles de un dispositivo están separados, pero **no son cuentas protegidas**.
-- En el artefacto hay una **copia privada opcional** en tu cuenta de Claude, apagada por defecto. Quien entra por un enlace público desde otra cuenta puede no tener permiso para guardarla; la app lo comprueba antes de activarla. Al activarla, tu historial sale del dispositivo hacia tu espacio privado.
+- **Tu archivo** es la forma de volver: «Guardar mi archivo» (al crear el perfil, al cerrar cada entrenamiento y en Perfil) y «Abrir mi archivo» en la primera pantalla. Lleva perfil, preferencias, gimnasios e historial. En iPhone queda en Archivos, carpeta Descargas; en Android, en Descargas.
+- Safari no permite que una página lea o escriba archivos sola: hace falta un toque. Mientras tanto, el navegador guarda cada serie.
+- En el enlace de Claude, quien entra desde otra cuenta o sin cuenta **no puede descargar archivos**: la app lo dice y ofrece copiar el progreso como texto. La versión `dist/web` en una dirección propia no tiene ese límite.
+- La copia en la cuenta de Claude ya no se ofrece. Sigue funcionando para quien la activó antes.
 - El respaldo JSON contiene datos personales legibles.
-- iPhone y algunos navegadores pueden borrar datos de sitios sin uso. Exporta con frecuencia o activa la copia privada.
+- iPhone y algunos navegadores pueden borrar datos de sitios sin uso. Guarda tu archivo con frecuencia.
 
 ## Pruebas
 
