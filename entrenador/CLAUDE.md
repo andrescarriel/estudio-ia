@@ -10,6 +10,7 @@ App independiente del plugin de la raíz. JavaScript sin dependencias en ejecuci
 Reglas que no se rompen:
 - Nunca convertir una posición de placa en kilos ni recomendar una carga fuera del inventario. Lo típico (`TIPICO`, `tipico`, `tip`) es un punto de partida: se marca «por revisar», se muestra con ≈ y nunca pisa lo registrado.
 - La rutina propuesta nunca baja de 4 ejercicios por grupo grande y 3 por pequeño por falta de tiempo.
+- Las explicaciones son una guía general y simple para quien ya entrena, no un entrenador personal: colocación, dos errores y cuándo parar. Lo básico (`BASICO`) y el detalle largo salen solo con el modo principiante.
 - Principiante desactivado salvo que la persona lo active (`principianteElegido`).
 - Mostrar «Serie guardada» solo cuando la escritura terminó.
 - Sin datos personales reales en código, demos o pruebas. Sin fotos guardadas. Nada sale del dispositivo sin que la persona lo active.

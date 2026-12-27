@@ -695,6 +695,8 @@ b('extension_triceps_banda', 'Extensión de tríceps hacia abajo con banda', 'tr
 export const EJERCICIOS = X;
 const PORID = Object.fromEntries(X.map(x => [x.id, x]));
 export const ejercicio = (id, perfil) => PORID[id] || (perfil?.personalizados || []).find(x => x.id === id) || null;
+// Lo que ya sabe quien entrena: solo se muestra con el modo principiante activado.
+export const BASICO = [MANC, MANC_SUELO, PLACAS, PISAR, MAT];
 export const PARAR = 'Para si aparece dolor nuevo o punzante, hormigueo, mareo, o si ya no puedes controlar el regreso.';
 export const RESPIRA = { ida: ['Suelta el aire', 'Toma aire'], vuelta: ['Toma aire', 'Suelta el aire'] };
 /** Texto de respiración de una fase: 0 Inicio, 1 Movimiento, 2 Final, 3 Regreso */

@@ -41,6 +41,8 @@ Arriba, en **Hoy**, eliges cómo descansar en toda la rutina, con los minutos de
 
 Durante la sesión se cambia tocando el reloj bajo la imagen del ejercicio.
 
+Las explicaciones son una guía general y simple para quien ya entrena; no reemplazan a un entrenador ni a un profesional de la salud.
+
 El modo principiante viene desactivado. Se activa en **Perfil → Editar mis datos**.
 
 Puedes tener varios lugares. Cada máquina lleva su historial; las mancuernas se comparan entre lugares cuando la unidad es la misma.
