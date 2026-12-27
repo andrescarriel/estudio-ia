@@ -1,0 +1,40 @@
+# Casa al día
+
+Memoria privada de la casa: qué hay, cuándo se compró, cuánto dura y qué falta reponer. Implementa la primera versión del plan «Memoria de Casa». Es independiente del plugin estudio-ia, de LÜM y de Estantiva.
+
+| Carpeta | Qué contiene |
+|---|---|
+| `web/nucleo.js` | Reglas del inventario, sin pantalla ni red |
+| `web/app.js`, `estilo.css`, `index.html` | Pantalla. Se publican como artifact privado |
+| `esquemas/import-v1.json`, `ejemplos/` | Contrato JSON v1 y muestras ficticias |
+| `pruebas/` | Aceptación (apartado 10 del plan) y recorridos en un teléfono simulado |
+
+```bash
+node --test casa-al-dia/pruebas/nucleo.test.js
+```
+```bash
+node casa-al-dia/pruebas/pantalla.e2e.js
+```
+
+## Decisiones
+
+1. **Artifact privado en vez de FastAPI y SQLite.** Se abre ya en el celular, sin servidor ni costo mensual. A cambio, necesita la cuenta de Claude y conexión, y el espacio es de 100 MB y 25.000 documentos.
+2. **Una confirmación es un documento que no se edita.** La base no tiene transacciones, así que un registro de 20 productos se guarda entero o no se guarda. Las existencias se calculan siempre desde el historial.
+3. **Identificadores repetibles.** El mismo archivo produce el mismo identificador, y un reintento de red escribe en el mismo sitio. Deshacer agrega `rev-<id>`; no borra.
+4. **Un solo saldo por producto para toda la casa.** El plan lo separa por ubicación. Aquí el lugar es una etiqueta para no preguntar «¿de dónde lo sacaste?» en cada toque. Por eso el recuento pide el total de la casa.
+5. **Si un período empieza en cero, el tiempo corre desde que volvió a haber.** Así aprende quien solo toca «Se acabó».
+6. **La fecha prevista parte del último recuento**, no del día en que se mira.
+7. **Libras y onzas** se aceptan además de las unidades del contrato v1. Las onzas no se convierten, porque pueden ser peso o volumen.
+8. **Vencimientos:** se guardan y se exportan, sin alertas, como pide el plan para esta etapa.
+
+## Datos y mudanza a un servidor
+
+Colecciones: `registros/<id>` (`t`, `at`, `rec`, `src`, `lines`), `productos/<id>` (cambios hechos a mano) y `lista/<id>`. Los tipos de movimiento son los del plan (`PURCHASE`, `COUNT`, `CONSUMED`, `WASTE`, `REVERSAL`…). Cantidades en milésimas enteras y dinero en centavos.
+
+«Más > Traer o llevar datos > Descargar todo» entrega esas tres colecciones completas. En el modelo del plan, cada registro es un `import_batch` y cada línea un `stock_event`; `d` define la presentación y `al` es el alias confirmado. Conviene mudarse antes de unos 5.000 registros; la app avisa al pasar de 4.000.
+
+## Pruebas del plan que no aplican a esta versión
+
+- **8, segunda parte:** lotes con vencimientos distintos. No hay lotes todavía.
+- **9:** contenedor, SQLite, acceso sin contraseña y CSRF. El acceso lo controla Claude.
+- **10:** RAM y CPU del servidor. Sí se midió el cálculo con 2.000 productos y 50.000 movimientos.

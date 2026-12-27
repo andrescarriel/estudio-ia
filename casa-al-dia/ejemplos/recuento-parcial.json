@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "operation": "count",
+  "source": "ai_photo",
+  "occurred_at": "2026-12-30T09:00:00-05:00",
+  "items": [
+    {"name": "Papel higiénico", "quantity": "8", "quantity_unit": "roll", "location": "Baño"},
+    {"name": "Arroz blanco", "quantity": "1", "quantity_unit": "package", "content_value": "500", "content_unit": "g", "location": "Despensa"},
+    {"name": "Detergente", "quantity": null, "quantity_unit": "package", "needs_review": true}
+  ]
+}

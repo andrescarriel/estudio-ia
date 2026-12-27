@@ -1,0 +1,4 @@
+nombre,cantidad,unidad,tamaño,unidad_tamaño,marca,unidades_por_paquete,ubicacion,precio_total,moneda,vencimiento
+Arroz blanco,2,paquete,500,g,,,Despensa,2.40,USD,
+Papel higiénico,1,paquete,,,,12,Baño,,USD,
+Queso,"0,5",kg,,,,,Refrigerador,3.10,USD,2027-01-15

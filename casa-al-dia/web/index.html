@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Casa al día</title>
+<meta name="claude:search" content="App para el hogar que recuerda qué hay en casa, cuándo se compró y qué falta reponer. Se registra con una foto, una frase o tocando un producto, y se revisa antes de guardar. Tiene tres pestañas, Inicio, Mi casa y Comprar, con una despensa dibujada sobre fondo amarillo. También: inventario doméstico, despensa, lista de compras.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main id="main" tabindex="-1"><p class="cargando">Abriendo tu casa…</p></main>
+<div id="aviso" role="status" aria-live="polite"></div>
+<nav id="barra" aria-label="Secciones" hidden>
+  <button data-a="tab" data-v="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+  <button data-a="tab" data-v="casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M8 12V8h3v4M14 20v-4h3v4"/></svg>Mi casa</button>
+  <button data-a="tab" data-v="comprar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1.5 11h-11zM9 9V7a3 3 0 0 1 6 0v2"/></svg>Comprar</button>
+  <button class="mas" data-a="registrar">+ Registrar</button>
+</nav>
+<script src="nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

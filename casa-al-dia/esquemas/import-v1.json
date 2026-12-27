@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Casa al día: entrada v1 (Memoria de Casa schema_version 1)",
+  "type": "object",
+  "required": ["schema_version", "items"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["intake", "count"]},
+    "source": {"enum": ["manual", "ai_photo", "ai_text", "lum_export", "csv", "other"]},
+    "external_id": {"type": ["string", "null"], "maxLength": 100},
+    "occurred_at": {"type": ["string", "null"]},
+    "intake_type": {"enum": ["purchase", "gift", "other"]},
+    "currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
+    "items": {"type": "array", "minItems": 1, "maxItems": 500, "items": {"$ref": "#/$defs/item"}}
+  },
+  "$defs": {
+    "decimal": {"type": ["string", "null"], "pattern": "^\\d{1,9}(\\.\\d{1,3})?$"},
+    "item": {
+      "type": "object",
+      "required": ["name", "quantity"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 120},
+        "brand": {"type": ["string", "null"], "maxLength": 60},
+        "quantity": {"$ref": "#/$defs/decimal"},
+        "quantity_unit": {"enum": ["package", "piece", "roll", "g", "kg", "ml", "l", "lb"]},
+        "content_value": {"$ref": "#/$defs/decimal"},
+        "content_unit": {"enum": ["g", "kg", "ml", "l", "lb", "oz", null]},
+        "units_per_pack": {"type": ["integer", "null"], "minimum": 1, "maximum": 1000},
+        "barcode": {"type": ["string", "null"], "pattern": "^\\d{6,14}$"},
+        "location": {"type": ["string", "null"], "maxLength": 40},
+        "price_total": {"type": ["string", "null"], "pattern": "^\\d{1,8}(\\.\\d{1,2})?$"},
+        "expires_on": {"type": ["string", "null"], "format": "date"},
+        "needs_review": {"type": "boolean"}
+      }
+    }
+  }
+}

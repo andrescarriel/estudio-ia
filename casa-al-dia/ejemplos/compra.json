@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "operation": "intake",
+  "source": "lum_export",
+  "external_id": "demo-2026-12-26-001",
+  "occurred_at": "2026-12-26T15:20:00-05:00",
+  "intake_type": "purchase",
+  "currency": "USD",
+  "items": [
+    {"name": "Arroz blanco", "brand": null, "quantity": "2", "quantity_unit": "package", "content_value": "500", "content_unit": "g", "units_per_pack": null, "barcode": null, "location": "Despensa", "price_total": "2.40", "expires_on": null},
+    {"name": "Papel higiénico", "quantity": "1", "quantity_unit": "package", "units_per_pack": 12, "content_value": null, "content_unit": null, "location": "Baño"},
+    {"name": "Detergente", "quantity": "1", "quantity_unit": "package", "content_value": null, "content_unit": null}
+  ]
+}

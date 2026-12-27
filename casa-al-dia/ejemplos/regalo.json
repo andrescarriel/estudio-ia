@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "operation": "intake",
+  "source": "manual",
+  "intake_type": "gift",
+  "items": [
+    {"name": "Agua", "quantity": "6", "quantity_unit": "package"}
+  ]
+}
