@@ -20,6 +20,9 @@ export const fig = (id, o = {}) => `<span class="fig">${dibujar(id, { t: .5, tit
 const ICO_I = '<svg class="ico-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M12 11v6.2M12 6.6v.6"/></svg>';
 /** Todo lo que abre la explicación de un ejercicio lleva el mismo icono: en la imagen y en el botón. */
 export const figInfo = id => `<button type="button" class="fig" data-a="tecnica" data-x="${id}" aria-label="Cómo se hace: ${h(ejercicio(id)?.n || '')}">${fig(id)}${ICO_I}</button>`;
+const ICO_R = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
+/** Descanso del ejercicio en curso; abre el selector de ritmo. */
+export const btnDescanso = t => `<button type="button" class="info rel" data-a="hoja" data-x="ritmo" aria-label="Descanso ${t}. Cambiar">${ICO_R}${t}</button>`;
 export const btnInfo = (id, c = '') => ejercicio(id)?.guia ? `<button type="button" class="info ${c}" data-a="tecnica" data-x="${id}">${ICO_I}Cómo se hace</button>` : '';
 export const conInfo = f => `<span class="fig">${f}${ICO_I}</span>`;
 export const figEq = (id, o = {}) => `<span class="fig">${dibujarEquipo(id, { titulo: '', ...o })}</span>`;

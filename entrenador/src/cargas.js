@@ -10,6 +10,7 @@ export function gimnasioNuevo(n = 'Mi gimnasio', plantilla = 'multi') {
   const manc = () => { g.eq.mancuernas = { hay: true, confirmadas: false, unidad: 'kg', pesos: [] }; };
   if (plantilla === 'bandas') g.eq.bandas = equipoNuevo('bandas');
   else if (plantilla !== 'vacio') manc();
+  if (['bandas', 'multi', 'completo'].includes(plantilla)) g.eq.mat = { hay: true };
   if (plantilla === 'multi' || plantilla === 'completo') ['maq_jalon', 'maq_press_pecho', 'maq_press_hombro', 'maq_extension', 'maq_curl'].forEach(maq);
   if (plantilla === 'completo') {
     ['prensa', 'smith', 'pec_deck', 'remo_maq', 'remo_polea_baja', 'polea', 'polea_doble'].forEach(maq); g.eq.prensa.modo = 'discos';

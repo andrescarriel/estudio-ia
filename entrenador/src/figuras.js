@@ -171,6 +171,11 @@ const cinta = (J, p) => cable(p, J.br.f);
 const ban = (...l) => `<path d="M${l.map(p => p.map(n1).join(' ')).join('L')}" fill="none" stroke="${V('ban')}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
 const pisa = J => [J.pi.f[0] + 6, 183], manosF = J => ban(J.lados[0].m, J.lados[1].m);
 const estocada = { t: 176, leg: { x: 124, y: 180 }, leg2: { x: 62, y: 174 }, pf2: 28, arm: [28, 160] };
+// Mat visto de lado, y punto de la planta del pie donde se apoya la banda
+const matD = () => rec(26, 183, 188, 6, V('mat'), 3), planta = (f, a, d = 1) => { const q = pto(f, 6, a); return [q[0] + 4 * Math.cos(a * RAD) * -d, q[1] + 4 * Math.sin(a * RAD) * d]; };
+const cuatro = { h: [98, 138], t: 101, n: -8, leg: [0, -88], leg2: [0, -88], pf: -90, pf2: -90, arm: { x: 146, y: 181 }, arm2: { x: 149, y: 181 } };
+const plancha = { h: [110, 151], t: 113, n: -8, leg: { x: 42, y: 179 }, leg2: { x: 42, y: 179 }, arm: { x: 154, y: 182 }, arm2: { x: 156, y: 182 }, pf: 25, pf2: 25 };
+const unPie = { leg: { x: 150, y: 180 }, pf: 90, pf2: 170 };
 const sentadoSuelo = { h: [78, 172], leg: { x: 150, y: 172 }, pf: 165 };
 
 // v: vista ('s' lado, 'f' frente, 'a' desde arriba); a/b: pose inicial y final; at/de: equipo detrás/delante; ma: en la mano; mv: punto cuya trayectoria se dibuja
@@ -276,6 +281,32 @@ export const ESCENAS = {
   patada_triceps_banda: { a: { h: [90, 114], t: 112, leg: { x: 84, y: 180 }, leg2: { x: 138, y: 180 }, arm: [-76, 6], arm2: { x: 130, y: 134 } }, b: { h: [90, 114], t: 112, leg: { x: 84, y: 180 }, leg2: { x: 138, y: 180 }, arm: [-76, -74], arm2: { x: 130, y: 134 } }, ma: J => ban(J.br.f, [142, 183]), mus: ['triceps'] },
   talones_banda: { a: { ...parado, arm: [2, 3] }, b: { h: [121, 96], t: 180, leg: { x: 121, y: 170 }, pf: 50, arm: [2, 3] }, ma: J => ban(J.br.f, [132, 183]), mv: 'h', mus: ['gemelo'] },
   talones_sentado_banda: { a: { ...sentadoSuelo, t: 180, arm: { r: [30, 26] } }, b: { ...sentadoSuelo, t: 180, pf: 112, arm: { r: [30, 26] } }, ma: J => ban(J.br.f, pto(J.pi.f, 15, J.pf)), mv: 'p', mus: ['gemelo'] },
+  // Mat, mat con banda y más banda
+  crunch_inverso: { a: { h: [118, 173], t: 270, leg: [176, 92], arm: [84, 88] }, b: { h: [112, 165], t: 281, n: -11, leg: [222, 128], arm: [70, 88] }, at: matD, mv: 'k', mus: ['abdomen'] },
+  bicicleta: { a: { h: [118, 173], t: 246, n: -12, leg: [152, 74], leg2: [108, 100], pf2: 160, arm: [100, 214] }, b: { h: [118, 173], t: 246, n: -12, leg: [108, 100], leg2: [152, 74], pf: 160, pf2: 90, arm: [100, 214] }, at: matD, mv: 'k', mus: ['abdomen'] },
+  rodillas_pecho: { a: { h: [96, 172], t: 212, leg: [106, 98], pf: 160, arm: { x: 60, y: 181 } }, b: { h: [96, 172], t: 198, leg: [146, 50], pf: 120, arm: { x: 62, y: 181 } }, at: matD, mv: 't', mus: ['abdomen'] },
+  escaladores: { a: { ...plancha, leg: { x: 42, y: 179 } }, b: { ...plancha, leg: { x: 106, y: 162 }, pf: 60 }, at: matD, mv: 'k', mus: ['abdomen', 'hombro*'] },
+  plancha_toques: { a: { ...plancha, arm: { x: 154, y: 182 } }, b: { ...plancha, arm: [44, 212] }, at: matD, mus: ['abdomen', 'hombro*'] },
+  bird_dog: { a: { ...cuatro }, b: { ...cuatro, leg: [-84, -88], pf: -20, arm2: [90, 92] }, at: matD, mv: 't', mus: ['abdomen', 'gluteo*', 'lumbar*'] },
+  puente_una_pierna: { a: { h: [116, 173], t: 270, ...unPie, leg2: [124, 124], arm: [82, 88] }, b: { h: [113, 156], t: 291, n: -14, ...unPie, leg2: [112, 112], arm: [68, 88] }, at: matD, mv: 'h', mus: ['gluteo', 'isquios*'] },
+  patada_gluteo: { a: { ...cuatro }, b: { ...cuatro, leg: [-92, -176], pf: -90 }, at: matD, mv: 't', mus: ['gluteo', 'isquios*'] },
+  extension_lumbar: { a: { h: [112, 173], t: 91, leg: [-90, -90], pf: -80, arm: [-86, -88] }, b: { h: [112, 173], t: 108, n: -6, leg: [-97, -97], pf: -90, arm: [-96, -98] }, at: matD, mv: 's', mus: ['lumbar', 'gluteo*'] },
+  crunch_banda: { a: { h: [126, 173], t: 270, leg: { x: 160, y: 180 }, arm: { r: [10, -9] } }, b: { h: [126, 173], t: 246, n: -12, leg: { x: 160, y: 180 }, arm: { r: [10, -9] } }, at: matD, de: J => ban(J.br.f, [100, 183]), mv: 's', mus: ['abdomen'] },
+  crunch_inverso_banda: { a: { h: [118, 173], t: 270, leg: [176, 92], arm: { x: 122, y: 180 } }, b: { h: [112, 165], t: 281, n: -11, leg: [222, 128], arm: { x: 120, y: 180 } }, at: matD, de: J => ban([134, 183], [J.pi.m[0] + 8, J.pi.m[1] - 4], [J.pi.m[0] + 2, J.pi.m[1] - 9]), mv: 'k', mus: ['abdomen'] },
+  dead_bug_banda: { a: { h: [118, 173], t: 270, leg: [178, 92], leg2: [178, 92], pf: 180, arm: [84, 170] }, b: { h: [118, 173], t: 270, leg: [112, 108], leg2: [178, 92], pf: 196, pf2: 180, arm: [84, 170] }, at: (J, t) => matD(J) + ban(J.br.f, planta(J.pi2.f, J.pf2)), de: J => ban(J.br.f, planta(J.pi.f, J.pf)), mv: 't', mus: ['abdomen', 'cuadriceps*'] },
+  bird_dog_banda: { a: { ...cuatro }, b: { ...cuatro, leg: [-84, -88], pf: 0, arm2: [90, 92] }, at: J => matD(J) + ban(planta(J.pi.f, J.pf, -1), J.br2.f), mv: 't', mus: ['abdomen', 'gluteo*', 'lumbar*'] },
+  puente_una_pierna_banda: { a: { h: [116, 173], t: 270, ...unPie, leg2: [124, 124], arm: { x: 124, y: 181 } }, b: { h: [113, 156], t: 291, n: -14, ...unPie, leg2: [112, 112], arm: { x: 124, y: 181 } }, at: matD, de: J => ban([124, 182], [J.h[0] + 7, J.h[1] - 9], [J.h[0] - 3, J.h[1] - 11]), mv: 'h', mus: ['gluteo', 'isquios*'] },
+  patada_gluteo_banda: { a: { ...cuatro, leg: [26, -84], pf: -70 }, b: { ...cuatro, leg: [-84, -88], pf: 0 }, at: J => matD(J) + ban(J.br.f, planta(J.pi.f, J.pf, -1)), mv: 't', mus: ['gluteo', 'isquios*'] },
+  prensa_banda: { a: { h: [112, 173], t: 270, leg: [196, 96], leg2: { x: 146, y: 180 }, pf: 186, arm: [84, 168] }, b: { h: [112, 173], t: 270, leg: [130, 124], leg2: { x: 146, y: 180 }, pf: 214, arm: [84, 168] }, at: matD, de: J => ban(J.br.f, planta(J.pi.f, J.pf)), mv: 't', mus: ['cuadriceps', 'gluteo*'] },
+  press_suelo_banda: { a: { ...supinoSuelo, arm: { r: [2, -51] }, ul: 1 }, b: { ...supinoSuelo, arm: [72, 178], ul: .7 }, at: matD, de: J => ban(J.br.f, [J.s[0] + 17, 183]), mus: ['pecho', 'triceps*'] },
+  aperturas_suelo_banda: { v: 'a', a: { h: [120, 128], arm: [-68, -68], ul: .3, fl: .3 }, b: { h: [120, 128], arm: [98, 104], ul: 1, fl: .85 }, at: J => rec(82, 26, 76, 168, V('col'), 8) + ban(J.lados[0].m, J.lados[0].o, J.lados[1].o, J.lados[1].m), de: J => J.lados.map(l => cir(l.m, 5.5, V('ban'))).join(''), mus: ['pecho', 'hombro*'] },
+  jalon_boca_abajo_banda: { v: 'a', a: { h: [120, 134], arm: [160, 172] }, b: { h: [120, 134], arm: [34, 138] }, at: () => rec(82, 8, 76, 186, V('col'), 8), de: manosF, mus: ['espalda', 'biceps*'] },
+  aperturas_banda: { v: 'f', a: { h: [120, 107], arm: [86, 92], ul: 1, fl: 1 }, b: { h: [120, 107], arm: [-68, -68], ul: .3, fl: .3 }, at: J => ban(J.lados[0].m, [J.lados[0].o[0], J.lados[0].o[1] + 8], [J.lados[1].o[0], J.lados[1].o[1] + 8], J.lados[1].m), de: J => J.lados.map(l => cir(l.m, 5.5, V('ban'))).join(''), mus: ['pecho', 'hombro*'] },
+  remo_una_mano_banda: { a: { h: [90, 114], t: 112, leg: { x: 84, y: 180 }, leg2: { x: 138, y: 180 }, arm: [2, 4], arm2: { x: 130, y: 134 } }, b: { h: [90, 114], t: 112, leg: { x: 84, y: 180 }, leg2: { x: 138, y: 180 }, arm: [-72, 10], arm2: { x: 130, y: 134 } }, ma: J => ban(J.br.f, [142, 183]), mus: ['espalda', 'biceps*'] },
+  buenos_dias_banda: { a: { ...parado, arm: { r: [11, -2] } }, b: { h: [90, 113], t: 108, n: 8, leg: PIE, arm: { r: [0, 14] } }, ma: J => ban(J.br.f, [124, 183]), mv: 's', mus: ['isquios', 'gluteo', 'lumbar*'] },
+  elevacion_frontal_banda: { a: { ...parado, arm: [4, 6] }, b: { ...parado, arm: [88, 90] }, ma: J => ban(J.br.f, [126, 183]), mus: ['hombro'] },
+  rotacion_externa_banda: { v: 'f', a: { h: [120, 107], arm: [8, -40], fl: .42 }, b: { h: [120, 107], arm: [8, 82], fl: .95 }, de: manosF, mus: ['hombro'] },
+  extension_triceps_banda: { a: { ...parado, arm: [0, 128], arm2: { r: [12, 5] } }, b: { ...parado, arm: [0, 6], arm2: { r: [12, 5] } }, de: J => ban([J.s[0] + 13, J.s[1] + 6], J.br.f), mus: ['triceps'] },
 };
 
 // Iguala el formato de ambas poses (ángulos o punto objetivo) para poder interpolarlas.
@@ -346,6 +377,7 @@ const EQUIPO_DIB = {
   jaula: () => lin([60, 16], [60, 183], 7) + lin([180, 16], [180, 183], 7) + lin([60, 16], [180, 16], 6) + lin([44, 183], [80, 183], 6) + lin([160, 183], [196, 183], 6) + lin([20, 78], [220, 78], 5, V('hierro2')) + rec(24, 52, 8, 52, V('disco')) + rec(208, 52, 8, 52, V('disco')) + lin([60, 146], [96, 146], 5) + lin([180, 146], [144, 146], 5),
   polea: () => torre(70, .3, 28) + lin([70, 14], [160, 14], 5) + poleaR([156, 20]) + cable([156, 24], [156, 74]) + lin([136, 76], [176, 76], 5, V('hierro')) + poleaR([96, 174]) + cable([98, 170], [128, 132]) + lin([122, 124], [136, 136], 5, V('hierro')),
   bandas: () => [0, 1, 2, 3].map(i => `<rect x="${[20, 66, 116, 174][i]}" y="44" width="${30 + i * 4}" height="118" rx="${15 + i}" fill="none" stroke="${V('ban')}" stroke-width="${4 + i * 4}"/>`).join(''),
+  mat: () => rec(24, 160, 158, 12, V('mat'), 6) + cir([182, 140], 32, V('mat')) + [24, 16, 8].map(r => cir([182, 140], r, 'none', `stroke="${V('suelo')}" stroke-width="3"`)).join(''),
   peso_corporal: () => dibujar('flexiones', { t: .1 }).replace(/<\/?svg[^>]*>/g, ''),
   accesorio_neutro: () => cable([120, 20], [120, 70]) + `<path d="M120 70L88 140H152Z" fill="none" stroke="${V('hierro')}" stroke-width="8" stroke-linejoin="round"/>`,
 };

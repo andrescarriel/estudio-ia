@@ -4,6 +4,8 @@
 |---|---|---|
 | ACSM, posición sobre entrenamiento de fuerza, 2026 (PubMed 41843416) | Resumen, por la API de NCBI | Unas 10 o más series semanales por grupo favorecen la hipertrofia; no hace falta llegar al fallo de forma sistemática; el tipo de equipo influye poco |
 | López y otros, 2021 (PubMed 33433148) | Resumen, por la API de NCBI | La hipertrofia ocurre con un rango amplio de cargas |
+| [Zhang y otros, 2025](https://pubmed.ncbi.nlm.nih.gov/39903375/) (metaanálisis de superseries) | Resumen, por la API de NCBI | Biseries: menos tiempo con adaptaciones similares; mejor con músculos opuestos; repetir músculo reduce el volumen. Cansan más |
+| [Singer y otros, 2024](https://pubmed.ncbi.nlm.nih.gov/39205815/) (metaanálisis de descansos) | Resumen, por la API de NCBI | Ventaja pequeña de descansar más de 60 s y sin diferencias claras por encima de 90 s: por eso «Corto» queda entre 60 y 90 s |
 | Claude, documentación de artefactos | Página, lectura parcial | Límites del visor y almacenamiento |
 | Mayo Clinic, técnica con pesas | **Solo fragmentos del buscador**: la página bloqueó el acceso | Soltar el aire en el esfuerzo. Pendiente de leer completa |
 
@@ -30,6 +32,7 @@ Tipografías [Barlow](https://github.com/jpt/barlow) e [Inter](https://rsms.me/i
 - Mínimo de ejercicios por rutina aunque falte tiempo, y descansos sugeridos de 1:15 a 2:30 entre series y 2:00 entre ejercicios.
 - Pesos típicos del gimnasio inicial: valores orientativos elegidos para esta app, no medidos ni tomados de un fabricante.
 - Bandas elásticas: cuatro dificultades sin equivalencia en kilos, porque la tensión cambia con la marca y el estiramiento. Se piden dos sesiones completas antes de pasar a la siguiente.
+- Tiempos exactos de «Corto» y «Biseries» (15 s para cambiar, 1:30 al pasar de ejercicio) y las 25 guías nuevas de mat y bandas.
 - Contar la mitad de las series indirectas.
 
 Las cargas ligeras también pueden desarrollar músculo. Las guías e ilustraciones son propias y **no han sido revisadas por un profesional de la salud o del ejercicio**. La app no diagnostica ni rehabilita.

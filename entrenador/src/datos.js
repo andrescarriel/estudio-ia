@@ -22,10 +22,13 @@ export function sesionNueva({ perfil, gym, prop, minutos, energia, zonasHoy, fue
 }
 export function ejSesion(ejId, perfil, gym, it = {}) {
   const e = ejercicio(ejId, perfil);
-  return { id: uid('ej'), ejId, nombre: e?.n || ejId, grupo: it.grupo || e?.grupo, clave: clave(e, gym), rango: it.rango || [8, 12], previstas: it.series || CFG.seriesBase, descanso: it.descanso || CFG.descanso.compuesto, estado: 'pendiente', rechazo: false, motivoOmision: null, series: [] };
+  return { id: uid('ej'), ejId, nombre: e?.n || ejId, grupo: it.grupo || e?.grupo, clave: clave(e, gym), rango: it.rango || [8, 12], previstas: it.series || CFG.seriesBase, descanso: it.descanso || CFG.descanso.compuesto, estado: 'pendiente', rechazo: false, motivoOmision: null, ...(it.ritmo && { ritmo: it.ritmo }), ...(it.par && { par: it.par }), series: [] };
 }
 export const cambio = (s, texto, at = Date.now()) => s.cambios.push({ at, texto });
 
+export const abierto = x => ['pendiente', 'en_curso'].includes(x.estado) && trabajoDe(x).length < x.previstas;
+/** El otro ejercicio de la biserie, si todavía le quedan series. */
+export const parejaDe = (s, x) => x.par ? s.ejercicios.find(q => q !== x && q.par === x.par && abierto(q)) || null : null;
 /** Agrega o corrige una serie por ID. Repetir el mismo ID nunca duplica. */
 export function ponerSerie(ses, exId, serie) {
   const x = ses.ejercicios.find(e => e.id === exId); if (!x) return false;
@@ -59,7 +62,7 @@ export function exposiciones(sesiones, k, sinSesion) {
   const r = [];
   for (const s of [...sesiones].sort((a, b) => a.inicio - b.inicio)) {
     if (s.id === sinSesion) continue;
-    for (const x of s.ejercicios) if (x.clave === k && trabajoDe(x).length) r.push({ at: s.inicio, dia: s.dia, sesionId: s.id, series: x.series, previstas: x.previstas });
+    for (const x of s.ejercicios) if (x.clave === k && trabajoDe(x).length) r.push({ at: s.inicio, dia: s.dia, sesionId: s.id, series: x.series, previstas: x.previstas, ritmo: x.ritmo || null });
   }
   return r;
 }

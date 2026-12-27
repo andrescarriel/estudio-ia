@@ -23,7 +23,7 @@ function evaluar(ex, hi, carga) {
 
 /**
  * c: { ej, ops, estado, perfil:{nivel}, rango:[lo,hi], previstas, expos:[{at,series,previstas}] (antigua→reciente, comparables),
- *      hoy:[series], rechazo, energia, antecedente:{carga,reps,at,margen}, ahora, zonaMolesta }
+ *      ritmo (hoy: 'corto' | 'biserie' | null; también en cada exposición), hoy:[series], rechazo, energia, antecedente:{carga,reps,at,margen}, ahora, zonaMolesta }
  */
 export function recomendar(c) {
   const { ej, ops = [], rango: [lo, hi], expos = [], hoy = [] } = c, nivel = c.perfil?.nivel || 'principiante', ahora = c.ahora ?? 0;
@@ -89,7 +89,7 @@ export function recomendar(c) {
       return fin('variante', null, null, `La carga más baja disponible (${fmtCarga(o)}) supera lo que me contaste. Usa una variante más accesible.`, 'media', { alternativa: ej.acc || null });
     }
     if (!ops.length) return fin('calibrar', null, CFG.tiempo.repsAprox, c.estado === 'sin_tabla' ? 'Aún no conozco las placas de esta máquina. Empieza por una de las primeras posiciones y anota cuál usaste.' : 'Faltan pesos confirmados. Elige uno ligero y anótalo.', 'baja', { tipo: 'aprox', porCalibrar: true, libre: true });
-    return fin('calibrar', ops[0], CFG.tiempo.repsAprox, `Primera vez con este ejercicio. Ensaya la técnica con ${fmtCarga(ops[0])} y ajustamos según lo que te sobre. Si ya conoces un peso que controlas, elígelo.`, 'baja', { tipo: 'aprox', porCalibrar: true });
+    return fin('calibrar', ops[0], CFG.tiempo.repsAprox, `Primera vez: ensaya la técnica con ${fmtCarga(ops[0])}. Si ya conoces tu peso, elígelo.`, 'baja', { tipo: 'aprox', porCalibrar: true });
   }
 
   // ---------- Con historial ----------
@@ -98,10 +98,11 @@ export function recomendar(c) {
   if (!aqui && ops.length) { const o = ops[Math.max(0, idx(base))]; return orden(o) <= orden(base) ? fin('comprobar', o, lo, `Aquí no está ${L}. ${fmtCarga(o)} es lo más cercano por debajo.`, 'media') : fin('variante', null, null, `Aquí la carga mínima es ${fmtCarga(o)}, más de lo que usabas. Conviene otra variante.`, 'media', { alternativa: ej.acc || null }); }
   const carga = aqui || base, masUna = Math.max(lo, Math.min(hi, E.minReps + 1));
   if (E.dolor) return fin('revisar', ant(carga) || carga, lo, 'La última vez registraste dolor. Si hoy sigue, cambia el ejercicio; si no, empieza más ligero y sin subir.', 'media', { alternativa: ej.acc || null });
+  if (E.bajas >= Math.ceil(trabajo(ult.series).length / 2) && !E.mala && ult.ritmo && !c.ritmo) return fin('comprobar', carga, lo, `La última vez no llegaste a ${CFG.repsMin} con ${L}, pero descansaste menos. Hoy, con descanso normal, prueba el mismo peso.`, 'media');
   if (E.bajas >= Math.ceil(trabajo(ult.series).length / 2) || E.mala) { const m = ant(carga); return m ? fin('reducir', m, lo, `La última vez ${E.mala ? 'la técnica se perdió' : `no llegaste a ${CFG.repsMin}`} con ${L}. Empieza con ${fmtCarga(m)}.`, 'alta') : fin('variante', carga, lo, `${L} todavía exige demasiado y no hay algo menor. Prueba una variante más accesible.`, 'media', { alternativa: ej.acc || null }); }
-  const mismas = expos.filter(x => mismaCarga(cargaPrincipal(x.series), base)).map(x => evaluar(x, hi, base));
+  const mismas = expos.filter(x => mismaCarga(cargaPrincipal(x.series), base)).map(x => ({ ...evaluar(x, hi, base), ritmo: x.ritmo || null }));
   const [a, b, d] = mismas.slice(-3);
-  if (d && b.total < a.total && d.total < b.total && !E.tope) return fin('revisar', carga, lo, `Tus dos últimas sesiones con ${L} rindieron menos. Mantén o baja, y revisa sueño, descanso y comida antes de subir.`, 'media');
+  if (d && a.ritmo === b.ritmo && b.ritmo === d.ritmo && b.total < a.total && d.total < b.total && !E.tope) return fin('revisar', carga, lo, `Tus dos últimas sesiones con ${L} rindieron menos. Mantén o baja, y revisa sueño, descanso y comida antes de subir.`, 'media');
   if (E.tope) {
     let racha = 0; for (let i = expos.length - 1; i >= 0; i--) { const v = evaluar(expos[i], hi, base); if (v.tope && mismaCarga(cargaPrincipal(expos[i].series), base) && !v.dolor && !v.mala && v.rirConocido && v.rirMin >= CFG.rirMinSubir) racha++; else break; }
     if (!E.rirConocido) return fin('comprobar', carga, hi, `Completaste ${E.n} series de ${hi} con ${L}, pero falta saber cuánto te sobraba. Repite y márcalo para decidir la subida.`, 'baja');
@@ -118,5 +119,6 @@ export function recomendar(c) {
   }
   if (E.n < Math.max(CFG.seriesMin, Math.min(ult.previstas || 3, CFG.seriesMax))) return fin('comprobar', carga, masUna, `La última vez registraste ${E.n} de ${ult.previstas || 3} series con ${L}. Completa las series antes de subir.`, 'media');
   if (!E.rirConocido) return fin('comprobar', carga, masUna, `Repite ${L} y marca cuánto te sobra; así sabremos cuándo subir.`, 'baja');
+  if (c.ritmo && !ult.ritmo) return fin('mantener', carga, Math.max(lo, Math.min(hi, E.minReps)), `La última vez hiciste ${E.minReps} con ${L}. Hoy descansas menos: repetir lo mismo ya es avanzar.`, 'media');
   return fin('mantener', carga, masUna, `La última vez tu serie más corta fue de ${E.minReps} con ${L}. Busca ${masUna} limpias.`, 'alta');
 }

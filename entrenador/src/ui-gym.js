@@ -4,7 +4,7 @@ import { gimnasioNuevo, equipoNuevo, nuevaTabla, serieUniforme, posicionesSinKg,
 import { leerFoto } from './lector.js';
 import { S, A, V, HOJAS, h, btn, chips, figEq, ir, pintar, aviso, abrirHoja, cerrarHoja, guardarGym, guardarPerfil, gymDe, enArtefacto } from './ui-base.js';
 
-const CATS = ['Máquinas', 'Peso libre', 'Bandas elásticas', 'Bancos', 'Otros'];
+const CATS = ['Máquinas', 'Peso libre', 'Bandas elásticas', 'Bancos y mat', 'Otros'];
 const gym = () => S.gyms.find(g => g.id === (S.hoja?.p?.gid || S.p.id)) || gymDe();
 const resumen = (id, c, g) => {
   if (id === 'mancuernas') return c.confirmadas ? `${c.pesos.length} pesos, de ${fmtN(Math.min(...c.pesos.map(p => p.p)))} a ${fmtN(Math.max(...c.pesos.map(p => p.p)))} ${c.unidad}` : 'Falta confirmar los pesos';

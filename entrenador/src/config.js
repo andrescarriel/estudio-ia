@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
-export const VERSION_REGLAS = '1.2.0';
+export const VERSION_REGLAS = '1.3.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.3.1';
+export const VERSION_APP = '1.4.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -19,10 +19,13 @@ export const CFG = {
   diasPausa: 21, diasAntecedenteViejo: 60,
   horasRecuperacion: 48, seriesSemanaObjetivo: 10, seriesSemanaMax: 20, factorIndirecto: 0.5,
   tiempo: { preparacionMin: 4, preparacionCortaMin: 3, segPorRep: 4, cambioLado: 12, transicion: 120, seriesAprox: 1, repsAprox: 8, descansoAprox: 45 },
-  descanso: { compuesto: 120, aislado: 75, barra: 150, min: 30, max: 300 }, descansoExtra: 30, descansoRapido: 60,
+  descanso: { compuesto: 120, aislado: 75, barra: 150, min: 30, max: 300 }, descansoExtra: 30,
+  // Descansar menos: topes en segundos. En biserie se cambia de ejercicio y se descansa al terminar los dos.
+  ritmos: { corto: { compuesto: 75, aislado: 60, barra: 90, transicion: 90 }, biserie: { compuesto: 90, aislado: 60, barra: 120, transicion: 90 } }, cambioBiserie: 15,
   edadMinima: 18, sesionesPorPagina: 15,
 };
 export const NIVELES = { principiante: 'Principiante', intermedio: 'Intermedio', avanzado: 'Avanzado', regreso: 'Regreso tras una pausa' };
+export const RITMOS = { normal: ['Normal', 'Lo sugerido entre series y 2:00 al cambiar de ejercicio.'], corto: ['Corto', 'Cerca de 1:00 entre series y 1:30 al cambiar de ejercicio. Pueden salir menos repeticiones.'], biserie: ['Biseries', 'Dos ejercicios seguidos, descansas al terminar los dos y 1:30 antes de los siguientes.'] };
 export const GRUPOS = { pecho: 'Pecho', espalda: 'Espalda', piernas: 'Piernas', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', pantorrillas: 'Pantorrillas', cuadriceps: 'Cuádriceps', isquios: 'Isquiotibiales', gluteos: 'Glúteos', abdomen: 'Abdomen' };
 // Subgrupos que ya pertenecen a «piernas»: nunca se suman dos veces.
 export const SUB_PIERNAS = ['cuadriceps', 'isquios', 'gluteos'];
@@ -52,8 +55,9 @@ export const EQUIPOS = {
   barra: { n: 'Barra recta', cat: 'Peso libre' },
   barra_ez: { n: 'Barra EZ', cat: 'Peso libre' },
   jaula: { n: 'Jaula o soportes', cat: 'Peso libre' },
-  banco_plano: { n: 'Banco plano', cat: 'Bancos' },
-  banco_ajustable: { n: 'Banco ajustable', cat: 'Bancos' },
+  banco_plano: { n: 'Banco plano', cat: 'Bancos y mat' },
+  banco_ajustable: { n: 'Banco ajustable', cat: 'Bancos y mat' },
+  mat: { n: 'Mat o colchoneta', cat: 'Bancos y mat' },
   maq_jalon: { n: 'Jalón al pecho', cat: 'Máquinas', placas: 1 },
   maq_press_pecho: { n: 'Press de pecho', cat: 'Máquinas', placas: 1 },
   maq_press_hombro: { n: 'Press de hombros', cat: 'Máquinas', placas: 1 },

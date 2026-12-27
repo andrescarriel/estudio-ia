@@ -557,6 +557,141 @@ b('talones_sentado_banda', 'Empuje de pie con banda, sentado', 'pantorrillas', '
   cue: ['Mueve solo el tobillo.', 'Frena el regreso.'], err: [['La banda resbala.', 'Usa calzado y pásala justo bajo los dedos.'], ['Doblas las rodillas.', 'Déjalas casi rectas y quietas.']],
   bien: 'Las rodillas no se mueven.', sen: 'Pantorrillas.' });
 
+// ---------- MAT ----------
+const MAT = 'Extiende el mat en un piso firme y plano.';
+const m = (id, n, grupo, sub, pat, o, g) => e(id, n, grupo, sub, pat, ['mat'], 'bw', { pri: 4, ...o }, g);
+m('crunch_inverso', 'Encogimiento inverso', 'abdomen', 'abdomen', 'abs_pierna', { pri: 3, art: ['lumbar', 'cadera'], mov: ['suelo'], acc: 'dead_bug', dif: 'crunch_inverso_banda' }, {
+  prep: [MAT], pos: 'Boca arriba, muslos verticales, rodillas dobladas y brazos a los lados del cuerpo.',
+  eje: ['Rodillas sobre la cadera.', 'Enrolla la cadera y acerca las rodillas al pecho.', 'Cadera apenas despegada del mat.', 'Baja la cadera despacio.'],
+  cue: ['Mueve la cadera, no las piernas.', 'Sin impulso.'], err: [['Lanzas las piernas.', 'Haz una pausa abajo antes de cada repetición.'], ['El cuello se tensa.', 'Apoya la cabeza y mira al techo.']],
+  bien: 'La cadera se despega poco y baja sin golpe.', sen: 'Parte baja del abdomen.' });
+m('bicicleta', 'Bicicleta abdominal', 'abdomen', 'abdomen', 'abs_rot', { uni: 1, pri: 3, art: ['cuello', 'lumbar'], mov: ['suelo'], acc: 'dead_bug' }, {
+  prep: [MAT], pos: 'Boca arriba, hombros despegados, manos a los lados de la cabeza sin tirar de ella.',
+  eje: ['Una rodilla cerca del pecho, la otra pierna larga.', 'Cambia de pierna y gira el tronco.', 'Codo hacia la rodilla contraria.', 'Vuelve por el centro, con control.'],
+  cue: ['Gira las costillas, no solo el codo.', 'Lento y parejo.'], err: [['Tiras de la cabeza.', 'Apoya solo las yemas de los dedos.'], ['La espalda baja se arquea.', 'Sube un poco la pierna extendida.']],
+  bien: 'Los dos lados giran igual.', sen: 'Abdomen y costados.' });
+m('rodillas_pecho', 'Rodillas al pecho sentado', 'abdomen', 'abdomen', 'abs_pierna', { nivel: 2, art: ['lumbar', 'cadera'], mov: ['suelo'], acc: 'crunch_inverso' }, {
+  prep: [MAT], pos: 'Sentado, manos apoyadas detrás de la cadera, tronco algo inclinado y pies en el aire.',
+  eje: ['Piernas largas, pies cerca del piso.', 'Trae las rodillas y acerca el pecho.', 'Rodillas cerca del pecho.', 'Estira las piernas despacio.'],
+  cue: ['Pecho abierto.', 'Los pies no tocan el piso.'], err: [['Te hundes sobre las manos.', 'Empuja el piso y alarga la espalda.'], ['Vas con impulso.', 'Cuenta dos segundos al estirar.']],
+  bien: 'El tronco casi no se balancea.', sen: 'Abdomen y frente de la cadera.' });
+m('escaladores', 'Escaladores lentos', 'abdomen', 'abdomen', 'abs_plancha', { uni: 1, art: ['muneca', 'hombro'], mov: ['apoyo_manos'], sec: ['hombros'], acc: 'dead_bug' }, {
+  prep: [MAT], pos: 'Manos bajo los hombros, brazos rectos y cuerpo en línea de la cabeza a los talones.',
+  eje: ['Plancha alta, abdomen firme.', 'Lleva una rodilla hacia el pecho.', 'Rodilla bajo el pecho, cadera quieta.', 'Regresa el pie y cambia de lado.'],
+  cue: ['La cadera no sube.', 'Empuja el piso.'], err: [['La cadera rebota.', 'Ve más lento.'], ['Los hombros quedan detrás de las manos.', 'Adelanta el cuerpo hasta quedar encima.']],
+  bien: 'La espalda se mantiene plana al cambiar de pierna.', sen: 'Abdomen y hombros.' });
+m('plancha_toques', 'Plancha con toque de hombro', 'abdomen', 'abdomen', 'abs_plancha', { uni: 1, nivel: 2, art: ['muneca', 'hombro'], mov: ['apoyo_manos'], sec: ['hombros'], acc: 'escaladores' }, {
+  prep: [MAT, 'Separa los pies más que la cadera para tener estabilidad.'], pos: 'Manos bajo los hombros, cuerpo en línea y abdomen firme.',
+  eje: ['Plancha alta, peso repartido.', 'Levanta una mano sin girar la cadera.', 'Toca el hombro contrario.', 'Apoya la mano y cambia de lado.'],
+  cue: ['Cadera mirando al piso.', 'Aprieta los glúteos.'], err: [['La cadera se balancea.', 'Separa más los pies.'], ['La espalda baja se hunde.', 'Aprieta el abdomen o apoya las rodillas.']],
+  bien: 'La cadera casi no se mueve.', sen: 'Abdomen profundo y hombros.' });
+m('bird_dog', 'Perro de caza', 'abdomen', 'abdomen', 'abs_anti', { uni: 1, pri: 3, art: ['muneca'], mov: ['apoyo_manos'], sec: ['gluteos', 'espalda'], dif: 'bird_dog_banda' }, {
+  prep: [MAT], pos: 'En cuatro apoyos: manos bajo los hombros y rodillas bajo la cadera. Espalda larga.',
+  eje: ['Cuatro apoyos, abdomen firme.', 'Alarga una pierna y el brazo contrario.', 'Mano, espalda y pie en línea.', 'Vuelve sin apoyar de golpe.'],
+  cue: ['Alarga, no levantes.', 'Cadera pareja.'], err: [['Arqueas la espalda baja.', 'Baja un poco la pierna.'], ['La cadera se abre.', 'Apunta los dedos del pie hacia el piso.']],
+  bien: 'Podrías llevar un vaso sobre la espalda.', sen: 'Abdomen, glúteo y espalda.' });
+m('puente_una_pierna', 'Puente a una pierna', 'piernas', 'gluteos', 'puente', { uni: 1, nivel: 2, art: ['lumbar', 'cadera', 'rodilla'], mov: ['suelo'], sec: ['isquios'], acc: 'puente_gluteo', dif: 'puente_una_pierna_banda' }, {
+  prep: [MAT], pos: 'Boca arriba, un pie apoyado cerca de la cadera y la otra pierna extendida, con los muslos a la par.',
+  eje: ['Cadera abajo, un pie apoyado.', 'Empuja con el talón y sube la cadera.', 'Rodilla, cadera y hombro en línea.', 'Baja con control.'],
+  cue: ['Empuja con el talón.', 'Cadera pareja.'], err: [['Un lado de la cadera cae.', 'Sube menos o vuelve al puente con los dos pies.'], ['Sientes la espalda baja.', 'Baja las costillas antes de subir.']],
+  bien: 'La cadera sube sin girar.', sen: 'Glúteo de la pierna apoyada.' });
+m('patada_gluteo', 'Patada de glúteo', 'piernas', 'gluteos', 'patada', { uni: 1, art: ['muneca', 'lumbar'], mov: ['apoyo_manos'], sec: ['isquios'], dif: 'patada_gluteo_banda' }, {
+  prep: [MAT], pos: 'En cuatro apoyos, espalda larga y abdomen firme.',
+  eje: ['Las dos rodillas apoyadas.', 'Sube un muslo con la rodilla doblada.', 'Muslo a la altura del tronco, planta hacia el techo.', 'Baja sin apoyar del todo.'],
+  cue: ['Empuja el techo con el talón.', 'La espalda no se mueve.'], err: [['Arqueas la espalda para subir más.', 'Detente cuando el muslo llegue al nivel del tronco.'], ['La cadera se abre.', 'Mantén la rodilla apuntando al piso.']],
+  bien: 'Solo se mueve la pierna.', sen: 'Glúteo.' });
+m('extension_lumbar', 'Extensión de espalda en el suelo', 'espalda', 'espalda', 'lumbar', { pri: 8, art: ['lumbar', 'cuello'], mov: ['suelo'], sec: ['gluteos'], acc: 'bird_dog' }, {
+  prep: [MAT], pos: 'Boca abajo, brazos junto al cuerpo, piernas largas y mirada al mat.',
+  eje: ['Frente cerca del mat.', 'Despega el pecho y los muslos un poco.', 'Pecho y piernas apenas arriba.', 'Baja despacio.'],
+  cue: ['Alarga la nuca.', 'Poca altura, mucho control.'], err: [['Levantas la barbilla.', 'Mira siempre al mat.'], ['Subes con impulso.', 'Haz una pausa arriba de un segundo.']],
+  bien: 'El movimiento es corto y sin dolor.', sen: 'Espalda baja y glúteos.' });
+
+// ---------- MAT Y BANDA ----------
+const mb = (id, n, grupo, sub, pat, o, g) => e(id, n, grupo, sub, pat, ['mat', 'bandas'], 'banda', { pri: 5, ...o }, g);
+const LIGERA = ['La banda te gana al volver.', 'Usa una más ligera o toma más largo de banda.'];
+mb('crunch_banda', 'Encogimiento con banda', 'abdomen', 'abdomen', 'abs_flex', { art: ['cuello', 'lumbar'], mov: ['suelo'], acc: 'crunch' }, {
+  prep: [BANDA, MAT, 'Acuéstate sobre la banda, a la altura de las costillas bajas, y sujeta los extremos frente a los hombros.'], pos: 'Boca arriba, rodillas dobladas, manos fijas junto a los hombros.',
+  eje: ['Espalda en el mat, banda tensa.', 'Enrolla el tronco y despega los omóplatos.', 'Hombros arriba, espalda baja apoyada.', 'Baja frenando la banda.'],
+  cue: ['Costillas hacia la cadera.', 'Manos quietas junto a los hombros.'], err: [['Jalas la banda con los brazos.', 'Deja los codos fijos y sube con el abdomen.'], LIGERA],
+  bien: 'Las manos no se separan de los hombros.', sen: 'Parte alta del abdomen.' });
+mb('crunch_inverso_banda', 'Encogimiento inverso con banda', 'abdomen', 'abdomen', 'abs_pierna', { nivel: 2, art: ['lumbar', 'cadera'], mov: ['suelo'], acc: 'crunch_inverso' }, {
+  prep: [BANDA, MAT, 'Pasa la banda sobre las espinillas, cerca de las rodillas, y sujeta los extremos contra el piso con las manos.'], pos: 'Boca arriba, muslos verticales y rodillas dobladas.',
+  eje: ['Rodillas sobre la cadera, banda tensa.', 'Acerca las rodillas al pecho contra la banda.', 'Cadera apenas despegada.', 'Regresa despacio.'],
+  cue: ['Enrolla la cadera.', 'Manos firmes en el piso.'], err: [['La banda resbala.', 'Acércala a las rodillas y usa pantalón largo.'], LIGERA],
+  bien: 'Las manos no se despegan del piso.', sen: 'Parte baja del abdomen.' });
+mb('dead_bug_banda', 'Bicho muerto con banda', 'abdomen', 'abdomen', 'abs_anti', { uni: 1, art: [], mov: ['suelo'], sec: ['cuadriceps'], acc: 'dead_bug' }, {
+  prep: [BANDA, MAT, 'Pasa la banda por la planta de los dos pies y sujeta un extremo en cada mano, junto al pecho.'], pos: 'Boca arriba, cadera y rodillas a 90° y espalda baja pegada al mat.',
+  eje: ['Rodillas arriba, banda tensa.', 'Estira una pierna contra la banda.', 'Pierna larga, espalda pegada.', 'Vuelve despacio y cambia de lado.'],
+  cue: ['Espalda pegada al mat.', 'Manos quietas.'], err: [['La espalda se arquea.', 'Estira la pierna más arriba.'], ['La banda se sale del pie.', 'Pásala por la mitad de la planta y flexiona el tobillo.']],
+  bien: 'Solo se mueve una pierna.', sen: 'Abdomen profundo.' });
+mb('bird_dog_banda', 'Perro de caza con banda', 'abdomen', 'abdomen', 'abs_anti', { uni: 1, nivel: 2, pri: 6, art: ['muneca', 'hombro'], mov: ['apoyo_manos'], sec: ['gluteos', 'espalda'], acc: 'bird_dog' }, {
+  prep: [BANDA, MAT, 'Pasa la banda por la planta de un pie y sujeta los extremos con la mano contraria.'], pos: 'En cuatro apoyos, espalda larga y abdomen firme.',
+  eje: ['Cuatro apoyos, banda apenas tensa.', 'Aleja la mano y el pie contrario.', 'Mano, espalda y pie en línea.', 'Regresa frenando la banda.'],
+  cue: ['Alarga en direcciones opuestas.', 'Cadera pareja.'], err: [['La cadera gira.', 'Usa una banda más ligera.'], ['La banda se sale del pie.', 'Usa calzado y pásala por la mitad de la planta.']],
+  bien: 'La espalda no cambia de forma.', sen: 'Abdomen, glúteo y espalda alta.' });
+mb('puente_una_pierna_banda', 'Puente a una pierna con banda', 'piernas', 'gluteos', 'puente', { uni: 1, nivel: 2, pri: 6, art: ['lumbar', 'cadera', 'rodilla'], mov: ['suelo'], sec: ['isquios'], acc: 'puente_banda' }, {
+  prep: [BANDA, MAT, 'Pasa la banda sobre la cadera y sujeta los extremos contra el piso.'], pos: 'Boca arriba, un pie apoyado y la otra pierna extendida.',
+  eje: ['Cadera abajo, banda tensa.', 'Empuja con el talón y sube la cadera.', 'Rodilla, cadera y hombro en línea.', 'Baja frenando la banda.'],
+  cue: ['Empuja con el talón.', 'Cadera pareja.'], err: [['Un lado de la cadera cae.', 'Vuelve al puente con los dos pies.'], ['La banda se mueve.', 'Céntrala sobre el hueso de la cadera.']],
+  bien: 'La cadera sube sin girar.', sen: 'Glúteo de la pierna apoyada.' });
+mb('patada_gluteo_banda', 'Patada de glúteo con banda', 'piernas', 'gluteos', 'patada', { uni: 1, art: ['muneca', 'lumbar'], mov: ['apoyo_manos'], sec: ['isquios'], acc: 'patada_gluteo' }, {
+  prep: [BANDA, MAT, 'Pasa la banda por la planta de un pie y sujeta los extremos bajo las dos manos.'], pos: 'En cuatro apoyos, espalda larga y abdomen firme.',
+  eje: ['Rodilla cerca del pecho, banda tensa.', 'Empuja el talón hacia atrás.', 'Pierna larga, a la altura del tronco.', 'Regresa la rodilla despacio.'],
+  cue: ['Empuja con el talón.', 'La espalda no se mueve.'], err: [['Arqueas la espalda al final.', 'Detén la pierna a la altura del tronco.'], ['La banda se sale del pie.', 'Usa calzado y mantén el tobillo flexionado.']],
+  bien: 'La pierna va y vuelve en línea recta.', sen: 'Glúteo y parte trasera del muslo.' });
+mb('prensa_banda', 'Prensa acostado con banda', 'piernas', 'cuadriceps', 'prensa', { comp: 1, uni: 1, art: ['rodilla', 'cadera'], mov: ['suelo'], sec: ['gluteos'], dif: 'prensa' }, {
+  prep: [BANDA, MAT, 'Pasa la banda por la mitad de la planta de un pie y sujeta los extremos junto al pecho, con los codos en el mat.'], pos: 'Boca arriba, una rodilla cerca del pecho y el otro pie apoyado.',
+  eje: ['Rodilla cerca del pecho, banda tensa.', 'Empuja el pie hacia adelante y arriba.', 'Pierna casi recta, sin bloquear.', 'Dobla la rodilla despacio.'],
+  cue: ['Empuja con toda la planta.', 'Cadera pegada al mat.'], err: [['La banda se sale del pie.', 'Usa calzado, céntrala y mantén el tobillo flexionado.'], ['La cadera se despega.', 'Acerca un poco menos la rodilla.']],
+  bien: 'La rodilla sigue la línea del pie.', sen: 'Frente del muslo y glúteo.' });
+mb('press_suelo_banda', 'Press en el suelo con banda', 'pecho', 'pecho', 'press_h', { comp: 1, art: ['codo'], mov: ['suelo'], sec: ['triceps', 'hombros'], exh: 'vuelta', acc: 'press_pecho_banda' }, {
+  prep: [BANDA, MAT, 'Acuéstate sobre la banda, a la altura de los omóplatos, y toma un extremo en cada mano.'], pos: 'Boca arriba, rodillas dobladas, brazos arriba y muñecas rectas.',
+  eje: ['Brazos arriba, banda tensa.', 'Baja los codos hacia el mat.', 'Parte de atrás del brazo apoyada con suavidad.', 'Empuja hacia el techo.'],
+  cue: ['Omóplatos juntos.', 'Codos a media distancia del cuerpo.'], err: [['Los codos golpean el mat.', 'Frena los últimos centímetros.'], TENSA],
+  bien: 'Las dos manos suben parejas.', sen: 'Pecho y parte trasera del brazo.' });
+mb('aperturas_suelo_banda', 'Aperturas en el suelo con banda', 'pecho', 'pecho', 'apertura', { pri: 6, art: ['hombro', 'codo'], mov: ['suelo'], exh: 'vuelta', acc: 'press_suelo_banda' }, {
+  prep: [BANDA, MAT, 'Acuéstate sobre la banda, a la altura de los omóplatos, y toma un extremo en cada mano.'], pos: 'Boca arriba, brazos sobre el pecho y codos apenas doblados.',
+  eje: ['Manos juntas sobre el pecho.', 'Abre los brazos hacia los lados.', 'Brazos cerca del mat, codos suaves.', 'Cierra como si abrazaras.'],
+  cue: ['El codo no cambia de ángulo.', 'Hombros abajo.'], err: [['Doblas y estiras los codos.', 'Usa una banda más ligera.'], ['Los brazos caen al mat.', 'Detente justo antes de tocar.']],
+  bien: 'Las manos dibujan un arco amplio.', sen: 'Pecho.' });
+mb('jalon_boca_abajo_banda', 'Jalón boca abajo con banda', 'espalda', 'espalda', 'traccion_v', { comp: 1, art: ['hombro', 'cuello', 'lumbar'], mov: ['suelo', 'sobre_cabeza'], sec: ['biceps', 'hombros'], acc: 'jalon_banda' }, {
+  prep: [BANDA, MAT, 'Toma la banda con las manos más abiertas que los hombros.'], pos: 'Boca abajo, frente cerca del mat y brazos largos por delante de la cabeza.',
+  eje: ['Brazos largos, banda tensa entre las manos.', 'Lleva los codos hacia las costillas y separa las manos.', 'Codos junto al tronco, omóplatos juntos.', 'Estira los brazos despacio.'],
+  cue: ['Codos hacia las costillas.', 'Mirada al mat.'], err: [['Levantas mucho el pecho.', 'Despega solo lo justo para mover los brazos.'], ['La banda se afloja.', 'Separa siempre las manos hacia afuera.']],
+  bien: 'La banda queda tensa todo el tiempo.', sen: 'Espalda y parte trasera del hombro.' });
+
+// ---------- MÁS BANDA, DE PIE ----------
+b('aperturas_banda', 'Aperturas de pie con banda', 'pecho', 'pecho', 'apertura', { pri: 7, art: ['hombro', 'codo'], acc: 'press_pecho_banda' }, {
+  prep: [BANDA, 'Pasa la banda por la espalda alta, por debajo de los brazos, y toma un extremo en cada mano.'], pos: 'De pie, un pie algo adelantado, brazos abiertos a la altura del pecho y codos suaves.',
+  eje: ['Brazos abiertos, banda tensa.', 'Junta las manos al frente.', 'Manos juntas a la altura del pecho.', 'Abre despacio, sin pasar los hombros.'],
+  cue: ['Como si abrazaras un árbol.', 'Hombros abajo.'], err: [['Los brazos se van muy atrás.', 'Detente a la altura de los hombros.'], TENSA],
+  bien: 'El tronco no se mueve al cerrar.', sen: 'Pecho.' });
+b('remo_una_mano_banda', 'Remo a una mano con banda', 'espalda', 'espalda', 'remo', { comp: 1, uni: 1, pri: 7, art: ['hombro', 'codo'], mov: ['bisagra'], sec: ['biceps'], acc: 'remo_sentado_banda' }, {
+  prep: [BANDA, 'Pisa la banda con el pie de adelante y toma los extremos con una mano.'], pos: 'Un pie adelante, tronco inclinado y mano libre apoyada en el muslo.',
+  eje: ['Brazo largo, banda tensa.', 'Lleva el codo hacia la cadera.', 'Mano junto a las costillas.', 'Baja despacio.'],
+  cue: ['Codo cerca del cuerpo.', 'Hombros parejos.'], err: [['Giras el tronco.', 'Usa una banda más ligera.'], ['Tiras con la muñeca.', 'Piensa en mover el codo.']],
+  bien: 'El pecho sigue mirando al piso.', sen: 'Espalda, debajo del brazo.' });
+b('buenos_dias_banda', 'Buenos días con banda', 'piernas', 'isquios', 'bisagra', { comp: 1, pri: 7, nivel: 2, art: ['lumbar', 'cadera', 'rodilla'], mov: ['bisagra'], sec: ['gluteos', 'espalda'], exh: 'vuelta', acc: 'rdl_banda' }, {
+  prep: [BANDA, PISAR, 'Lleva los extremos por delante hasta los hombros y sujétalos ahí. No la pases por el cuello.'], pos: 'De pie, pies al ancho de la cadera, rodillas suaves y manos junto a los hombros.',
+  eje: ['De pie, banda tensa.', 'Lleva la cadera hacia atrás.', 'Tronco inclinado, espalda larga.', 'Empuja la cadera al frente para subir.'],
+  cue: ['Cadera atrás, no pecho abajo.', 'Espalda larga.'], err: [['La espalda se redondea.', 'Baja menos y mira un metro adelante.'], ['Lo haces como sentadilla.', 'Deja las rodillas casi quietas.']],
+  bien: 'Sientes el estiramiento detrás del muslo, no en la espalda.', sen: 'Parte trasera del muslo y glúteo.' });
+b('elevacion_frontal_banda', 'Elevación frontal con banda', 'hombros', 'hombros', 'frontal', { pri: 7, art: ['hombro'], acc: 'elevacion_lateral_banda' }, {
+  prep: [BANDA, PISAR], pos: 'De pie, brazos abajo, palmas hacia los muslos y codos casi rectos.',
+  eje: ['Manos junto a los muslos.', 'Sube los brazos al frente.', 'Manos a la altura de los hombros.', 'Baja frenando la banda.'],
+  cue: ['Hasta el hombro, no más.', 'Sin balanceo.'], err: [['Te echas hacia atrás.', 'Aprieta el abdomen y usa una banda más ligera.'], ['Encoges los hombros.', 'Bájalos antes de subir los brazos.']],
+  bien: 'El tronco queda quieto.', sen: 'Frente del hombro.' });
+b('rotacion_externa_banda', 'Rotación externa con banda', 'hombros', 'hombros', 'rotacion', { pri: 7, art: [], sec: [] }, {
+  prep: [BANDA, 'Empieza con la banda más ligera.', 'Toma la banda con las palmas hacia arriba y los codos doblados a 90°.'], pos: 'De pie, codos pegados a las costillas y antebrazos al frente.',
+  eje: ['Manos al frente, codos pegados.', 'Abre las manos hacia los lados.', 'Antebrazos abiertos, codos quietos.', 'Regresa despacio.'],
+  cue: ['Codos pegados al cuerpo.', 'Movimiento corto y lento.'], err: [['Los codos se separan.', 'Ábrelos menos o usa una banda más ligera.'], ['Doblas las muñecas.', 'Mantén la mano en línea con el antebrazo.']],
+  bien: 'Solo giran los antebrazos.', sen: 'Parte trasera y profunda del hombro.' });
+b('extension_triceps_banda', 'Extensión de tríceps hacia abajo con banda', 'triceps', 'triceps', 'empuje_codo2', { uni: 1, art: ['codo'], acc: 'patada_triceps_banda' }, {
+  prep: [BANDA, 'Sujeta la banda contra el hombro contrario con una mano y toma el otro extremo con la mano que trabaja.'], pos: 'De pie, codo pegado a las costillas y antebrazo al frente.',
+  eje: ['Codo doblado, banda tensa.', 'Estira el brazo hacia abajo.', 'Brazo casi recto junto al muslo.', 'Sube la mano despacio.'],
+  cue: ['El codo no se mueve.', 'La otra mano, firme en el hombro.'], err: [['El codo se va hacia atrás.', 'Pégalo a las costillas.'], ['El hombro sube.', 'Bájalo antes de empujar.']],
+  bien: 'Solo se mueve el antebrazo.', sen: 'Parte trasera del brazo.' });
+
 export const EJERCICIOS = X;
 const PORID = Object.fromEntries(X.map(x => [x.id, x]));
 export const ejercicio = (id, perfil) => PORID[id] || (perfil?.personalizados || []).find(x => x.id === id) || null;

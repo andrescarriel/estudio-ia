@@ -167,3 +167,34 @@ test('bandas: cuatro dificultades, sin kilos inventados y con progresión propia
 test('solo bandas: los focos principales alcanzan su mínimo', () => {
   const g = C.gimnasioNuevo('Casa', 'bandas'); for (const [f, n] of [['pecho', 4], ['espalda', 4], ['pierna', 4], ['hombros', 3], ['biceps', 3], ['triceps', 3]]) { const p = P.proponer(ctx({ gym: g, foco: f, minutos: 120 })); assert.ok(p.items.length >= n, `${f}: ${p.items.length}`); }
 });
+test('descanso: corto y biserie ahorran tiempo sin quitar ejercicios ni series', () => {
+  const g = C.gimnasioNuevo('T', 'completo'); C.rellenarTipico(g, 'kg');
+  for (const f of ['pecho', 'espalda', 'pierna', 'torso', 'brazos']) for (const minutos of [60, 100]) {
+    const [a, b, c] = ['normal', 'corto', 'biserie'].map(ritmo => P.proponer(ctx({ gym: g, foco: f, minutos, ritmo }))), k = p => p.items.map(i => i.ejId).sort().join();
+    assert.equal(k(a), k(b)); assert.equal(k(a), k(c)); assert.ok(b.estMin < a.estMin && c.estMin < b.estMin, `${f}: ${a.estMin} ${b.estMin} ${c.estMin}`);
+    if (a.cabe) for (const q of [b, c]) assert.equal(q.items.reduce((s, i) => s + i.series, 0), a.items.reduce((s, i) => s + i.series, 0)); assert.ok(b.items.every(i => i.descanso >= 60 && i.descanso <= 90)); assert.ok(a.items.every(i => !i.par && !i.ritmo)); }
+});
+test('biseries: músculos opuestos primero, parejas de dos y tiempo por vuelta', () => {
+  const g = C.gimnasioNuevo('T', 'completo'); C.rellenarTipico(g, 'kg'); const gr = u => u.map(i => ejercicio(i.ejId).grupo).sort().join();
+  assert.ok(P.unidades(P.proponer(ctx({ gym: g, foco: 'torso', minutos: 100, ritmo: 'biserie' })).items).every(u => gr(u) === 'espalda,pecho')); const br = P.unidades(P.proponer(ctx({ gym: g, foco: 'brazos', minutos: 100, ritmo: 'biserie' })).items); assert.ok(br.every(u => gr(u) === 'biceps,triceps'));
+  const it = (ejId, series, descanso) => ({ ejId, series, descanso, rango: [10, 10], grupo: 'x', par: 'b1', ritmo: 'biserie' }), A = it('curl_mancuernas', 3, 60), B = it('elevacion_lateral', 3, 90);
+  assert.equal(P.minutos([A, B], perfil(), 1, false), Math.round((6 * 40 + 3 * CFG.cambioBiserie + 2 * 90) / 60)); const tres = P.emparejar([A, B, { ...A, ejId: 'pajaro' }], perfil(), g); assert.equal(P.unidades(tres).length, 2); assert.equal(tres.filter(i => i.par).length, 2);
+  assert.ok(P.proponer(ctx({ foco: 'pecho', ritmo: 'biserie', minutos: 60 })).notas.some(n => /repite músculo/.test(n)));
+});
+test('descanso: si no cabe, ofrece descansar menos antes que quitar algo; el recorte trata la biserie completa', () => {
+  const p = P.proponer(ctx({ foco: 'espalda', minutos: 30 })); assert.ok(!p.cabe); for (const o of p.opciones.filter(o => o.id === 'ritmo')) assert.ok(P.proponer(ctx({ foco: 'espalda', minutos: 30, ritmo: o.ritmo })).cabe); assert.ok(p.opciones.some(o => o.ritmo === 'biserie'));
+  const q = P.proponer(ctx({ foco: 'pecho', minutos: 90, ritmo: 'biserie' })), r = P.recortar(q.items, 14, perfil()); assert.ok(r.quedan.length && r.fuera.length); assert.equal(r.quedan.length + r.fuera.length, q.items.length);
+});
+test('motor: pocas repeticiones con descanso corto no bajan el peso del día normal; lo contrario no exige más', () => {
+  const x = { ...expo(ses3(par(20), 5, 1)), ritmo: 'biserie' }; assert.equal(rec({ expos: [x] }).accion, 'comprobar'); assert.equal(rec({ expos: [x] }).carga.v, 20); assert.equal(rec({ expos: [x], ritmo: 'biserie' }).accion, 'reducir');
+  const y = { ...expo(ses3(par(20), 9, 2)), ritmo: null }; assert.equal(rec({ expos: [y] }).reps, 10); const c = rec({ expos: [y], ritmo: 'corto' }); assert.equal(c.reps, 9); assert.match(c.motivo, /descansas menos/);
+});
+test('biserie en sesión: pareja pendiente y datos que sobreviven al respaldo', () => {
+  const g = gym(), pf = perfil(), prop = P.proponer(ctx({ perfil: pf, gym: g, foco: 'pecho', minutos: 90, ritmo: 'biserie' })), s = D.sesionNueva({ perfil: pf, gym: g, prop, minutos: 90, ahora: AH }), [a, b] = s.ejercicios; assert.equal(a.par, b.par); assert.equal(D.parejaDe(s, a), b); assert.equal(a.ritmo, 'biserie');
+  for (let i = 0; i < b.previstas; i++) D.ponerSerie(s, b.id, ser(par(8), 10)); assert.equal(D.parejaDe(s, a), null); a.estado = 'omitida'; assert.equal(D.parejaDe(s, b), null);
+});
+test('mat: ejercicios nuevos solo si hay mat; con bandas suma opciones sin anclaje', () => {
+  const con = C.gimnasioNuevo('Casa', 'bandas'), ids = g => P.candidatos('abdomen', ctx({ gym: g })).map(e => e.id), sin = structuredClone(con); assert.ok(con.eq.mat.hay); sin.eq.mat.hay = false;
+  assert.ok(ids(con).includes('dead_bug_banda') && ids(con).includes('bicicleta')); assert.ok(!ids(sin).some(i => ejercicio(i).eq.flat().includes('mat'))); assert.equal(EJERCICIOS.filter(e => e.eq.includes('mat') && e.carga === 'bw').length, 9); assert.equal(EJERCICIOS.filter(e => e.eq.includes('mat') && e.carga === 'banda').length, 10); assert.equal(EJERCICIOS.filter(e => e.carga === 'banda').length, 37);
+  assert.ok(C.gimnasioNuevo('x', 'multi').eq.mancuernas && C.gimnasioNuevo('x', 'completo').eq.mancuernas);
+});

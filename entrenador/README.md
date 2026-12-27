@@ -27,11 +27,19 @@ Cada dirección (artefacto, web local, otro dominio) guarda por separado. Para p
 
 1. Alias, edad, experiencia y cuidados.
 2. Elige lo más parecido a tu gimnasio y si usa kg o libras. Queda listo con máquinas, mancuernas, barras, discos y bancos **típicos**, marcados «por revisar». Corrige cada uno cuando lo tengas enfrente: «Coincide», tres datos (placas, primera, cuánto suma), tabla, foto o lista. También se puede desde la serie en curso. En un lugar ya creado, **Completar con pesos típicos** llena solo lo que falta.
-   ¿Entrenas en casa? Elige **Solo bandas elásticas** o agrega **Bandas elásticas** a cualquier lugar y marca cuáles de las 4 dificultades tienes: ligera, media, fuerte y extra fuerte. Hay 21 ejercicios y ninguno necesita anclaje.
+   ¿Entrenas en casa? Elige **Solo bandas elásticas** o agrega **Bandas elásticas** a cualquier lugar y marca cuáles de las 4 dificultades tienes: ligera, media, fuerte y extra fuerte. Hay 37 ejercicios con banda y ninguno necesita anclaje. Con un **mat** se suman más de abdomen y glúteos.
 3. En **Hoy**, tiempo y foco → **Ver mi sesión** → marca lo que hoy no esté → **Empezar**.
 4. Registra carga, repeticiones y margen → **Guardar serie**.
 
 La rutina lleva siempre al menos 4 ejercicios por grupo grande y 3 por grupo pequeño. Si no cabe en tu tiempo, la app no quita ejercicios: ofrece usar más minutos, priorizar un grupo o entrenar otro que sí quepa completo. Cada ejercicio muestra su descanso y puedes ajustarlo; también verás el descanso entre ejercicios.
+
+Arriba, en **Hoy**, eliges cómo descansar en toda la rutina, con los minutos de cada opción:
+
+- **Normal:** lo sugerido.
+- **Corto:** cerca de 1 minuto entre series.
+- **Biseries:** dos ejercicios seguidos y descansas al terminar los dos. La app los alterna sola.
+
+Durante la sesión se cambia tocando el reloj bajo la imagen del ejercicio.
 
 El modo principiante viene desactivado. Se activa en **Perfil → Editar mis datos**.
 

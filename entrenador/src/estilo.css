@@ -7,7 +7,7 @@
 --w-t:800;--w-s:700;--w-f:600;--w-n:400}
 @media(hover:none) and (pointer:coarse){@supports(font:-apple-system-body){html{font:-apple-system-body}:root{--u:.9412rem}}}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--sup:light-dark(#f1f4fb,#1a2233);--sup2:light-dark(#e3e9f6,#263149);--ink:light-dark(#11151e,#f4f7fd);--mut:light-dark(#515c70,#aab5ca);--lin:light-dark(#d8dfec,#2f3b55);--bor:light-dark(#7d899e,#7384a6);--cam:light-dark(#1746d1,#1b3fb0);--pri:light-dark(#1746d1,#3b64ea);--lk:light-dark(#1746d1,#8fabff);--ac:#ff4b2e;--ok:light-dark(#0a7a4d,#3fd193);--mal:light-dark(#b8230c,#ff8a72);--avi:light-dark(#fff1d6,#3a2d10);
---f-fondo:light-dark(#f1f4fb,#dfe6f3);--f-piel:#e2a37c;--f-piel2:#b97c58;--f-camisa:#2b4fc4;--f-camisa2:#1f3a96;--f-corto:#20242c;--f-corto2:#15181e;--f-zap:#111;--f-zap2:#000;--f-pelo:#2c1d16;--f-maq:#9aa3b2;--f-tap:#2e3440;--f-placa:#5b6474;--f-cable:#4a5160;--f-hierro:#2a2f38;--f-hierro2:#7d8695;--f-disco:#30353f;--f-disco2:#8b94a3;--f-suelo:#c3c9d6;--f-mus:#ff4b2e;--f-fle:#0a8f5b;--f-col:#cfd8ea;--f-ban:#8b2fc9}
+--f-fondo:light-dark(#f1f4fb,#dfe6f3);--f-piel:#e2a37c;--f-piel2:#b97c58;--f-camisa:#2b4fc4;--f-camisa2:#1f3a96;--f-corto:#20242c;--f-corto2:#15181e;--f-zap:#111;--f-zap2:#000;--f-pelo:#2c1d16;--f-maq:#9aa3b2;--f-tap:#2e3440;--f-mat:light-dark(#7f95c9,#6f86bd);--f-placa:#5b6474;--f-cable:#4a5160;--f-hierro:#2a2f38;--f-hierro2:#7d8695;--f-disco:#30353f;--f-disco2:#8b94a3;--f-suelo:#c3c9d6;--f-mus:#ff4b2e;--f-fle:#0a8f5b;--f-col:#cfd8ea;--f-ban:#8b2fc9}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -75,5 +75,10 @@ button.nivel{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:c
 .port{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:14px;align-items:end}.port .fig{border-radius:16px}.port h1{font-size:calc(var(--u)*2.25);overflow-wrap:anywhere}
 .metr{display:flex;gap:22px;margin:14px 0 6px}.metr div{display:grid}.metr .metrica{font-size:var(--metrica)}.metr small{color:#d5e0ff}.metr div+div{border-inline-start:2px solid #ffffff38;padding-inline-start:16px}
 .mins{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.mins button{padding:8px 0;background:var(--sup);box-shadow:inset 0 0 0 1.5px var(--lin);font-variant-numeric:tabular-nums}
-@media(max-width:374px){.mins{grid-template-columns:repeat(3,minmax(0,1fr))}.port{grid-template-columns:minmax(0,1fr) 108px}}
+@media(max-width:350px){.mins{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:374px){.port{grid-template-columns:minmax(0,1fr) 108px}}
 .mins button[aria-pressed=true],button.nivel[aria-pressed=true]{background:var(--pri);color:#fff;box-shadow:none}
+
+/* Ritmo de descanso y biseries */
+.ritmo button{display:grid;gap:2px;justify-items:center;align-content:center;padding:8px 2px}.ritmo small{color:inherit;font-variant-numeric:tabular-nums}
+.bi{border:2px solid var(--pri);border-radius:16px;padding:10px 12px 0;margin:10px 0}.bi .it:last-child{border-bottom:0}.bi>p{margin:0}
+.it button.info.rel{font-variant-numeric:tabular-nums;padding:8px 4px;gap:5px;width:100%}.info.rel svg{width:20px;height:20px;flex:none}.colf{display:grid;align-content:start}

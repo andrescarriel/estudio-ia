@@ -26,6 +26,8 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | Botón Atrás, foco al cerrar, mantener pulsado + | Pasó, emulado | Atrás, visor |
 | Fuentes incrustadas, números tabulares, letra al 150 % sin recortes | Pasó, emulado | Fuentes, visor |
 | Contraste de texto 4,5:1 en 14 pantallas, claro y oscuro; botones de 48 px | Pasó, medido una vez con un guion aparte | Mismo código |
+| Ritmo de descanso en Hoy, propuesta y sesión; biseries alternadas, deshacer y apagarlas a mitad | Pasó, emulado | Mismo código |
+| Mat: pregunta una sola vez y ejercicios nuevos | Pasó, emulado | Mismo código |
 | Guardado al reabrir | Pasó, emulado | Pasó, visor |
 | Exportar | Pasó, emulado | Pasó con descarga simulada |
 | Abrir sin conexión | Pasó por localhost | No aplica |
