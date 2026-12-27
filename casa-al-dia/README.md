@@ -7,6 +7,7 @@ Memoria privada de la casa: qué hay, cuándo se compró, cuánto dura y qué fa
 | `web/nucleo.js` | Reglas del inventario, sin pantalla ni red |
 | `web/app.js`, `estilo.css`, `index.html` | Pantalla. Se cargan en un artifact privado de Claude; este repositorio no contiene datos de ninguna casa |
 | `esquemas/import-v1.json`, `ejemplos/` | Contrato JSON v1 y muestras ficticias |
+| `web/local.js`, `publica.js` | Versión pública: guarda en el navegador de cada persona. `node casa-al-dia/publica.js` la arma en `docs/casa-al-dia/` para GitHub Pages |
 | `pruebas/` | Aceptación (apartado 10 del plan) y recorridos en un teléfono simulado |
 
 ```bash
@@ -18,8 +19,11 @@ node casa-al-dia/pruebas/pantalla.e2e.js
 ```bash
 node casa-al-dia/pruebas/usuario.e2e.js
 ```
+```bash
+node casa-al-dia/publica.js && node casa-al-dia/pruebas/publica.e2e.js
+```
 
-La última simula a una persona y cuenta toques, letras y preguntas por tarea. El tiempo que muestra es una estimación, no una medición.
+`usuario.e2e.js` simula a una persona y cuenta toques, letras y preguntas por tarea. El tiempo que muestra es una estimación, no una medición.
 
 ## Decisiones
 
@@ -35,6 +39,7 @@ La última simula a una persona y cuenta toques, letras y preguntas por tarea. E
 10. **Si queda otra marca o tamaño con el mismo nombre, no se manda a comprar.**
 11. **Una línea puede llevar su propio tipo (`t`)**, para que «compré 2 leches, se acabó el cloro, usé 2 huevos» sea un solo registro.
 12. **Unir repetidos suma lo de ambos.** Desde ahí, un recuento fija el total. `sameAt` guarda cuándo se unieron.
+13. **La versión pública no comparte datos.** Compartir el artifact daría a otros la misma base, con permiso de escribir. Por eso la pública es una página aparte: sin cuenta, sin lectura de fotos, y con los datos solo en el navegador de cada quien. La copia de seguridad sirve para pasar de una a otra.
 
 ## Datos y mudanza a un servidor
 

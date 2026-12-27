@@ -5,6 +5,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const ahora = () => Date.now();
 const S = { tab: 'inicio', vista: null, atras: [], q: '', regs: new Map(), fichas: new Map(), lista: new Map(), est: N.calcular(new Map(), new Map()),
   listo: false, hay: false, lento: false, roto: '', rev: null, texto: '', modo: 'intake', marcados: new Set(), rango: 90, abierto: null, picks: new Map() };
+const LOCAL = !!(window.claude && window.claude.local);                   // versión pública: datos en este navegador (local.js)
 let db = null, sample = null, fotos = null, bajar = null;
 
 /* ---------- fechas para leer ---------- */
@@ -77,7 +78,7 @@ function vInicio() {
   if (S.rev) h += `<div><div class="hecho"><b>Tienes un registro sin guardar: ${S.rev.lineas.length} ${S.rev.lineas.length === 1 ? 'producto' : 'productos'}.</b><div class="fila"><button class="p" data-a="seguir">Seguir</button><button data-a="descartar">Descartar</button></div></div></div>`;
   if (vacia) return h + (S.hay ? `<div><h2>Empieza por lo que ya tienes</h2><p>No hace falta anotarlo todo. Con unos pocos productos ya sirve.</p>
     ${fotos ? '<button class="grande p" data-a="foto" data-v="count">Tomar una foto<span>De la despensa, el refrigerador o el baño</span></button>' : ''}
-    <button class="grande sol" data-a="empezar" data-v="count">Escribirlo<span>Por ejemplo: 3 arroces, 8 rollos de papel</span></button></div>` : '<p class="cargando" style="padding-top:24px">Abriendo tu casa…</p>');
+    <button class="grande sol" data-a="empezar" data-v="count">Escribirlo<span>Por ejemplo: 3 arroces, 8 rollos de papel</span></button>${LOCAL ? '<p class="s" style="margin-top:14px">Tus datos se quedan en este navegador.' + (matchMedia('(display-mode: standalone)').matches ? '' : ' Para no perderlos, agrega primero la app a la pantalla de inicio (menú Compartir o ⋮) y úsala siempre desde ahí.') + '</p>' : ''}</div>` : '<p class="cargando" style="padding-top:24px">Abriendo tu casa…</p>');
   return h + `<div id="resultados">${resultados(t)}</div>`;
 }
 function resultados(t) {
@@ -372,7 +373,7 @@ function vMas() {
   <button class="grande" data-a="ir" data-v="datos">Traer o llevar datos<span>Archivos, otra IA y copia de seguridad</span></button>
   <h2>Gasto registrado</h2><div class="seg" role="group" aria-label="Período">${[30, 90, 180].map(d => `<button data-a="rango" data-v="${d}" aria-pressed="${S.rango === d}">${d} días</button>`).join('')}</div>
   ${tot.length ? tot.map(([c, v]) => `<p class="saldo">${esc(N.dinero(v, c))}</p>`).join('') + `<p>${g.con === g.n ? 'Todas las compras tienen precio.' : 'Solo ' + g.con + ' de ' + g.n + ' compras tienen precio, así que gastaste más que esto.'}</p>` : '<p>Aún no hay compras con precio. Anotarlo es opcional.</p>'}
-  <h2>Tus datos</h2><p>Se guardan en tu cuenta de Claude, junto a esta página. Las fotos no se guardan. Las estimaciones nunca cambian lo que tienes.</p><p class="s">${S.regs.size} registros guardados.${S.regs.size > 4000 ? ' Ya son muchos: descarga una copia y pide a Claude pasar la app a un servidor propio.' : ''}</p><claude-share></claude-share></div>`;
+  <h2>Tus datos</h2><p>${LOCAL ? 'Se guardan solo en este navegador. Nadie más los ve, y no pasan a tus otros aparatos. Si borras los datos del navegador, se pierden: descarga una copia de vez en cuando.' : 'Se guardan en tu cuenta de Claude, junto a esta página. Las fotos no se guardan.'} Las estimaciones nunca cambian lo que tienes.</p><p class="s">${S.regs.size} registros guardados.${S.regs.size > 4000 ? ' Ya son muchos: descarga una copia' + (LOCAL ? '.' : ' y pide a Claude pasar la app a un servidor propio.') : ''}</p>${LOCAL ? '' : '<claude-share></claude-share>'}</div>`;
 }
 function vHistorial() {
   const d = [...S.est.docs].filter(x => x.r.t !== 'REVERSAL').sort((a, b) => b.r.rec - a.r.rec), tope = S.todoH ? d.length : 40;
@@ -544,7 +545,7 @@ async function empezar(d) {
   if (d && d.vista === 'escribir') { S.vista = 'escribir'; S.modo = d.modo; }
   pinta();
   const C = window.claude; if (!C) { S.hay = true; S.roto = 'Abre esta app desde Claude, con tu cuenta, para ver y guardar tus datos.'; clearTimeout(tarda); return pinta(); }
-  C.use('db').then(x => { db = x; if (!db) { clearTimeout(tarda); S.hay = true; S.lento = false; S.roto = 'Entra con tu cuenta de Claude para ver y guardar tus datos.'; return llegoAlgo(); } tramo(0, null); escuchar('productos', S.fichas); escuchar('lista', S.lista); });
+  C.use('db').then(x => { db = x; if (!db) { clearTimeout(tarda); S.hay = true; S.lento = false; S.roto = LOCAL ? 'Este navegador no deja guardar datos. Prueba fuera del modo privado o con otro navegador.' : 'Entra con tu cuenta de Claude para ver y guardar tus datos.'; return llegoAlgo(); } tramo(0, null); escuchar('productos', S.fichas); escuchar('lista', S.lista); });
   C.use('downloads').then(x => { bajar = x; });
   C.use('sample').then(async x => { if (!x) return; const l = await x.limits().catch(() => null); if (l && l.images) { sample = x; fotos = l.images; if (S.vista === 'escribir' ? !S.texto : !S.vista) pinta(); } });
 }
