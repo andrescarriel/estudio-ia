@@ -48,9 +48,12 @@ export function pintar() {
   const donde = { main: S.vista + (S.p.id || ''), '.hoja': S.hoja ? S.hoja.id + (S.hoja.p.id || '') : '' }, abiertas = Object.keys(donde).map(z => [z, antes[z] === donde[z] ? new Map(secciones(z).map(([d, k]) => [k, d.open])) : new Map()]); const misma = antes['.hoja'] === donde['.hoja']; antes = donde;
   const sinNav = S.vista === 'entreno' || S.vista === 'alta';
   let cuerpo; try { cuerpo = V[S.vista](); } catch (e) { console.error(e); cuerpo = `<h1>Algo falló al mostrar esta pantalla</h1><p>Tus datos guardados no cambiaron.</p><p class="mut">${h(e.message)}</p><div class="pila">${btn('ir', 'Volver a Hoy', { x: 'hoy', c: 'p' })}${btn('exportar', 'Guardar mi progreso')}</div>`; }
-  const temporal = S.al?.temporal ? `<div class="aviso r" role="alert"><b>Modo temporal.</b> Este visor no permite conservar datos: si cierras, se pierden.<div class="fila" style="margin-top:8px">${btn('exportar', 'Exportar ahora')}</div></div>` : '';
+  const conNube = nube.disponible && S.perfil?.copiaNube && nube.estado !== 'error';
+  const temporal = S.al?.temporal && !conNube ? `<div class="aviso r" role="alert"><b>Aquí no se guarda tu progreso.</b> Este navegador bloquea la memoria de la página: si cierras, se pierde. Suele pasar en ventanas privadas o al abrir el enlace dentro de otra app, como WhatsApp o Instagram. Ábrelo en Safari o Chrome normal.<div class="fila" style="margin-top:8px">${nube.disponible && S.perfil ? btn('nubeSi', 'Guardar en mi cuenta de Claude', { c: 'p' }) : ''}${S.perfil ? btn('exportar', 'Exportar ahora') : ''}${btn('recargarApp', 'Probar otra vez')}</div></div>`
+    : S.al?.desvio ? `<div class="aviso r" role="alert"><b>Tu historial no respondió al abrir.</b> No se borró. Lo que registres ahora se guarda y se unirá después.<div class="fila" style="margin-top:8px">${btn('recargarApp', 'Volver a cargar', { c: 'p' })}</div></div>` : '';
+  const cfg = porGuardar.size ? `<div class="aviso r" role="alert" id="cfg-pendiente"><b>Hay cambios sin guardar.</b> ${S.lleno ? 'El teléfono no tiene espacio para esta página. Libera espacio y toca Reintentar.' : 'Siguen en pantalla. Toca Reintentar antes de cerrar.'}<div class="fila" style="margin-top:8px">${btn('reintentarCfg', 'Reintentar', { c: 'p' })}${S.perfil ? btn('exportar', 'Exportar ahora') : ''}</div></div>` : '';
   const fallo = S.fallo ? `<div class="aviso r" role="alert" id="pendiente"><b>Pendiente de guardar.</b> Tu dato sigue en pantalla; aún no quedó escrito en el teléfono.<div class="fila" style="margin-top:8px">${btn('reintentar', 'Reintentar')}${btn('rescatar', 'Rescatar JSON')}</div></div>` : '';
-  app.innerHTML = `${typeof cuerpo === 'object' ? cuerpo.cab || '' : ''}<main tabindex="-1" class="${sinNav ? 'ses' : ''}">${temporal}${fallo}${typeof cuerpo === 'object' ? cuerpo.html : cuerpo}</main>${sinNav ? '' : `<nav aria-label="Principal"><div>${NAV.map(([v, t]) => `<button type="button" data-a="ir" data-x="${v}"${RAIZ[S.vista] === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg>${t}</button>`).join('')}</div></nav>`}${S.hoja ? `<div class="velo" data-a="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="${h(S.hoja.t || HOJAS[S.hoja.id].t)}"><div class="cab"><h2>${h(typeof HOJAS[S.hoja.id].t === 'function' ? HOJAS[S.hoja.id].t(S.hoja.p) : HOJAS[S.hoja.id].t)}</h2>${btn('cerrar', 'Cerrar', { c: 'g' })}</div>${HOJAS[S.hoja.id].v(S.hoja.p)}</section></div>` : ''}`;
+  app.innerHTML = `${typeof cuerpo === 'object' ? cuerpo.cab || '' : ''}<main tabindex="-1" class="${sinNav ? 'ses' : ''}">${temporal}${cfg}${fallo}${typeof cuerpo === 'object' ? cuerpo.html : cuerpo}</main>${sinNav ? '' : `<nav aria-label="Principal"><div>${NAV.map(([v, t]) => `<button type="button" data-a="ir" data-x="${v}"${RAIZ[S.vista] === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg>${t}</button>`).join('')}</div></nav>`}${S.hoja ? `<div class="velo" data-a="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="${h(S.hoja.t || HOJAS[S.hoja.id].t)}"><div class="cab"><h2>${h(typeof HOJAS[S.hoja.id].t === 'function' ? HOJAS[S.hoja.id].t(S.hoja.p) : HOJAS[S.hoja.id].t)}</h2>${btn('cerrar', 'Cerrar', { c: 'g' })}</div>${HOJAS[S.hoja.id].v(S.hoja.p)}</section></div>` : ''}`;
   document.body.style.overflow = S.hoja ? 'hidden' : '';
   for (const [z, m] of abiertas) if (m.size) secciones(z).forEach(([d, k]) => { if (m.has(k)) d.open = m.get(k); });
   if (f) document.getElementById(f)?.focus({ preventScroll: true });
@@ -61,7 +64,7 @@ A.velo = (x, el, ev) => { if (ev.target === el) cerrarHoja(); };
 
 // ---------- Guardado ----------
 export async function guardarSes(s = S.ses, extra = []) {
-  try { await guardarSesion(S.al, s, extra); if (S.fallo) { S.fallo = null; } return true; } catch (e) { console.warn('guardado', e); S.fallo = { s, extra, e: String(e?.message || e) }; return false; }
+  try { await guardarSesion(S.al, s, extra); S.fallo = null; return true; } catch (e) { console.warn('guardado', e); S.fallo = { s, extra, e: String(e?.message || e) }; return false; }
 }
 A.reintentar = async () => { if (!S.fallo) return pintar(); const { s, extra } = S.fallo; aviso(await guardarSes(s, extra) ? 'Guardado' : 'Todavía no se pudo guardar'); pintar(); };
 A.rescatar = () => abrirHoja('json', { txt: textoExport() });
@@ -73,7 +76,13 @@ export function guardarBorrador(ya) {
 export async function guardarPerfil(p = S.perfil) { p.updatedAt = Date.now(); await escribir(K.perfil(p.id), p); }
 export async function guardarGym(g) { g.updatedAt = Date.now(); if (!S.gyms.includes(g)) S.gyms.push(g); await escribir(K.gym(g.id), g); }
 export const guardarApp = () => escribir(K.app, S.app);
-async function escribir(k, v) { try { await S.al.guardar(k, v); return true; } catch (e) { aviso('No se pudo guardar el cambio. Libera espacio e inténtalo otra vez.'); return false; } }
+const porGuardar = new Map();
+async function escribir(k, v) {
+  try { await S.al.guardar(k, v); porGuardar.delete(k); return true; }
+  catch (e) { porGuardar.set(k, v); console.warn('guardado', e); S.lleno = e?.name === 'QuotaExceededError'; pintar(); return false; }
+}
+A.reintentarCfg = async () => { for (const [k, v] of [...porGuardar]) await escribir(k, v); aviso(porGuardar.size ? 'Todavía no se pudo guardar' : 'Guardado'); pintar(); };
+A.recargarApp = () => location.reload();
 
 // ---------- Exportar ----------
 export const textoExport = () => JSON.stringify(exportar({ perfil: S.perfil, gimnasios: S.gyms, sesiones: S.sesiones, borrador: S.bor }));
@@ -96,7 +105,10 @@ export async function cargarPerfil(id) {
   S.ses = abierta(); const b = await S.al.leer(K.borrador(id)); S.bor = b && S.ses && b.sesionId === S.ses.id ? b : null;
   S.app.perfilActivo = id; nube.activa = !!S.perfil.copiaNube && nube.disponible;
 }
-export async function recargar() { S.perfiles = (await S.al.todos('perfil:')).map(x => x[1]); S.gyms = (await S.al.todos('gym:')).map(x => x[1]); }
+export async function recargar() { S.perfiles = (await S.al.todos('perfil:')).map(x => x[1]); S.gyms = (await S.al.todos('gym:')).map(x => x[1]);
+  // 1.1: el modo principiante queda apagado salvo que la persona lo active a propósito
+  for (const p of S.perfiles) if (p.nivel === 'principiante' && !p.principianteElegido) { p.nivel = 'intermedio'; p.avisoNivel = true; p.updatedAt = Date.now(); try { await S.al.guardar(K.perfil(p.id), p); } catch { /* se reintenta al abrir */ } }
+}
 export async function arrancar() {
   S.al = await abrirAlmacen(); S.app = (await S.al.leer(K.app)) || { primera: Date.now(), aperturas: 0 };
   S.app.previas = S.app.aperturas; S.app.aperturas++; S.app.ultima = Date.now(); await recargar();

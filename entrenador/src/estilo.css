@@ -54,3 +54,4 @@ canvas.foto{width:100%;touch-action:none;border-radius:14px;background:#000;disp
 .pie.sobre{bottom:calc(61px + env(safe-area-inset-bottom));padding-bottom:10px}.dos.cr{grid-template-columns:1.2fr 1fr}.cr .paso{grid-template-columns:48px minmax(0,1fr) 48px}.cr .v{white-space:nowrap;font-size:23px}
 button[aria-pressed=true],.chips button[aria-pressed=true],.cinco button[aria-pressed=true],.tres button[aria-pressed=true],.fases button[aria-pressed=true]{background:var(--pri);color:#fff;box-shadow:none}
 
+.it .desca{grid-column:1/-1}.desca .paso{grid-template-columns:56px minmax(0,1fr) 56px}.desca .paso button{min-height:48px}.desca .v small{font:500 13px Barlow,system-ui,sans-serif}p.entre{margin:0;padding:10px 0;text-align:center;font-weight:600;color:var(--mut);border-bottom:1px solid var(--lin)}

@@ -10,7 +10,7 @@ export const zona = () => { try { return Intl.DateTimeFormat().resolvedOptions()
 export const trabajoDe = x => (x.series || []).filter(s => s.tipo === 'trabajo');
 
 export function perfilNuevo(d) {
-  return { id: uid('perfil'), alias: '', edad: null, sexo: null, nivel: 'principiante', meses: null, constancia: null, dias: 3, peso: null, estatura: null, objetivo: 'masa', gymId: null, copiaNube: false,
+  return { id: uid('perfil'), alias: '', edad: null, sexo: null, nivel: 'intermedio', meses: null, constancia: null, dias: 3, peso: null, estatura: null, objetivo: 'masa', gymId: null, copiaNube: false,
     preferencias: { gustan: [], evitar: [], equipo: null }, restricciones: { zonas: [], movimientos: [], ejercicios: [], nota: '' }, antecedentes: {}, ajustes: {}, personalizados: [], creado: Date.now(), updatedAt: Date.now(), ...d };
 }
 export const esAdulto = p => p?.edad !== null && p?.edad !== undefined && p.edad >= CFG.edadMinima;

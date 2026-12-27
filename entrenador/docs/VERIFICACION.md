@@ -9,7 +9,11 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | Inventario irregular, una sola unidad, 4 y 36 kg | Pasó, reglas | Mismo código |
 | 12 placas sin kg: se guarda la posición, nunca kg | Pasó, emulado | Mismo código |
 | Lector con imagen legible (sintética) y borrosa | Pasó, 10/10 y sin inventar | Pasó, 10/10, emulado y visor |
-| 20, 45 y 75 min, equipo ausente, «Me quedan 10 min» | Pasó, emulado | Mismo código |
+| Mínimo de 4 y 3 ejercicios por grupo con 20, 45 y 75 min; descansos visibles y ajustables | Pasó, emulado | Mismo código |
+| Principiante desactivado, también en perfiles ya guardados | Pasó, emulado | Mismo código |
+| Memoria: conexión cortada, base que no abre, sin espacio | Pasó, fallos simulados | Mismo código |
+| Memoria bloqueada; cuenta sin permiso de copia | No aplica | Pasó, fallos simulados |
+| Equipo ausente, «Me quedan 10 min» | Pasó, emulado | Mismo código |
 | Subida rechazada; 22 kg propuestos y 20 × 10 hechos | Pasó, emulado | Mismo código |
 | Doble toque, cierre tras la segunda serie, fallo de escritura | Pasó, emulado | Mismo código |
 | Sesión parcial, sin marcas y completar después | Pasó, emulado | Mismo código |

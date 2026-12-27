@@ -30,6 +30,10 @@ Cada dirección (artefacto, web local, otro dominio) guarda por separado. Para p
 3. En **Hoy**, tiempo y foco → **Ver mi sesión** → marca lo que hoy no esté → **Empezar**.
 4. Registra carga, repeticiones y margen → **Guardar serie**.
 
+La rutina lleva siempre al menos 4 ejercicios por grupo grande y 3 por grupo pequeño. Si no cabe en tu tiempo, la app no quita ejercicios: ofrece usar más minutos, priorizar un grupo o entrenar otro que sí quepa completo. Cada ejercicio muestra su descanso y puedes ajustarlo; también verás el descanso entre ejercicios.
+
+El modo principiante viene desactivado. Se activa en **Perfil → Editar mis datos**.
+
 Puedes tener varios lugares. Cada máquina lleva su historial; las mancuernas se comparan entre lugares cuando la unidad es la misma.
 
 ## Placas desde una foto
@@ -46,9 +50,9 @@ Instrucción para que Claude la extraiga de una foto: *«Lee las placas de esta 
 
 ## Datos
 
-- Se guardan en el navegador (IndexedDB; si falta, localStorage; si no hay ninguno, se anuncia «Modo temporal»).
+- Se guardan en el navegador (IndexedDB; si no responde, localStorage, y al volver se unen los dos). Si el navegador bloquea ambos, la app avisa «Aquí no se guarda tu progreso»: pasa en ventanas privadas o dentro de otras apps; ábrela en Safari o Chrome.
 - Los perfiles de un dispositivo están separados, pero **no son cuentas protegidas**.
-- En el artefacto hay una **copia privada opcional** en tu cuenta de Claude, apagada por defecto. Al activarla, tu historial sale del dispositivo hacia tu espacio privado.
+- En el artefacto hay una **copia privada opcional** en tu cuenta de Claude, apagada por defecto. Quien entra por un enlace público desde otra cuenta puede no tener permiso para guardarla; la app lo comprueba antes de activarla. Al activarla, tu historial sale del dispositivo hacia tu espacio privado.
 - El respaldo JSON contiene datos personales legibles.
 - iPhone y algunos navegadores pueden borrar datos de sitios sin uso. Exporta con frecuencia o activa la copia privada.
 

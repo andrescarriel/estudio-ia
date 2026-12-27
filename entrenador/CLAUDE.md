@@ -9,6 +9,8 @@ App independiente del plugin de la raíz. JavaScript sin dependencias en ejecuci
 
 Reglas que no se rompen:
 - Nunca convertir una posición de placa en kilos ni recomendar una carga fuera del inventario confirmado.
+- La rutina propuesta nunca baja de 4 ejercicios por grupo grande y 3 por pequeño por falta de tiempo.
+- Principiante desactivado salvo que la persona lo active (`principianteElegido`).
 - Mostrar «Serie guardada» solo cuando la escritura terminó.
 - Sin datos personales reales en código, demos o pruebas. Sin fotos guardadas. Nada sale del dispositivo sin que la persona lo active.
 - En el visor de artefactos, `fetch` recibe texto, no objetos `URL`; no hay `alert`, `<a download>` ni service worker.

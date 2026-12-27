@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
-export const VERSION_REGLAS = '1.0.0';
+export const VERSION_REGLAS = '1.1.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.0.0';
+export const VERSION_APP = '1.1.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -18,8 +18,8 @@ export const CFG = {
   exposicionesSaltoGrande: 3,
   diasPausa: 21, diasAntecedenteViejo: 60,
   horasRecuperacion: 48, seriesSemanaObjetivo: 10, seriesSemanaMax: 20, factorIndirecto: 0.5,
-  tiempo: { preparacionMin: 4, preparacionCortaMin: 3, segPorRep: 4, cambioLado: 12, transicion: 60, seriesAprox: 1, repsAprox: 8, descansoAprox: 45 },
-  descanso: { compuesto: 120, aislado: 75, barra: 150 }, descansoExtra: 30, descansoRapido: 60,
+  tiempo: { preparacionMin: 4, preparacionCortaMin: 3, segPorRep: 4, cambioLado: 12, transicion: 120, seriesAprox: 1, repsAprox: 8, descansoAprox: 45 },
+  descanso: { compuesto: 120, aislado: 75, barra: 150, min: 30, max: 300 }, descansoExtra: 30, descansoRapido: 60,
   edadMinima: 18, sesionesPorPagina: 15,
 };
 export const NIVELES = { principiante: 'Principiante', intermedio: 'Intermedio', avanzado: 'Avanzado', regreso: 'Regreso tras una pausa' };

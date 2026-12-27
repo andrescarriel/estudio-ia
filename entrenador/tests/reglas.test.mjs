@@ -82,9 +82,16 @@ test('lista pegada', () => {
   assert.deepEqual(C.leerLista('1=5kg, 2=10, 3=?').pos, [{ e: '1', kg: 5 }, { e: '2', kg: 10 }, { e: '3', kg: null }]); assert.deepEqual(C.leerLista('2,5; 5; 7,5 kg').pos.map(p => p.kg), [2.5, 5, 7.5]); assert.deepEqual(C.leerLista('4, 6, 8').pos.map(p => p.kg), [4, 6, 8]);
 });
 
-test('duración por tiempo disponible y mínimos de bloque', () => {
-  for (const m of [20, 45, 75]) { const p = P.proponer(ctx({ minutos: m })); assert.ok(p.estMin <= m + 2, `${m} -> ${p.estMin}`); assert.ok(p.items.length); if (p.cabe) assert.ok(p.items.length >= 4); else assert.ok(p.requiereAceptar && p.bloques[0].dividido); }
-  const p = P.proponer(ctx({ minutos: 20 })); assert.match(P.tituloBloque(p.bloques[0]), /Espalda · parte 1 · \d de 4/); assert.equal(P.proponer(ctx({ minutos: 5 })).items.length, 0); assert.ok(P.proponer(ctx({ minutos: 5 })).minimo > 5);
+test('la rutina nunca baja del mínimo por falta de tiempo', () => {
+  for (const f of ['espalda', 'pecho', 'pierna', 'empuje', 'completo', 'biceps', 'hombros']) for (const m of [5, 20, 45, 75, 120]) {
+    const p = P.proponer(ctx({ foco: f, minutos: m })); for (const b of p.bloques) assert.ok(b.n >= P.minimoBloque(b.g) && !b.dividido, `${f} ${m} ${JSON.stringify(b)}`);
+    assert.equal(p.requiereAceptar, !p.cabe); if (p.cabe) assert.ok(p.estMin <= m * 1.05 + 1); else { assert.equal(p.opciones[0].id, 'ampliar'); assert.ok(p.opciones[0].min >= p.completoMin); }
+  }
+});
+test('con poco tiempo se sugiere un grupo que cabe completo', () => { for (const m of [30, 45, 60]) { const c = ctx({ minutos: m }), g = P.sugerirFoco(c), p = P.proponer({ ...c, foco: g.foco }); assert.ok(p.cabe && !p.corto, `${m} ${g.foco} ${p.completoMin}`); } });
+test('los descansos se incluyen en el tiempo y respetan lo ajustado', () => {
+  const a = P.proponer(ctx({ minutos: 90 })), id = a.items[0].ejId, b = P.proponer(ctx({ minutos: 90, perfil: perfil({ descansos: { [id]: 240 } }) }));
+  assert.equal(b.items.find(i => i.ejId === id).descanso, 240); assert.ok(b.completoMin > a.completoMin); assert.ok(a.items.every(i => i.descanso >= 60)); assert.ok(P.minutosDescanso(a.items) > 10 && P.minutosDescanso(a.items) < a.completoMin);
 });
 test('grupos pequeños 3, grandes 4, series 3–5, reps 6–12, en todos los focos', () => {
   const g = C.gimnasioNuevo('C', 'completo'); g.eq.mancuernas = gym().eq.mancuernas; g.eq.barra.barras = [{ p: 20 }]; g.discos.lista = [{ p: 10, n: 4 }];
@@ -95,11 +102,6 @@ test('equipo ocupado y restricciones se respetan también al sustituir', () => {
   const p = P.proponer(ctx({ fuera: ['maq_jalon'], minutos: 90 })); assert.ok(!p.items.some(i => i.ejId.startsWith('jalon')));
   const c = ctx({ perfil: perfil({ restricciones: { movimientos: ['sobre_cabeza'], zonas: [], ejercicios: [] } }), foco: 'hombros', minutos: 90 }); assert.ok(P.proponer(c).items.every(i => !ejercicio(i.ejId).mov.includes('sobre_cabeza')));
   assert.ok(P.alternativas('elevacion_lateral', c).every(a => !a.e.mov.includes('sobre_cabeza'))); const alt = P.alternativas('sentadilla_barra', ctx()); assert.equal(alt[0].falta.length, 0); assert.ok(alt.some(a => a.e.id === 'prensa' && a.falta.length));
-});
-test('bloque dividido continúa después y conserva principales', () => {
-  const c = ctx({ minutos: 20 }), p = P.proponer(c), s = D.sesionNueva({ perfil: c.perfil, gym: c.gym, prop: p, minutos: 20, ahora: AH - 3 * DIA });
-  s.ejercicios.forEach(x => ses3(par(10), 10).forEach(q => D.ponerSerie(s, x.id, q))); D.cerrarSesion(s, AH - 3 * DIA + 12e5);
-  const g = P.sugerirFoco(ctx({ sesiones: [s] })); assert.equal(g.foco, 'espalda'); assert.match(g.motivo, /llevas \d de 4/); const p2 = P.proponer(ctx({ sesiones: [s], minutos: 45 })); assert.equal(p2.bloques[0].parte, 2); assert.ok(p2.items.every(i => !s.ejercicios.some(x => x.ejId === i.ejId)));
 });
 test('recorte a mitad de sesión solo toca lo pendiente', () => { const p = P.proponer(ctx({ minutos: 90 })); const r = P.recortar(p.items.slice(1), 10, perfil()); assert.ok(r.quedan.length < 3 && r.min <= 11); assert.equal(r.quedan.length + r.fuera.length, p.items.length - 1); });
 test('duración: el último descanso no se cuenta dos veces y cuenta ambos lados', () => { const e = ejercicio('curl_mancuernas'), it = { ejId: e.id, series: 3, rango: [8, 12], descanso: 60 }; assert.equal(P.segundosItem(it, e), 3 * 40 + 120); assert.equal(P.segundosItem(it, { ...e, uni: 1 }), 3 * 92 + 120); });
