@@ -60,6 +60,14 @@ const palabras = s => sinTilde(s).replace(/[^a-z0-9ñ]+/g, ' ').trim().split(' '
   .filter(w => w && !VACIAS.has(w)).map(raizPalabra);
 const norma = s => palabras(s).join(' ');
 
+// Nombres distintos para lo mismo. Solo sirven para PREGUNTAR o buscar; nunca unen por su cuenta.
+const GRUPOS = ['papel higiénico,papel de baño,papel sanitario,papel toilet', 'cloro,blanqueador,lejía,clorox', 'detergente,jabón de ropa,detergente en polvo,detergente líquido,detergente de ropa',
+  'lavaplatos,jabón de platos,jabón lavaplatos,detergente de platos', 'pasta de dientes,crema dental,pasta dental,dentífrico', 'champú,shampoo,shampu', 'yogur,yogurt,yoghurt', 'gaseosa,soda,refresco',
+  'frijol,poroto,habichuela', 'banano,guineo', 'papel toalla,toalla de cocina,papel de cocina,toalla de papel', 'papel aluminio,aluminio', 'suavizante,suavitel', 'salsa de tomate,ketchup,catsup',
+  'toalla sanitaria,toalla femenina', 'trapeador,mopa', 'crema de afeitar,espuma de afeitar', 'comida de perro,croquetas de perro,alimento de perro', 'comida de gato,croquetas de gato,alimento de gato'];
+const SINONIMO = new Map(); GRUPOS.forEach((g, i) => g.split(',').forEach(n => SINONIMO.set(norma(n), i)));
+const mismoGrupo = (a, b) => SINONIMO.has(a) && SINONIMO.get(a) === SINONIMO.get(b);
+
 function huella(texto) {                                                // cyrb53 con dos semillas
   const una = sem => {
     let a = 0xdeadbeef ^ sem, b = 0x41c6ce57 ^ sem;
@@ -134,15 +142,30 @@ function lineaVacia(extra) {
   return Object.assign({ name: '', brand: null, q: null, u: 'package', w: null, sv: null, su: null, pk: null,
     bc: null, pl: null, price: null, exp: null, duda: false }, extra);
 }
+// Saca «946 ml», «500 g» o «12 rollos» de adentro de un nombre. Devuelve el nombre sin eso.
+function sacarMedidas(l, s) {
+  let m;
+  if (!l.pk && (m = new RegExp('\\s(?:(?:x|×|de|con)\\s*)?(\\d+)\\s*(' + ENV + '|u)\\b', 'i').exec(' ' + s)) || (!l.pk && deRollo(s) && (m = /\s(\d+)\s*r\b/i.exec(' ' + s)))) {
+    l.pk = Number(m[1]); s = (' ' + s).replace(m[0], ' ').trim();
+  }
+  if (!l.sv && (m = new RegExp('(?:^|\\s)(?:de\\s+)?(\\d+(?:[.,]\\d+)?)\\s*(' + MED + ')\\b\\.?', 'i').exec(s))) {
+    const v = milli(m[1]); if (v) { l.sv = v; l.su = medida(m[2]); }
+    s = s.replace(m[0], ' ').trim();
+  }
+  return s;
+}
+const SALIO = [[/^(?:me |nos )?(?:us[eé]|usamos|gast[eé]|gastamos|consum[ií]|consumimos)\s+/i, 'CONSUMED'], [/^(?:bot[eé]|botamos|tir[eé]|tiramos|se da[ñn](?:ó|o|aron))\s+/i, 'WASTE'], [/^(?:regal[eé]|regalamos)\s+/i, 'GIFT_OUT']];
 function entenderUno(txt) {
   let s = txt.trim().replace(/^[-•*·\s]+/, '').replace(/[.\s]+$/, '');
   if (!s) return null;
   const l = lineaVacia();
   let m;
-  s = s.replace(/^(compr[eéo]|compramos|me regalaron|nos regalaron|me dieron|tengo|tenemos|hay|quedan?)\s+/i, '');
-  if ((m = /^(no hay|no quedan?|no tengo|ya no hay|se acab(?:ó|o|aron)|sin|nada de)\s+(?:el |la |los |las |m[aá]s )?/i.exec(s))) { l.q = 0; s = s.slice(m[0].length); }
+  const s0 = s; s = s.replace(/^(compr[eéo]|compramos|me regalaron|nos regalaron|me dieron|tengo|tenemos|hay|quedan?)\s+/i, ''); if (s !== s0) l.verbo = true;
+  for (const [re, t] of SALIO) if (re.test(s)) { s = s.replace(re, ''); l.t = t; l.verbo = true; }
+  if ((m = /^(no hay|no quedan?|no tengo|ya no hay|se acab(?:ó|o|aron)|sin|nada de)\s+(?:el |la |los |las |m[aá]s )?/i.exec(s))) { l.q = 0; l.fin = true; l.verbo = true; s = s.slice(m[0].length); }
+  s = s.replace(/^(?:el|la|los|las)\s+(?=\S)/i, '');
   if ((m = /\s*(?:por|a|en)?\s*\$\s*(\d+(?:[.,]\d{1,2})?)/i.exec(s))) { l.price = centavos(m[1]) ?? null; s = s.replace(m[0], ' ').trim(); }
-  if ((m = /\s+marca\s+(.+)$/i.exec(s))) { l.brand = m[1].trim(); s = s.slice(0, m.index); }
+  if ((m = /\s+marca\s+(.+)$/i.exec(s))) { s = s.slice(0, m.index); l.brand = sacarMedidas(l, m[1].trim()) || null; }
   if ((m = new RegExp('^(?:(' + NUM + ')\\s+)?docenas?\\s+(?:de\\s+)?', 'i').exec(s))) {
     l.q = m[1] ? valor(m[1]) * 12 : 12000; l.u = 'piece'; s = s.slice(m[0].length);
   } else if (l.q === null && (m = new RegExp('^(' + NUM + ')(?:\\s*[x×](?=\\s)|(?=\\s|' + MED + '\\b))\\s*', 'i').exec(s))) {
@@ -160,13 +183,7 @@ function entenderUno(txt) {
       l.pk = Number(m[1]); s = s.slice(m[0].length);
     }
   }
-  if (!l.pk && (m = new RegExp('\\s(?:x|×|de|con)\\s*(\\d+)\\s*(' + ENV + '|u)\\b', 'i').exec(' ' + s))) {
-    l.pk = Number(m[1]); s = (' ' + s).replace(m[0], ' ').trim();
-  }
-  if ((m = new RegExp('(?:^|\\s)(?:de\\s+)?(\\d+(?:[.,]\\d+)?)\\s*(' + MED + ')\\b\\.?', 'i').exec(s))) {
-    const v = milli(m[1]); if (v) { l.sv = v; l.su = medida(m[2]); }
-    s = s.replace(m[0], ' ').trim();
-  }
+  s = sacarMedidas(l, s);
   if ((m = /(?:\s|^)[x×]?\s*(\d+)$/i.exec(s)) && s.length > m[0].length) {
     if (l.q === null) { l.q = Number(m[1]) * 1000; s = s.slice(0, m.index); }
     else if (/[x×]/i.test(m[0])) { l.pk = Number(m[1]); s = s.slice(0, m.index); }
@@ -187,10 +204,18 @@ function entenderTexto(texto) {
   let limpio = '';
   for (let i = 0; i < t.length; i++) {
     const c = t[i], entre = /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '');
-    limpio += c === ';' || (c === ',' && !entre) || (c === '.' && /\s/.test(t[i + 1] || '')) ? '\n' : c;
+    limpio += c === ';' || (c === ',' && !entre) ? '\u0001' : c === '.' && /\s/.test(t[i + 1] || '') ? '\n' : c;
   }
-  limpio = limpio.replace(new RegExp('\\s+y\\s+(?=(?:' + NUM + ')\\s|no hay\\s)', 'gi'), '\n');
-  for (const parte of limpio.split('\n')) { const l = entenderUno(parte); if (l) res.lineas.push(l); }
+  limpio = limpio.replace(new RegExp('\\s+y\\s+(?=(?:' + NUM + '|el|la|los|las)\\s|no hay\\s|se acab|us[eé]\\s|bot[eé]\\s|compr[eé]\\s)', 'gi'), '\u0001');
+  for (const frase of limpio.split('\n')) {                              // «usé 2 huevos y 1 leche»: el verbo vale para toda la frase
+    let antes = null;
+    for (const parte of frase.split('\u0001')) {
+      const l = entenderUno(parte); if (!l) continue;
+      if (!l.verbo && antes) { if (antes.t) l.t = antes.t; else if (antes.fin && l.q === null) { l.fin = true; l.q = 0; } }
+      if (l.verbo) antes = l; delete l.verbo; res.lineas.push(l);
+    }
+  }
+  if (res.lineas.length && res.lineas.every(l => l.fin || l.t)) { res.modo = 'count'; res.salio = true; }
   return res;
 }
 
@@ -234,6 +259,7 @@ function leerItem(it, op) {                                              // -> {
   if (it.expires_on !== null && it.expires_on !== undefined && it.expires_on !== '') {
     l.exp = fechaReal(it.expires_on); if (!l.exp) return { error: 'El vencimiento debe ser AAAA-MM-DD.' };
   }
+  const corto = sacarMedidas(l, l.name).replace(/\s+(de|del|con|x)$/i, '').trim(); if (corto) l.name = bonito(corto);   // «CLORO 946ML» en una factura
   l.duda = it.needs_review === true && q !== null;
   return { l };
 }
@@ -342,9 +368,11 @@ function calcular(regs, fichas) {
   const destino = id => { for (let i = 0; i < 9; i++) { const f = fichas.get(id); if (!f || !f.same || !prod.has(f.same)) break; id = f.same; } return id; };
   for (const [id, f] of fichas) {
     const p = prod.get(id); if (!p) continue;
-    for (const k of ['name', 'brand', 'sv', 'su', 'pl', 'min', 'nr', 'pos', 'off']) if (f[k] !== undefined) p[k] = f[k];
+    for (const k of ['name', 'brand', 'sv', 'su', 'pl', 'min', 'nr', 'pos', 'off', 'gen']) if (f[k] !== undefined) p[k] = f[k];
     if (f.same && destino(id) !== id) p.unido = destino(id);
   }
+  // ¿El recuento de «o» hecho en «rec» abarcaba también a «x»? Solo si ya estaban unidos.
+  const abarca = (x, o, rec) => { for (let i = 0; i < 9 && x !== o; i++) { const f = fichas.get(x); if (!f || !f.same || (f.sameAt || 0) > rec) return false; x = f.same; } return x === o; };
   for (const { id, r } of docs) {
     if (r.t === 'REVERSAL' || !activo(id)) continue;
     if (r.key) llaves.set(r.key, id);
@@ -352,7 +380,8 @@ function calcular(regs, fichas) {
     (r.lst || []).forEach(x => comprados.add(x));
     (r.lines || []).forEach((l, i) => {
       const p = prod.get(destino(l.p)); if (!p) return;
-      p.ev.push({ id, i, t: r.t, at: r.at, rec: r.rec, q: l.q, u: l.u, price: l.price ?? null, cur: r.cur || 'USD', exp: l.exp || null, src: r.src, varios: r.lines.length > 1 });
+      if (l.g && !(fichas.get(p.id) && fichas.get(p.id).gen === false)) p.gen = true;
+      p.ev.push({ id, i, o: l.p, t: l.t || r.t, at: r.at, rec: r.rec, q: l.q, u: l.u, price: l.price ?? null, cur: r.cur || 'USD', exp: l.exp || null, src: r.src, varios: r.lines.length > 1 });
       if (l.al) alias.set(l.al, p.id);
       if (l.bc) barras.set(l.bc, p.id);
     });
@@ -360,12 +389,14 @@ function calcular(regs, fichas) {
   for (const p of prod.values()) {
     if (p.unido) { p.visible = false; continue; }
     p.ev.sort((a, b) => a.at - b.at || a.rec - b.rec || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.i - b.i));
+    if (p.gen) p.brand = null;                                          // «todas las marcas juntas»
+    const partes = new Map(), pone = (o, v) => { partes.set(o, v); p.stock = [...partes.values()].reduce((a, b) => a + b, 0); }, origenes = [...new Set(p.ev.map(e => e.o))];
     for (const e of p.ev) {
       if (e.q !== null && e.q !== 0 && familia(e.u) !== familia(p.u)) { p.raro = true; e.saldo = p.stock; continue; }
       if (e.q === null) p.pend = true;                                  // desconocido no es cero ni suma
-      else if (CUENTA[e.t]) { p.stock = e.q; p.contado = e.at; p.pend = false; p.raro = false; }
-      else if (ENTRA[e.t]) p.stock = (p.stock ?? 0) + e.q;
-      else if (SALE[e.t]) { p.stock = (p.stock ?? 0) - e.q; if (p.stock < 0) p.raro = true; }
+      else if (CUENTA[e.t]) { for (const x of origenes) if (x !== e.o) abarca(x, e.o, e.rec) ? partes.delete(x) : (e.parcial = true); pone(e.o, e.q); p.contado = e.at; p.pend = false; p.raro = false; }
+      else if (ENTRA[e.t]) pone(e.o, (partes.get(e.o) ?? 0) + e.q);
+      else if (SALE[e.t]) { pone(e.o, (partes.get(e.o) ?? 0) - e.q); if (p.stock < 0) p.raro = true; }
       e.saldo = p.stock;
     }
     const ult = p.ev.reduce((m, e) => Math.max(m, e.rec), 0);
@@ -391,16 +422,22 @@ function buscarPar(l, est) {
   const vivo = id => { const p = id && est.prod.get(est.destino(id)); return p && p.ev.length && !p.unido ? p : null; };
   const b = l.bc && vivo(est.barras.get(l.bc)); if (b && !chocan(b)) return { como: 'igual', p: b };
   const k = clave(l), e = vivo(est.igual.get(k)) || vivo(est.alias.get(k)); if (e) return { como: 'igual', p: e };
-  const cand = [];
+  const cand = [], otraMarca = [], nb = norma(l.name + ' ' + (l.brand || '')).split(' ').sort().join(' ');
+  const empieza = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));   // «hig» = higiénico
   for (const p of est.prod.values()) {
-    if (!p.ev.length || p.unido || chocan(p)) continue;
+    if (!p.ev.length || p.unido) continue;
     const pn = p.nn === undefined ? (p.nn = norma(p.name)) : p.nn;
+    if (chocan(p)) { const x = tamano(p); if (pn === nm && p.visible && cabe(ts, x && x.v + x.u)) otraMarca.push(p); continue; }
+    if (p.gen && pn === nm) return { como: 'igual', p };                 // ya dijo que cualquier marca es lo mismo
+    if (p.brand && norma(p.name + ' ' + p.brand).split(' ').sort().join(' ') === nb && !ts === !p.sv) return { como: 'igual', p };   // «cloro clorox» = Cloro, marca Clorox
     if (pn === nm) { cand.push([0, p]); continue; }
     const qw = pn.split(' ');
-    if (qw[0] === pw[0] && (qw.every(w => pw.includes(w)) || pw.every(w => qw.includes(w)))) cand.push([1, p]);
+    const cabeEn = (a, b) => a.every(w => b.some(v => empieza(w, v)));
+    if (mismoGrupo(pn, nm) || (p.brand && norma(p.brand) === nm)) cand.push([1, p]);
+    else if (empieza(qw[0], pw[0]) && Math.min(qw[0].length, pw[0].length) > (qw[0] === pw[0] ? 0 : 3) && (cabeEn(qw, pw) || cabeEn(pw, qw))) cand.push([1, p]);
     else if (unaLetra(pn, nm)) cand.push([2, p]);
   }
-  if (!cand.length) return { como: 'nuevo' };
+  if (!cand.length) return otraMarca.length === 1 && est.lista.filter(p => p.nn === nm).length === 1 ? { como: 'marca', op: otraMarca } : { como: 'nuevo', cerca: est.lista.find(p => p.nn === nm) };
   cand.sort((a, b) => a[0] - b[0] || Number(b[1].visible) - Number(a[1].visible));
   return { como: 'duda', op: cand.slice(0, 3).map(c => c[1]) };
 }
@@ -434,6 +471,7 @@ function revisar(lineas, modo, est, at) {
     const t = tamano(l);
     if (t && t.v > 25e6 && t.u !== 'oz' && !l.okTam) r.ask = 'tamano';
     else if (par.como === 'duda' && l.pick !== 'nuevo') r.ask = 'mismo';
+    else if (par.como === 'marca' && l.pick !== 'nuevo') r.ask = 'marca';
     const k = clave(l);
     r.p = p; r.id = p ? p.id : 'p-' + huella(k);
     if (!p && est.prod.has(r.id)) r.id = l.idn || (l.idn = r.id + '-' + azar(5));   // «no es ese»: otro producto con el mismo nombre
@@ -442,18 +480,20 @@ function revisar(lineas, modo, est, at) {
     r.q = c.q; r.u = c.u; r.nuevo = !p;
     const ref = p || (previo && previo.def) || { u: c.u, w: l.w };
     r.ref = ref;
-    if (!r.ask && modo === 'intake' && l.q === 0) r.ask = 'cero';
+    if (!r.ask && l.t && !p) r.ask = 'noesta';
+    if (!r.ask && !l.t && !l.fin && modo === 'intake' && l.q === 0) r.ask = 'cero';
     if (!r.ask && c.pide) r.ask = c.pide;
     if (!r.ask && c.q !== null && c.q > TOPE[familia(c.u)] && !l.okCant) r.ask = 'mucho';
+    if (!r.ask && l.t && (!c.q || p.raro || p.stock === null || c.q > p.stock)) r.ask = 'sobra';
     if (!r.ask && l.duda) r.ask = 'duda';
-    if (!r.ask && previo && modo === 'count' && !l.dup) r.ask = 'repetido';
+    if (!r.ask && previo && modo === 'count' && !l.dup && !l.t) r.ask = 'repetido';
     if (!previo) enLote.set(r.id, { def: p ? p : definicion(l, c.u) });
     if (r.ask) res.preguntas++;
     if (l.q === null) res.sin++;
     r.nuevo ? (previo ? 0 : res.nuevos++) : res.tuyos++;
     r.tarde = !!(p && p.contado !== null && p.contado > at); if (r.tarde) res.tarde++;
     r.antes = p ? (p.raro ? null : p.stock) : null;
-    r.despues = r.q === null ? null : r.tarde ? p.stock : modo === 'count' ? r.q : p && p.raro ? null : (r.antes ?? 0) + r.q;
+    r.despues = r.q === null ? null : r.tarde ? p.stock  : l.t ? (r.antes ?? 0) - r.q : modo === 'count' || l.fin ? r.q : p && p.raro ? null : (r.antes ?? 0) + r.q;
     r.sello = p ? p.ev.length + '/' + p.stock : '';
   }
   return res;
@@ -478,15 +518,17 @@ function armar(rev, est, ahora) {
   const vistos = new Map(), lines = [];
   for (const l of rev.lineas) {
     const r = l.r, ya = vistos.get(r.id);
-    if (ya && rev.modo === 'count') {                                   // repetido en un recuento: sumar o dejar uno
+    if (ya && rev.modo === 'count' && !l.t) {                                   // repetido en un recuento: sumar o dejar uno
       if (l.dup === 'sumar' && r.q !== null) ya.q = (ya.q ?? 0) + r.q;
       continue;
     }
     const o = { p: r.id, q: r.q, u: r.u, al: clave(l), oq: l.q, ou: l.u };
     for (const k of ['sv', 'su', 'pk', 'bc', 'pl', 'exp']) if (l[k]) o[k] = l[k];
-    if (rev.modo === 'intake' && l.price !== null) o.price = l.price;
+    if (l.t) o.t = l.t; else if (l.fin && rev.modo === 'intake') o.t = 'COUNT';
+    if (l.g && l.pick === r.id) o.g = 1;
+    if (rev.modo === 'intake' && !o.t && l.price !== null) o.price = l.price;
     if (r.nuevo && !ya) o.d = definicion(l, r.u);
-    if (!ya) vistos.set(r.id, o);
+    if (!ya && !l.t) vistos.set(r.id, o);
     lines.push(o);
   }
   const doc = { v: 1, t: rev.modo === 'count' ? 'COUNT' : TIPO[rev.tipo] || 'PURCHASE', at: Math.min(rev.at, ahora), rec: ahora, src: rev.src || 'manual', lines };
@@ -514,7 +556,7 @@ const reversion = (id, ahora) => ({ v: 1, t: 'REVERSAL', at: ahora, rec: ahora, 
 function tramos(p) {                                                    // uso entre dos recuentos
   const ev = p.ev, fin = [];
   ev.forEach((e, i) => {                                                // recuentos seguidos (<12 h): vale el último
-    if (!CUENTA[e.t] || e.q === null) return;
+    if (!CUENTA[e.t] || e.q === null || e.parcial) return;
     const u = fin[fin.length - 1];
     if (u !== undefined && e.at - ev[u].at < DIA / 2) fin[fin.length - 1] = i; else fin.push(i);
   });
@@ -555,13 +597,16 @@ function aprender(p, ahora) {
   return r;
 }
 function porComprar(est, ahora) {
-  const out = [];
+  const out = [], hay = new Map();
+  for (const p of est.lista) if (!p.raro && p.stock > 0) hay.set(norma(p.name), (hay.get(norma(p.name)) || 0) + 1);
+  const queda = p => (hay.get(norma(p.name)) || 0) > (!p.raro && p.stock > 0 ? 1 : 0);   // de otra marca o tamaño
   for (const p of est.lista) {
     if (p.nr || (p.pos && p.pos > ahora)) continue;
     const a = aprender(p, ahora); let por = null;
     if (!p.raro && !p.pend && p.stock === 0) por = 'cero';
     else if (!p.raro && p.stock !== null && p.min && p.stock <= p.min) por = 'poco';
     else if (a.estado === 'fecha' && a.fecha <= ahora + AVISO.horizonte * DIA) por = 'pronto';
+    if (por && por !== 'poco' && queda(p)) por = null;
     if (por) out.push({ p, por, a });
   }
   const o = { cero: 0, poco: 1, pronto: 2 };
@@ -598,14 +643,17 @@ function gasto(est, dias, ahora) {
   const tot = {}; let con = 0, n = 0;
   for (const { id, r } of est.docs) {
     if (r.t !== 'PURCHASE' || !est.activo(id) || r.at < ahora - dias * DIA) continue;
-    for (const l of r.lines) { n++; if (l.price !== undefined && l.price !== null) { con++; tot[r.cur || 'USD'] = (tot[r.cur || 'USD'] || 0) + l.price; } }
+    for (const l of r.lines) { if (l.t) continue; n++; if (l.price !== undefined && l.price !== null) { con++; tot[r.cur || 'USD'] = (tot[r.cur || 'USD'] || 0) + l.price; } }
   }
   return { tot, con, n };
 }
 function buscar(est, q) {
   const w = sinTilde(q).split(/\s+/).filter(Boolean).filter(x => !VACIAS.has(x)); if (!w.length) return est.lista;
-  return est.lista.filter(p => { const t = sinTilde([p.name, p.brand, p.pl, tamanoTxt(p)].join(' ')), n = norma(p.name); return w.every(x => t.includes(x) || n.includes(raizPalabra(x))); });
+  const nq = norma(q), r = est.lista.filter(p => { const t = sinTilde([p.name, p.brand, p.pl, tamanoTxt(p)].join(' ')), n = norma(p.name); return w.every(x => t.includes(x) || n.includes(raizPalabra(x))); });
+  return r.length ? r : est.lista.filter(p => mismoGrupo(norma(p.name), nq));
 }
+// Lo de siempre: lo que se acabó y lo que más se registra, para tocar en vez de escribir.
+const frecuentes = (est, max) => est.lista.filter(p => !p.nr).map(p => [(p.stock === 0 ? 50 : 0) + p.ev.filter(e => ENTRA[e.t]).length, p]).sort((a, b) => b[0] - a[0]).slice(0, max).map(x => x[1]);
 
 /* ---------- llevarse los datos ---------- */
 const mapa = m => Object.fromEntries([...m].sort((a, b) => a[0] < b[0] ? -1 : 1));
@@ -623,7 +671,7 @@ function leerCopia(t) {
   for (const id in o.registros) {
     const r = o.registros[id];
     const bien = TIPOS.has(r.t) && ent(r.at) && ent(r.rec) && Array.isArray(r.lines) && r.lines.length <= LIMITE.filas
-      && r.lines.every(l => l && typeof l.p === 'string' && (l.q === null || (ent(l.q) && l.q >= 0)) && typeof l.u === 'string' && (!l.d || typeof l.d.name === 'string'));
+      && r.lines.every(l => l && typeof l.p === 'string' && (l.q === null || (ent(l.q) && l.q >= 0)) && typeof l.u === 'string' && (l.t === undefined || TIPOS.has(l.t)) && (!l.d || typeof l.d.name === 'string'));
     if (!bien) throw new Malo('La copia tiene un movimiento dañado.');
   }
   return o;
@@ -639,13 +687,13 @@ function csvMovimientos(est) {
   const f = [['fecha', 'registrado', 'tipo', 'producto', 'cantidad', 'unidad', 'precio_total', 'moneda', 'vencimiento', 'fuente', 'referencia', 'deshecho', 'id']];
   for (const { id, r } of est.docs) for (const l of r.lines || []) {
     const p = est.prod.get(l.p);
-    f.push([new Date(r.at).toISOString(), new Date(r.rec).toISOString(), r.t, p ? titulo(p) : l.p, l.q === null ? '' : num(l.q, 3), UN(l.u),
+    f.push([new Date(r.at).toISOString(), new Date(r.rec).toISOString(), l.t || r.t, p ? titulo(p) : l.p, l.q === null ? '' : num(l.q, 3), UN(l.u),
       l.price === undefined ? '' : (l.price / 100).toFixed(2), l.price === undefined ? '' : r.cur, l.exp, r.src, r.ext, est.activo(id) ? 'no' : 'si', id]);
   }
   return csv(f);
 }
 
-const N = { DIA, entenderUno, centavosTxt: c => c === null || c === undefined ? '' : (c / 100).toFixed(2), bonito, LIMITE, AVISO, UNIDADES, TAMANOS, ENTRA, SALE, CUENTA, Malo, milli, centavos, num, dinero, dia, fechaISO, deFecha, sinTilde, norma, clave, huella,
+const N = { DIA, frecuentes, mismoGrupo, entenderUno, centavosTxt: c => c === null || c === undefined ? '' : (c / 100).toFixed(2), bonito, LIMITE, AVISO, UNIDADES, TAMANOS, ENTRA, SALE, CUENTA, Malo, milli, centavos, num, dinero, dia, fechaISO, deFecha, sinTilde, norma, clave, huella,
   familia, aBase, tamano, tamanoTxt, titulo, cantidad, plural, deRollo, lineaVacia, entenderTexto, leerContrato, leerCSV, entender, calcular, buscarPar, convertir, revisar,
   armar, identificador, repetido, movimiento, reversion, tramos, aprender, porComprar, porContar, precios, gasto, buscar, copia, leerCopia, csvInventario, csvMovimientos, azar };
 if (typeof module !== 'undefined' && module.exports) module.exports = N; else raiz.Nucleo = N;

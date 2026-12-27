@@ -20,7 +20,7 @@ button:disabled{opacity:.5}
 input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--raya);border-radius:12px;background:var(--bg)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:0}
 input[aria-invalid=true]{border-color:var(--rojo)}
-textarea{min-height:128px;resize:vertical;display:block}
+textarea{min-height:92px;resize:vertical;display:block}
 label{display:block;font-size:14px;color:var(--suave)}label>input,label>select{color:var(--ink);font-size:16px;margin-top:3px}
 .p{background:var(--rojo);color:#fff}.link{background:none;padding-inline:0;color:var(--rojotxt);text-align:start}
 .ancho{width:100%}.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fila>button{flex:1 1 auto}
@@ -51,6 +51,7 @@ ul{list-style:none;margin:0;padding:0}
 .nom{display:flex;gap:6px}.nom input{font-weight:500}.nom button{flex:none;width:44px;padding:0;background:none;font-size:22px;color:var(--suave)}
 .cant{display:grid;grid-template-columns:44px minmax(56px,1fr) 44px minmax(0,1.4fr);gap:6px}.cant button{padding:0;font-size:22px}  .cant select{padding-inline:8px 2px}.cant input{text-align:center;font-weight:600;padding-inline:4px}
 .junto{display:flex;gap:12px;align-items:center;justify-content:space-between}.junto>div{flex:1}.junto:has(.pide){display:grid;justify-content:stretch;gap:4px}.junto .link{flex:none;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-weight:400}.chips [aria-pressed=true]{background:var(--sol);color:var(--solink)}
 .pide{background:var(--pide);color:var(--pideink);border-radius:12px;padding:12px;display:grid;gap:8px}.pide p{margin:0;font-weight:500}.pide button{background:light-dark(#fff,#2a1b32);color:var(--ink);text-align:start}
 .det{display:grid;grid-template-columns:1fr 1fr;gap:10px}.det .t{grid-column:1/-1}
 .par{display:grid;grid-template-columns:1fr 92px;gap:6px}

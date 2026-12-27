@@ -15,6 +15,11 @@ node --test casa-al-dia/pruebas/nucleo.test.js
 ```bash
 node casa-al-dia/pruebas/pantalla.e2e.js
 ```
+```bash
+node casa-al-dia/pruebas/usuario.e2e.js
+```
+
+La última simula a una persona y cuenta toques, letras y preguntas por tarea. El tiempo que muestra es una estimación, no una medición.
 
 ## Decisiones
 
@@ -26,6 +31,10 @@ node casa-al-dia/pruebas/pantalla.e2e.js
 6. **La fecha prevista parte del último recuento**, no del día en que se mira.
 7. **Libras y onzas** se aceptan además de las unidades del contrato v1. Las onzas no se convierten, porque pueden ser peso o volumen.
 8. **Vencimientos:** se guardan y se exportan, sin alertas, como pide el plan para esta etapa.
+9. **Nombres y marcas.** Mismo nombre: se reconoce solo. Sinónimo, abreviatura, o marca o tamaño que faltaba: pregunta una vez y recuerda. Marca distinta: pregunta si se llevan juntas o aparte. Tamaño distinto: va aparte. Nada se une sin respuesta.
+10. **Si queda otra marca o tamaño con el mismo nombre, no se manda a comprar.**
+11. **Una línea puede llevar su propio tipo (`t`)**, para que «compré 2 leches, se acabó el cloro, usé 2 huevos» sea un solo registro.
+12. **Unir repetidos suma lo de ambos.** Desde ahí, un recuento fija el total. `sameAt` guarda cuándo se unieron.
 
 ## Datos y mudanza a un servidor
 

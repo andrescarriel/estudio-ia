@@ -4,7 +4,7 @@ const N = Nucleo, $ = s => document.querySelector(s), main = $('#main'), barra =
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ahora = () => Date.now();
 const S = { tab: 'inicio', vista: null, atras: [], q: '', regs: new Map(), fichas: new Map(), lista: new Map(), est: N.calcular(new Map(), new Map()),
-  listo: false, hay: false, lento: false, roto: '', rev: null, texto: '', modo: 'intake', marcados: new Set(), rango: 90, abierto: null };
+  listo: false, hay: false, lento: false, roto: '', rev: null, texto: '', modo: 'intake', marcados: new Set(), rango: 90, abierto: null, picks: new Map() };
 let db = null, sample = null, fotos = null, bajar = null;
 
 /* ---------- fechas para leer ---------- */
@@ -135,10 +135,18 @@ function vEscribir() {
   const c = S.modo === 'count';
   return volver(c ? '¿Qué tienes?' : '¿Qué compraste?') + `<div>
   <form data-f="escribir"><textarea id="texto" data-i="texto" aria-label="Escribe los productos" placeholder="${c ? '3 arroces de 500 g, 8 rollos de papel, no hay café' : '2 arroces de 500 g, 1 detergente, 12 rollos de papel'}">${esc(S.texto)}</textarea>
-  <button class="p ancho" style="margin-top:12px">Revisar</button></form>
+  ${chips()}<button class="p ancho" style="margin-top:12px">Revisar</button></form>
   ${fotos ? `<button class="ancho" style="margin-top:12px" data-a="foto" data-v="${S.modo}">${c ? 'Usar una foto de lo que hay' : 'Usar una foto de la factura o la compra'}</button><p class="s" style="margin-top:8px">La foto se lee con tu cuenta de Claude y no se guarda en la app. Siempre revisas antes de guardar.</p>` : ''}
   <button class="link" data-a="unoAuno">Agregar uno por uno</button></div>`;
 }
+const chip = p => { const n = S.picks.get(p.id); return esc(N.titulo(p)) + (n ? ' <b>× ' + n + '</b>' : ''); };
+function chips() {
+  const l = N.frecuentes(S.est, 12); if (l.length < 3) return '';
+  return `<p class="s" style="margin:14px 0 6px">O toca ${S.modo === 'count' ? 'lo que ves, una vez por cada uno' : 'lo de siempre, una vez por cada uno'}:</p><div class="chips">${l.map(p => `<button type="button" data-a="chip" data-v="${esc(p.id)}" aria-pressed="${S.picks.has(p.id)}">${chip(p)}</button>`).join('')}</div>`;
+}
+const deChips = () => [...S.picks].map(([id, n]) => { const p = prod(id); if (!p) return null;
+  if (p.u === 'package' || (S.modo === 'count' && p.u !== 'g' && p.u !== 'ml')) return linDe(p, n * 1000);
+  const s = N.aprender(p, ahora()).suele; return linDe(p, s ? s * n : null); }).filter(Boolean);
 const vLeyendo = () => `<div style="padding-top:30vh;text-align:center"><h1 class="gira">Leyendo la foto…</h1><p>Puede tardar hasta un minuto. Después revisas todo.</p><button data-a="pararFoto">Cancelar</button></div>`;
 function vAcabo() {
   return volver('¿Qué se acabó?') + `<div><input id="busca" type="search" data-i="busca" value="${esc(S.q)}" placeholder="Buscar" aria-label="Buscar" autocomplete="off"><div id="resultados">${listaAcabo()}</div></div>`;
@@ -152,7 +160,7 @@ function listaAcabo() {
 /* ---------- Revisar ---------- */
 function abrirRevision(r, extra) {
   S.rev = Object.assign({ modo: r.modo || S.modo, tipo: r.tipo || 'purchase', at: r.at ?? null, src: r.src || 'manual', ext: r.ext || null, key: r.key || null, cur: r.cur || 'USD',
-    lineas: r.lineas, malas: r.malas || [], nota: r.modo && r.modo !== S.modo ? (r.modo === 'count' ? 'Lo entendí como lo que tienes ahora, no como una compra.' : 'Lo entendí como algo que llegó a casa.') : '' }, extra);
+    lineas: r.lineas, malas: r.malas || [], nota: r.modo && r.modo !== S.modo ? (r.modo === 'count' ? (r.salio ? 'Lo entendí como algo que se usó o se acabó.' : 'Lo entendí como lo que tienes ahora, no como una compra.') : 'Lo entendí como algo que llegó a casa.') : '' }, extra);
   S.vista = 'revisar'; caja.innerHTML = ''; evaluar(true); pinta(); borrador();
 }
 const fechaRev = () => S.rev.at ?? ahora();
@@ -194,7 +202,10 @@ function pregunta(l, i) {
   switch (r.ask) {
     case 'nombre': return caja('Escribe qué producto es, o quítalo.');
     case 'numero': return caja('No entiendo ese número (' + l.mal + '). Escríbelo así: 2 o 1.5');
-    case 'cero': return caja('¿Cuántos llegaron? Aquí no puede ser cero.');
+    case 'cero': return caja('¿Cuántos llegaron? Si no queda, dímelo:', b('fin', 'Se acabó'));
+    case 'marca': return caja('Ya tienes ' + N.titulo(r.par.op[0]) + '. ¿Llevamos juntas todas las marcas?', b('es', 'Sí, juntas: todo es ' + r.par.op[0].name, r.par.op[0].id) + b('otro', 'No, cada marca aparte'));
+    case 'noesta': return caja('No tienes «' + l.name + '» anotado, así que no puedo restarlo. Corrige el nombre o quítalo.');
+    case 'sobra': return caja((l.q ? 'Aquí dice que hay ' + N.cantidad(r.p.raro ? null : r.p.stock, r.p) + '.' : '¿Cuánto fue?') + ' Corrige la cantidad o toca:', b('fin', 'Se acabó'));
     case 'tamano': return caja('¿Cada uno trae ' + N.tamanoTxt(l) + '?', (l.su === 'kg' || l.su === 'l' ? b('chico', 'No, son ' + N.num(l.sv, 3) + (l.su === 'kg' ? ' g' : ' ml')) : '') + b('tam', 'Sí, está bien'));
     case 'mismo': return caja('¿Es el mismo que ya tienes?', r.par.op.map(p => b('es', 'Sí, ' + N.titulo(p), p.id)).join('') + b('otro', 'No, es otro'));
     case 'pack': { const a = r.ref.pk; return caja('Lo llevas por ' + palabra(r.ref) + '. ¿Cuántos trae cada paquete?', (a ? b('pk', 'Igual que antes: ' + a, a) : '') + campo('pk', 'Cuántos trae cada paquete')); }
@@ -206,10 +217,12 @@ function pregunta(l, i) {
   const c = m => N.cantidad(m, r.ref);
   let t = l.q === null ? 'Sin cantidad: queda anotado, pero no suma hasta que la pongas.'
     : r.tarde ? 'Ya lo contaste después de esa fecha: queda en el historial y no cambia lo que tienes.'
+    : r.nuevo && r.par.cerca ? 'Nuevo, aparte de tu ' + N.titulo(r.par.cerca) + (l.pk > 1 && l.u === 'package' ? ': ' + c(r.q) : '') + '.'
     : r.nuevo ? 'Producto nuevo' + (l.pk > 1 && l.u === 'package' ? ': ' + c(r.q) : '') + '.'
     : r.despues === null ? 'Se añade a tu ' + N.titulo(r.p) + ', que está por confirmar.'
     : r.antes === null ? 'Ahora: ' + c(r.despues) + '.' : 'Antes ' + c(r.antes) + ', ahora ' + (r.despues === 0 ? 'se acabó' : c(r.despues)) + '.';
   if (!r.nuevo && N.clave(l) !== r.p.k) t = 'Es tu ' + N.titulo(r.p) + '. ' + t;
+  if (l.g && r.p) t += ' Desde ahora cualquier marca cuenta como ' + r.p.name + '.';
   if (S.rev.modo === 'count' && S.rev.src === 'ai_photo' && r.antes !== null && r.despues !== null && r.despues < r.antes) t += ' Si hay más en otro lugar, pon el total.';
   return `<p class="s" style="margin:0">${esc(t)}</p>`;
 }
@@ -227,7 +240,7 @@ function campoLinea(el) {
   const malo = t => { l.mal = t; el.setAttribute('aria-invalid', 'true'); };
   if (l.malk === k || !l.mal) { l.mal = null; el.removeAttribute('aria-invalid'); }
   if (k === 'name') { if (v !== l.name) { l.name = v; l.pick = null; l.dup = null; } }
-  else if (k === 'q') { const m = N.milli(v); if (m === undefined) malo('cantidad'); else { l.q = m; l.duda = false; l.okCant = false; } }
+  else if (k === 'q') { const m = N.milli(v); if (m === undefined) malo('cantidad'); else { l.q = m; if (m) l.fin = false; l.duda = false; l.okCant = false; } }
   else if (k === 'u') { l.u = v; l.w = v === 'lb' ? 'lb' : v === 'package' && l.w !== 'lb' ? l.w : null; l.okCant = false; }
   else if (k === 'sv') { const m = N.milli(v); if (m === undefined) malo('tamaño'); else { l.sv = m || null; l.su = l.sv ? $('#l' + el.dataset.n + '-su').value : null; l.okTam = false; l.pick = null; } }
   else if (k === 'su') { if (l.sv) { l.su = v; l.okTam = false; l.pick = null; } }
@@ -256,7 +269,7 @@ async function guardar() {
   try { await escribir('registros/' + v.id, doc); }
   catch (e) { v.guardando = false; if (S.rev === v && S.vista === 'revisar') repasa(); return aviso(porque(e)); }
   (doc.lst || []).forEach(x => S.marcados.delete(x)); doc.lines.forEach(l => S.marcados.delete(l.p));
-  S.rev = null; S.texto = ''; S.q = ''; S.vista = null; S.atras = []; S.tab = 'inicio'; borrador(); pinta(true);
+  S.rev = null; S.texto = ''; S.picks = new Map(); S.q = ''; S.vista = null; S.atras = []; S.tab = 'inicio'; borrador(); pinta(true);
   aviso(doc.lines.length === 1 ? 'Guardado.' : 'Guardados ' + doc.lines.length + ' productos.', v.id);
 }
 
@@ -274,6 +287,7 @@ const REGLAS = `Reglas:
 - quantity es cuántos envases o unidades hay, como texto: "2". No es el tamaño del envase.
 - quantity_unit: package, piece, roll, g, kg, ml o l. content_unit: g, kg, ml o l.
 - units_per_pack solo si se lee en el paquete (12 rollos, 6 latas).
+- Si el nombre viene abreviado en una factura, escríbelo completo (PAPEL HIG es Papel higiénico).
 - Nunca inventes cantidades, precios, marcas, códigos ni vencimientos: si no se sabe, null. Si no se ve cuántos hay, quantity null y needs_review true. Si dudas de la cantidad, needs_review true.
 - Si hay varias fotos del mismo lugar no cuentes dos veces lo mismo, y no supongas lo que queda oculto. No anotes como cero lo que no aparece.
 - price_total es el total de la línea, como texto: "2.40".
@@ -342,6 +356,7 @@ function vEditar() {
   return volver('Editar') + `<form data-f="editar"><div class="det"><label class="t">Nombre<input id="e-name" value="${esc(p.name)}" maxlength="120" required></label><label>Marca<input id="e-brand" value="${esc(p.brand)}" maxlength="60"></label><label>Dónde se guarda<input id="e-pl" value="${esc(p.pl)}" maxlength="40" list="lugares"></label>
   ${p.u === 'package' ? `<label class="t">Tamaño de cada uno<span class="par"><input id="e-sv" inputmode="decimal" value="${p.sv ? N.num(p.sv, 3) : ''}"><select id="e-su" aria-label="Medida">${ops(['g', 'kg', 'ml', 'l', 'lb', 'oz'].map(x => [x, x === 'l' ? 'L' : x]), p.su || 'g')}</select></span></label>` : ''}
   <label class="t">Avísame cuando queden (${esc(palabra(p))})<input id="e-min" inputmode="decimal" value="${f.min ? enVista(f.min, p) : ''}" placeholder="Solo cuando se acabe"></label></div>
+  <label class="tic"><input type="checkbox" id="e-gen" ${p.gen ? 'checked' : ''}>Contar juntas todas las marcas</label>
   <label class="tic"><input type="checkbox" id="e-nr" ${p.nr ? 'checked' : ''}>No lo quiero reponer</label>
   <button class="p ancho">Guardar cambios</button></form>
   <div>${mism.length ? `<h2>¿Está repetido?</h2><label>Es el mismo que<select id="e-same">${ops([['', 'Ninguno']].concat(mism.map(x => [x.id, N.titulo(x)])), '')}</select></label><button style="margin-top:8px" data-a="unir">Unirlos</button>` : ''}
@@ -361,8 +376,8 @@ function vMas() {
 function vHistorial() {
   const d = [...S.est.docs].filter(x => x.r.t !== 'REVERSAL').sort((a, b) => b.r.rec - a.r.rec), tope = S.todoH ? d.length : 40;
   return volver('Historial') + `<div><ul class="lista">${d.slice(0, tope).map(({ id, r }) => {
-    const si = S.est.activo(id), nom = l => { const p = S.est.prod.get(S.est.destino(l.p)); return (p ? N.titulo(p) : '?') + (l.q === null ? ' (sin cantidad)' : N.CUENTA[r.t] && l.q === 0 ? ' (se acabó)' : ' (' + N.cantidad(l.q, p || l) + ')'); };
-    return `<li class="item ${si ? '' : 'deshecho'}"><span style="flex:1;padding:10px 0"><b>${VERBO[r.t]} ${r.lines.length === 1 ? esc(nom(r.lines[0])) : r.lines.length + ' productos'}</b><br><small>${esc(fLarga.format(r.at))}${si ? '' : ' · deshecho'}${r.lines.length > 1 ? '<br>' + esc(r.lines.slice(0, 6).map(nom).join(', ')) + (r.lines.length > 6 ? '…' : '') : ''}</small></span>
+    const si = S.est.activo(id), nom = l => { const p = S.est.prod.get(S.est.destino(l.p)); return (l.t && l.t !== r.t && r.lines.length > 1 && !(l.t === 'COUNT' && l.q === 0) ? VERBO[l.t].toLowerCase() + ' ' : '') + (p ? N.titulo(p) : '?') + (l.q === null ? ' (sin cantidad)' : N.CUENTA[l.t || r.t] && l.q === 0 ? ' (se acabó)' : ' (' + N.cantidad(l.q, p || l) + ')'); };
+    return `<li class="item ${si ? '' : 'deshecho'}"><span style="flex:1;padding:10px 0"><b>${r.lines.length === 1 ? VERBO[r.lines[0].t || r.t] : r.lines.every(l => l.t) ? 'Anotaste' : VERBO[r.t]} ${r.lines.length === 1 ? esc(nom(r.lines[0])) : r.lines.length + ' productos'}</b><br><small>${esc(fLarga.format(r.at))}${si ? '' : ' · deshecho'}${r.lines.length > 1 ? '<br>' + esc(r.lines.slice(0, 6).map(nom).join(', ')) + (r.lines.length > 6 ? '…' : '') : ''}</small></span>
     <button data-a="${si ? 'revertir' : 'rehacer'}" data-v="${esc(id)}" data-t="${r.lines.length > 1 ? 'Sí, deshacer los ' + r.lines.length : 'Sí, deshacer'}">${si ? 'Deshacer' : 'Rehacer'}</button></li>`; }).join('') || '<li>Todavía no hay nada.</li>'}</ul>${d.length > tope ? `<button class="link" data-a="todoH">Ver los ${d.length}</button>` : ''}</div>`;
 }
 const vDatos = () => volver('Traer o llevar datos') + `<div><h2>Copia de seguridad</h2><p>Descárgala de vez en cuando. Sirve para volver aquí o para mudarte a otra app.</p>
@@ -412,6 +427,7 @@ function seguro(el) {                                                     // pri
   return false;
 }
 async function copiar(t, ok) { try { await navigator.clipboard.writeText(t); aviso(ok); } catch (e) { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; main.append(a); a.select(); a.scrollIntoView(); aviso('Mantén pulsado el texto para copiarlo.'); } }
+const quedaOtro = p => { const o = S.est.lista.find(x => x.id !== p.id && x.stock > 0 && !x.raro && N.norma(x.name) === N.norma(p.name)); return o ? ' Todavía tienes ' + N.titulo(o) + '.' : p.nr ? '' : ' Ya está en Comprar.'; };
 const prod = id => S.est.prod.get(id);
 const linDe = (p, q) => { const l = N.lineaVacia({ name: p.name, brand: p.brand, sv: p.sv, su: p.su, w: p.w, u: p.u, q: q ?? null, pick: p.id });
   const b = vieneDe.unidadBase(p); if (b) { l.u = b[0] === 'L' ? 'l' : b[0]; if (l.q !== null) l.q = Math.round(l.q / b[1]); } return l; };
@@ -421,7 +437,8 @@ const A = {
   registrar: () => S.vista !== 'registrar' && (S.rev ? A.seguir() : ir('registrar')),
   ir: v => ir(v), volver: () => { if (S.vista === 'revisar' && S.rev) borrador(); atras(); },
   ver: v => ir('producto', { id: v }),
-  empezar: v => { ir('escribir', { modo: v }); $('#texto').focus(); },
+  empezar: v => { ir('escribir', { modo: v, picks: new Map() }); if (S.est.lista.length < 3) $('#texto').focus(); },
+  chip: (v, el) => { S.picks.set(v, (S.picks.get(v) || 0) + 1); el.setAttribute('aria-pressed', 'true'); el.innerHTML = chip(prod(v)); },
   unoAuno: () => abrirRevision({ lineas: [N.lineaVacia({ q: null })] }),
   foto: v => { S.atras.push([S.vista, S.tab, S.id, 0]); pedirFoto(v); }, pararFoto: () => { corta && corta.abort(); S.vista = 'escribir'; pinta(true); },
   seguir: () => { S.vista = 'revisar'; evaluar(true); pinta(true); },
@@ -435,14 +452,14 @@ const A = {
   noEse: (v, el) => { const l = S.rev.lineas[+el.dataset.n]; l.pick = 'nuevo'; evaluar(true); pinta(); },
   resp: (v, el) => {
     const l = S.rev.lineas[+el.dataset.n], r = el.dataset.r;
-    if (r === 'chico') l.su = l.su === 'kg' ? 'g' : 'ml'; else if (r === 'tam') l.okTam = true; else if (r === 'es') l.pick = v; else if (r === 'otro') l.pick = 'nuevo';
+    if (r === 'chico') l.su = l.su === 'kg' ? 'g' : 'ml'; else if (r === 'tam') l.okTam = true; else if (r === 'es') { l.pick = v; l.g = l.brand && N.norma(l.brand) !== N.norma(prod(v).brand) ? 1 : null; } else if (r === 'fin') { l.fin = true; l.t = null; l.q = 0; $('#l' + el.dataset.n + '-q').value = '0'; } else if (r === 'otro') l.pick = 'nuevo';
     else if (r === 'pk') l.pk = +v; else if (r === 'cant') l.okCant = true; else if (r === 'duda') l.duda = false; else l.dup = r;
     evaluar(); l.visto = l.r.sello; r === 'chico' ? pinta() : repasa(); borrador();
   },
   guardar, copiaMalas: () => copiar(JSON.stringify(S.rev.malas.map(m => Object.assign({ fila: m.n, problema: m.error }, m.item)), null, 2), 'Copiado.'),
   uso: async v => { const p = prod(v); if (p.raro || !p.stock) { if (S.vista !== 'producto') ir('producto', { id: v }); S.abierto = 'cambiar'; pinta(); $('#nueva').focus(); return aviso(p.stock === 0 && !p.raro ? 'Aquí dice que no queda. ¿Cuánto hay?' : 'Primero dime cuánto hay.'); }
     const q = Math.min(1000, p.stock); await mover(N.movimiento('CONSUMED', p, q, ahora()), p.name + ': ' + (p.stock - q ? 'quedan ' + N.cantidad(p.stock - q, p) : 'era el último') + '.'); },
-  agotar: async (v, el) => { if (!seguro(el)) return; const p = prod(v); delete el.dataset.seguro; if (await mover(N.movimiento('COUNT', p, 0, ahora()), p.name + ': se acabó.' + (p.nr ? '' : ' Ya está en Comprar.')) && S.vista === 'acabo') { S.q = ''; } pinta(); },
+  agotar: async (v, el) => { if (!seguro(el)) return; const p = prod(v); delete el.dataset.seguro; if (await mover(N.movimiento('COUNT', p, 0, ahora()), p.name + ': se acabó.' + quedaOtro(p)) && S.vista === 'acabo') { S.q = ''; } pinta(); },
   acaboNuevo: () => { S.modo = 'count'; const l = N.entenderUno(S.q) || N.lineaVacia({ name: S.q }); l.q = 0; abrirRevision({ lineas: [l] }); },
   cuento: async (v, el) => { const p = prod(v), n = +el.dataset.n, b = vieneDe.unidadBase(p); await mover(N.movimiento('COUNT', p, Math.round(n * 1000 * (b ? b[1] : 1)), ahora()), p.name + ': ' + (n ? 'hay ' + N.cantidad(Math.round(n * 1000 * (b ? b[1] : 1)), p) : 'se acabó') + '.'); },
   otra: v => { ir('producto', { id: v }); S.abierto = 'cambiar'; pinta(); $('#nueva').focus(); },
@@ -457,7 +474,7 @@ const A = {
   comprado: () => { const l = paraComprar().filter(x => S.marcados.has(x.id)); S.modo = 'intake'; S.atras.push([null, 'comprar', null, 0]);
     abrirRevision({ lineas: l.map(x => x.p ? linDe(x.p, x.q) : N.entenderUno(x.n) || N.lineaVacia({ name: x.n })) }, { lst: l.filter(x => x.mano).map(x => x.id), nota: 'Puse lo que sueles comprar. Corrige lo que haya cambiado.' }); main.scrollTop = 0; },
   copiaLista: () => copiar(paraComprar().map(x => '- ' + x.n).join('\n'), 'Lista copiada.'),
-  unir: () => { const a = $('#e-same').value; if (!a) return aviso('Elige con cuál unirlo.'); const de = S.id; ficha(de, { same: a }, 'Unidos. Puedes separarlos en Editar.').then(si => { if (si) { S.id = a; S.vista = 'producto'; pinta(true); } }); },
+  unir: () => { const a = $('#e-same').value; if (!a) return aviso('Elige con cuál unirlo.'); const de = S.id; ficha(de, { same: a, sameAt: ahora() }).then(si => { if (si) setTimeout(() => { S.id = a; S.vista = 'producto'; pinta(true); aviso('Unidos y sumados: ' + saldo(prod(a)) + '. Si no es así, cambia la cantidad.'); }, 60); }); },
   separar: async v => { if (await ficha(v, { same: null }, 'Separados.')) setTimeout(pinta, 50); },
   ocultar: async (v, el) => { if (!seguro(el)) return; if (await ficha(S.id, { off: ahora() }, 'Quitado de tu casa.')) A.tab('casa'); },
   copiaPrompt: () => copiar(PROMPT, 'Instrucciones copiadas.'), copiaTodo: () => copiar(JSON.stringify(todo()), 'Copiado. Pégalo en un archivo seguro.'),
@@ -472,7 +489,7 @@ const A = {
   }
 };
 const todo = () => N.copia(S.regs, S.fichas, S.lista, ahora());
-function paso(el, d) { const l = S.rev.lineas[+el.dataset.n]; l.q = Math.max(0, (l.q ?? 0) + d); l.duda = false; l.okCant = false; if (l.malk === 'q') l.mal = l.malk = null; const i = $('#l' + el.dataset.n + '-q'); i.value = N.num(l.q, 3); i.removeAttribute('aria-invalid'); evaluar(); repasa(); borrador(); }
+function paso(el, d) { const l = S.rev.lineas[+el.dataset.n]; l.q = Math.max(0, (l.q ?? 0) + d); if (l.q) l.fin = false; l.duda = false; l.okCant = false; if (l.malk === 'q') l.mal = l.malk = null; const i = $('#l' + el.dataset.n + '-q'); i.value = N.num(l.q, 3); i.removeAttribute('aria-invalid'); evaluar(); repasa(); borrador(); }
 
 document.addEventListener('click', ev => { const el = ev.target.closest('[data-a]'); if (el && !el.disabled) A[el.dataset.a](el.dataset.v, el); });
 document.addEventListener('input', ev => { const k = ev.target.dataset.i; if (k === 'busca') { S.q = ev.target.value; soloResultados(); } else if (k === 'texto') S.texto = ev.target.value; });
@@ -487,12 +504,13 @@ document.addEventListener('change', async ev => {
 });
 document.addEventListener('submit', async ev => {
   ev.preventDefault(); const f = ev.target.dataset.f, p = prod(S.id);
-  if (f === 'escribir') { try { const r = N.entender($('#texto').value, ahora()); S.atras.push(['escribir', S.tab, S.id, 0]); abrirRevision(r); main.scrollTop = 0; } catch (e) { aviso(e instanceof N.Malo ? e.message : 'No pude entenderlo.'); } }
+  if (f === 'escribir') { try { const pk = deChips(), t = $('#texto').value; const r = pk.length && !t.trim() ? { lineas: [] } : N.entender(t, ahora()); r.lineas = r.lineas.concat(pk); S.atras.push(['escribir', S.tab, S.id, 0]); abrirRevision(r); main.scrollTop = 0; } catch (e) { aviso(e instanceof N.Malo ? e.message : 'No pude entenderlo.'); } }
   else if (f === 'anotar') { const n = $('#anota').value.trim(); if (!n || !puede()) return; try { await escribir('lista/l-' + N.azar(12), { n, at: ahora() }); $('#anota').value = ''; $('#anota').blur(); pinta(); } catch (e) { aviso(porque(e)); } }
   else if (f === 'cambiar') { const q = deVista($('#nueva').value, p); if (q === null || q === undefined) return aviso('Escribe un número, por ejemplo 2 o 0.5.'); if (await mover(N.movimiento('COUNT', p, q, ahora()), p.name + ': ' + (q ? 'hay ' + N.cantidad(q, p) : 'se acabó') + '.')) { S.abierto = null; pinta(); } }
   else if (f === 'salio') { const q = deVista($('#fuera').value, p), t = ev.submitter && ev.submitter.value || 'WASTE'; if (!q) return aviso('Escribe un número, por ejemplo 1.'); if (p.raro || p.stock === null || q > p.stock) return aviso('Eso es más de lo que dice que hay. Primero cambia la cantidad.'); if (await mover(N.movimiento(t, p, q, ahora()), 'Anotado.')) { S.abierto = null; pinta(); } }
   else if (f === 'editar') {
-    const c = { name: $('#e-name').value.trim(), brand: $('#e-brand').value.trim() || null, pl: $('#e-pl').value.trim() || null, nr: $('#e-nr').checked }, m = deVista($('#e-min').value, p);
+    const c = { name: $('#e-name').value.trim(), brand: $('#e-brand').value.trim() || null, pl: $('#e-pl').value.trim() || null, nr: $('#e-nr').checked, gen: $('#e-gen').checked }, m = deVista($('#e-min').value, p);
+    if (p.gen && !c.brand) delete c.brand; if (c.gen === !!p.gen) delete c.gen;
     if (!c.name) return aviso('Falta el nombre.'); if (m === undefined) return aviso('No entiendo el número del aviso.'); c.min = m || null;
     if ($('#e-sv')) { const s = N.milli($('#e-sv').value); if (s === undefined) return aviso('No entiendo el tamaño.'); c.sv = s || null; c.su = s ? $('#e-su').value : null; }
     if (await ficha(p.id, c, 'Cambios guardados.')) atras();

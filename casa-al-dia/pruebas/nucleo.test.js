@@ -193,6 +193,38 @@ test('unir dos productos repetidos y separarlos después no pierde historial', (
   c.fichas.set(a, { same: b }); ok.equal(c.e.lista.length, 1); ok.equal(c.p('detergente').stock, 3000);
   c.fichas.set(a, { same: null }); ok.equal(c.e.lista.length, 2);
 });
+test('nombres distintos: sinónimos y abreviaturas preguntan, nunca se unen solos ni entran callados', () => {
+  const c = new Casa(); c.meter('2 cloro, 8 rollos de papel higiénico, 1 detergente', 'count', T0);
+  for (const x of ['1 blanqueador', '1 lejía', '1 clorox', '1 CLOR. CLOROX REG', '1 papel de baño', '1 PAPEL HIG 12R', '1 jabón de ropa']) ok.equal(c.rev(x, 'intake', T0).lineas[0].r.ask, 'mismo', x);
+  ok.equal(c.rev('1 papel toalla', 'intake', T0).lineas[0].r.ask, null); ok.equal(N.buscar(c.e, 'jabón de ropa')[0].name, 'Detergente');
+  const l = N.entender(JSON.stringify({ schema_version: 1, items: [{ name: 'CLORO CLOROX 946ML', quantity: '1' }] }), T0).lineas[0]; ok.deepEqual([l.name, l.sv, l.su], ['Cloro clorox', 946000, 'ml']);
+});
+test('marcas: se pregunta una vez; juntas o aparte', () => {
+  let c = new Casa(); c.meter('1 cloro marca Clorox', 'count', T0);
+  let v = c.rev('2 cloro marca Magia Blanca', 'intake', T0 + 1); ok.equal(v.lineas[0].r.ask, 'marca'); v.lineas[0].pick = v.lineas[0].r.par.op[0].id; v.lineas[0].g = 1; const id = c.guardar(v, T0 + 1);
+  ok.equal(c.p('cloro').stock, 3000); ok.equal(N.titulo(c.p('cloro')), 'Cloro'); ok.equal(c.rev('1 cloro marca Otra', 'intake', T0 + 2).res.preguntas, 0);
+  c.deshacer(id, T0 + 3); ok.equal(N.titulo(c.p('cloro')), 'Cloro · Clorox', 'deshacer también devuelve la marca');
+  c = new Casa(); c.meter('1 cloro marca Clorox', 'count', T0); v = c.rev('2 cloro marca Magia Blanca', 'intake', T0 + 1); v.lineas[0].pick = 'nuevo'; c.guardar(v, T0 + 1);
+  ok.equal(c.e.lista.length, 2); ok.equal(c.rev('1 cloro marca Tercera', 'intake', T0 + 2).res.preguntas, 0);
+  ok.equal(c.rev('1 cloro clorox', 'intake', T0 + 2).lineas[0].r.p.brand, 'Clorox');
+});
+test('si queda otra marca o tamaño, no manda a comprar', () => {
+  const c = new Casa(); c.meter('1 cloro marca Clorox, 2 cloro marca Magia', 'count', T0); const [a, b] = c.e.lista; const cero = (p, t) => c.regs.set('z' + t, N.movimiento('COUNT', p, 0, T0 + t));
+  cero(a, 1); ok.equal(N.porComprar(c.e, T0 + 5).length, 0); cero(b, 2); ok.equal(N.porComprar(c.e, T0 + 5).length, 2);
+});
+test('una sola frase mezcla compra, uso y agotado, en un solo registro', () => {
+  const c = new Casa(); c.meter('2 cloro, 6 huevos, 3 leches', 'count', T0);
+  const v = c.rev('compré 2 leches, se acabó el cloro, usé 2 huevos', 'intake', T0 + 9); ok.equal(v.res.preguntas, 0); ok.equal(v.modo, 'intake'); const id = c.guardar(v, T0 + 9);
+  ok.deepEqual(['leche', 'cloro', 'huevo'].map(x => c.p(x).stock), [5000, 0, 4000]); ok.equal(N.gasto(c.e, 30, T0 + 9).n, 1);
+  ok.equal(c.rev('se acabó el cloro', 'intake', T0 + 9).modo, 'count'); ok.deepEqual(N.entenderTexto('usé 2 huevos y 1 leche').lineas.map(l => l.t), ['CONSUMED', 'CONSUMED']); ok.deepEqual(N.entenderTexto('se acabó el arroz y la leche').lineas.map(l => [l.name, l.q]), [['Arroz', 0], ['Leche', 0]]);
+  ok.equal(c.rev('usé 9 huevos', 'intake', T0 + 10).lineas[0].r.ask, 'sobra'); ok.equal(c.rev('boté 1 pescado', 'intake', T0 + 10).lineas[0].r.ask, 'noesta');
+  c.deshacer(id, T0 + 11); ok.deepEqual(['leche', 'cloro', 'huevo'].map(x => c.p(x).stock), [3000, 2000, 6000]);
+});
+test('unir dos productos ya contados suma lo de ambos; contar después fija el total', () => {
+  const c = new Casa(); c.meter('2 cloro, 1 trapo', 'count', T0); const a = c.p('trapo').id, b = c.p('cloro').id;
+  c.fichas.set(a, { same: b, sameAt: T0 + 5 }); ok.equal(c.p('cloro').stock, 3000); c.mov('CONSUMED', 'cloro', 1, T0 + 6); ok.equal(c.p('cloro').stock, 2000);
+  c.mov('COUNT', 'cloro', 1, T0 + 9); ok.equal(c.p('cloro').stock, 1000); ok.equal(N.tramos(c.p('cloro')).length, 0);
+});
 test('10. volumen: 2.000 productos, 50.000 movimientos y 500 líneas', () => {
   const c = new Casa(), u = i => 'p' + (i % 2000); let r = 0;
   for (let d = 0; d < 5000; d++) c.regs.set('d' + d, { v: 1, t: d < 200 ? 'PURCHASE' : ['PURCHASE', 'COUNT', 'CONSUMED'][d % 3], at: T0 + d * 6e5, rec: T0 + d * 6e5, src: 'other',
