@@ -225,6 +225,17 @@ test('unir dos productos ya contados suma lo de ambos; contar después fija el t
   c.fichas.set(a, { same: b, sameAt: T0 + 5 }); ok.equal(c.p('cloro').stock, 3000); c.mov('CONSUMED', 'cloro', 1, T0 + 6); ok.equal(c.p('cloro').stock, 2000);
   c.mov('COUNT', 'cloro', 1, T0 + 9); ok.equal(c.p('cloro').stock, 1000); ok.equal(N.tramos(c.p('cloro')).length, 0);
 });
+test('cortes: muslo y alas van separados, se escriban como se escriban', () => {
+  const c = new Casa(); c.meter('1 pollo muslo, 2 pollo alas', 'count', T0); ok.equal(c.e.lista.length, 2);
+  const va = x => { const r = c.rev(x, 'intake', T0 + 1).lineas[0].r; return r.ask || (r.p ? r.p.name : 'nuevo'); };
+  for (const x of ['1 muslo de pollo', '2 muslos de pollo', '1 POLLO MUSLO']) ok.equal(va(x), 'Pollo muslo', x);
+  for (const x of ['1 alas de pollo', '3 alitas de pollo', '1 pollo alas']) ok.equal(va(x), 'Pollo alas', x);
+  ok.equal(va('1 pechuga de pollo'), 'nuevo'); ok.equal(va('1 muslo de pavo'), 'nuevo'); ok.equal(va('1 contramuslo de pollo'), 'nuevo');
+  ok.equal(va('1 muslos'), 'mismo'); ok.equal(va('1 pollo'), 'mismo');
+  c.mov('COUNT', 'muslo', 0, T0 + 2); ok.deepEqual(N.porComprar(c.e, T0 + 3).map(x => x.p.name), ['Pollo muslo'], 'aunque queden alas');
+  const d = new Casa(); d.meter('1 pollo', 'count', T0); d.meter('1 muslo de pollo, 1 pollo muslo, 1 alas de pollo', 'intake', T0 + 1, {}); ok.equal(d.e.lista.length, 3);
+  ok.equal(d.rev('1 detergente Ala', 'intake', T0).lineas[0].r.nuevo, true);
+});
 test('10. volumen: 2.000 productos, 50.000 movimientos y 500 líneas', () => {
   const c = new Casa(), u = i => 'p' + (i % 2000); let r = 0;
   for (let d = 0; d < 5000; d++) c.regs.set('d' + d, { v: 1, t: d < 200 ? 'PURCHASE' : ['PURCHASE', 'COUNT', 'CONSUMED'][d % 3], at: T0 + d * 6e5, rec: T0 + d * 6e5, src: 'other',

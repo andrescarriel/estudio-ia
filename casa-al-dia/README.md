@@ -5,7 +5,7 @@ Memoria privada de la casa: qué hay, cuándo se compró, cuánto dura y qué fa
 | Carpeta | Qué contiene |
 |---|---|
 | `web/nucleo.js` | Reglas del inventario, sin pantalla ni red |
-| `web/app.js`, `estilo.css`, `index.html` | Pantalla. Se publican como artifact privado |
+| `web/app.js`, `estilo.css`, `index.html` | Pantalla. Se cargan en un artifact privado de Claude; este repositorio no contiene datos de ninguna casa |
 | `esquemas/import-v1.json`, `ejemplos/` | Contrato JSON v1 y muestras ficticias |
 | `pruebas/` | Aceptación (apartado 10 del plan) y recorridos en un teléfono simulado |
 
@@ -31,7 +31,7 @@ La última simula a una persona y cuenta toques, letras y preguntas por tarea. E
 6. **La fecha prevista parte del último recuento**, no del día en que se mira.
 7. **Libras y onzas** se aceptan además de las unidades del contrato v1. Las onzas no se convierten, porque pueden ser peso o volumen.
 8. **Vencimientos:** se guardan y se exportan, sin alertas, como pide el plan para esta etapa.
-9. **Nombres y marcas.** Mismo nombre: se reconoce solo. Sinónimo, abreviatura, o marca o tamaño que faltaba: pregunta una vez y recuerda. Marca distinta: pregunta si se llevan juntas o aparte. Tamaño distinto: va aparte. Nada se une sin respuesta.
+9. **Nombres y marcas.** Mismo nombre: se reconoce solo. Sinónimo, abreviatura, o marca o tamaño que faltaba: pregunta una vez y recuerda. Marca distinta: pregunta si se llevan juntas o aparte. Tamaño distinto: va aparte. Nada se une sin respuesta. El orden de las palabras no importa («pollo muslo» es «muslo de pollo»). Los cortes de carne van siempre separados entre sí y del animal a secas.
 10. **Si queda otra marca o tamaño con el mismo nombre, no se manda a comprar.**
 11. **Una línea puede llevar su propio tipo (`t`)**, para que «compré 2 leches, se acabó el cloro, usé 2 huevos» sea un solo registro.
 12. **Unir repetidos suma lo de ambos.** Desde ahí, un recuento fija el total. `sameAt` guarda cuándo se unieron.

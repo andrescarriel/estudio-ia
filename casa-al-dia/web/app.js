@@ -284,6 +284,7 @@ function pedirFoto(modo) {
 const FORMATO = `{"schema_version":1,"operation":"intake|count","external_id":null,"occurred_at":null,"currency":"USD","items":[{"name":"Arroz blanco","brand":null,"quantity":"2","quantity_unit":"package","content_value":"500","content_unit":"g","units_per_pack":null,"location":null,"price_total":null,"expires_on":null,"needs_review":false}]}`;
 const REGLAS = `Reglas:
 - Una fila por producto y presentación. Nombre corto en español, sin marca ni tamaño (van en brand y content_value/content_unit).
+- Los cortes van en filas separadas y con su nombre: Muslo de pollo, Alas de pollo, Pechuga de pollo.
 - quantity es cuántos envases o unidades hay, como texto: "2". No es el tamaño del envase.
 - quantity_unit: package, piece, roll, g, kg, ml o l. content_unit: g, kg, ml o l.
 - units_per_pack solo si se lee en el paquete (12 rollos, 6 latas).

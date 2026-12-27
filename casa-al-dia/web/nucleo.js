@@ -68,6 +68,14 @@ const GRUPOS = ['papel higiénico,papel de baño,papel sanitario,papel toilet', 
 const SINONIMO = new Map(); GRUPOS.forEach((g, i) => g.split(',').forEach(n => SINONIMO.set(norma(n), i)));
 const mismoGrupo = (a, b) => SINONIMO.has(a) && SINONIMO.get(a) === SINONIMO.get(b);
 
+// Cortes de carne: muslo y alas nunca son lo mismo, y un corte tampoco es «pollo» a secas.
+const CORTE = new Map(); ['ala,alas,alita', 'muslo,muslito', 'contramuslo', 'pierna,piernita', 'pechuga', 'chuleta', 'costilla,costillita', 'lomo,lomito', 'molida,molido', 'bistec,bistek', 'filete', 'hígado', 'milanesa', 'nugget', 'mollejas,molleja', 'cuello', 'patas,pata']
+  .forEach(g => g.split(',').forEach(w => CORTE.set(norma(w), norma(g.split(',')[0]))));
+const ANIMAL = new Set(['pollo', 'gallina', 'pavo', 'cerdo', 'puerco', 'res', 'carne', 'ternera', 'pescado', 'cordero'].map(norma));
+const corte = n => { const w = n.split(' ').filter(x => CORTE.has(x)); return w.length && (n.split(' ').some(x => ANIMAL.has(x)) || w.length === n.split(' ').length) ? w.map(x => CORTE.get(x)).sort().join(' ') : ''; };
+// El orden no importa: «pollo muslo» = «muslo de pollo»; «alitas de pollo» = «alas de pollo».
+const ordenada = n => { const c = corte(n); return n.split(' ').map(w => c && CORTE.get(w) || w).sort().join(' '); };
+
 function huella(texto) {                                                // cyrb53 con dos semillas
   const una = sem => {
     let a = 0xdeadbeef ^ sem, b = 0x41c6ce57 ^ sem;
@@ -422,18 +430,20 @@ function buscarPar(l, est) {
   const vivo = id => { const p = id && est.prod.get(est.destino(id)); return p && p.ev.length && !p.unido ? p : null; };
   const b = l.bc && vivo(est.barras.get(l.bc)); if (b && !chocan(b)) return { como: 'igual', p: b };
   const k = clave(l), e = vivo(est.igual.get(k)) || vivo(est.alias.get(k)); if (e) return { como: 'igual', p: e };
-  const cand = [], otraMarca = [], nb = norma(l.name + ' ' + (l.brand || '')).split(' ').sort().join(' ');
+  const on = ordenada(nm), cn = corte(nm), cand = [], otraMarca = [], nb = norma(l.name + ' ' + (l.brand || '')).split(' ').sort().join(' ');
   const empieza = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));   // «hig» = higiénico
   for (const p of est.prod.values()) {
     if (!p.ev.length || p.unido) continue;
     const pn = p.nn === undefined ? (p.nn = norma(p.name)) : p.nn;
     if (chocan(p)) { const x = tamano(p); if (pn === nm && p.visible && cabe(ts, x && x.v + x.u)) otraMarca.push(p); continue; }
+    const cp = corte(pn); if (cp !== cn && (cn || !nm)) continue;            // cortes distintos: ni se unen ni se pregunta
+    if (ordenada(pn) === on) { const x = tamano(p); if (!ts === !x && !mk === !norma(p.brand)) return { como: 'igual', p }; }
     if (p.gen && pn === nm) return { como: 'igual', p };                 // ya dijo que cualquier marca es lo mismo
     if (p.brand && norma(p.name + ' ' + p.brand).split(' ').sort().join(' ') === nb && !ts === !p.sv) return { como: 'igual', p };   // «cloro clorox» = Cloro, marca Clorox
     if (pn === nm) { cand.push([0, p]); continue; }
     const qw = pn.split(' ');
     const cabeEn = (a, b) => a.every(w => b.some(v => empieza(w, v)));
-    if (mismoGrupo(pn, nm) || (p.brand && norma(p.brand) === nm)) cand.push([1, p]);
+    if (mismoGrupo(pn, nm) || ordenada(pn) === on || (cn && cn === cp && (cabeEn(qw, pw) || cabeEn(pw, qw))) || (p.brand && norma(p.brand) === nm)) cand.push([1, p]);
     else if (empieza(qw[0], pw[0]) && Math.min(qw[0].length, pw[0].length) > (qw[0] === pw[0] ? 0 : 3) && (cabeEn(qw, pw) || cabeEn(pw, qw))) cand.push([1, p]);
     else if (unaLetra(pn, nm)) cand.push([2, p]);
   }
@@ -473,7 +483,7 @@ function revisar(lineas, modo, est, at) {
     else if (par.como === 'duda' && l.pick !== 'nuevo') r.ask = 'mismo';
     else if (par.como === 'marca' && l.pick !== 'nuevo') r.ask = 'marca';
     const k = clave(l);
-    r.p = p; r.id = p ? p.id : 'p-' + huella(k);
+    r.p = p; r.id = p ? p.id : 'p-' + huella(ordenada(norma(l.name)) + k.slice(k.indexOf('|')));
     if (!p && est.prod.has(r.id)) r.id = l.idn || (l.idn = r.id + '-' + azar(5));   // «no es ese»: otro producto con el mismo nombre
     const previo = enLote.get(r.id);
     const c = convertir(l, p || (previo && previo.def));
