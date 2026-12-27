@@ -13,5 +13,8 @@ Reglas que no se rompen:
 - Principiante desactivado salvo que la persona lo active (`principianteElegido`).
 - Mostrar «Serie guardada» solo cuando la escritura terminó.
 - Sin datos personales reales en código, demos o pruebas. Sin fotos guardadas. Nada sale del dispositivo sin que la persona lo active.
+- Bandas (`k: 'banda'`, `ix` 0–3): solo dificultad, nunca kilos ni porcentaje.
+- Tipografía solo con los tokens de `:root` en `estilo.css`: Barlow Condensed 700–800 en títulos, récords y métricas de portada; Inter en lo demás; pesos, repeticiones, series y cronómetros en Inter tabular. Nada de `px` en letras, ni mayúsculas sostenidas. Las preguntas usan `h2.preg` (16/600).
+- La técnica se abre siempre con ícono (i) y el texto «Cómo se hace». En la serie, carga, repeticiones y botón deben verse sin desplazar.
 - En el visor de artefactos, `fetch` recibe texto, no objetos `URL`; no hay `alert`, `<a download>` ni service worker.
 - No decir que algo se probó en un teléfono físico si fue emulación.

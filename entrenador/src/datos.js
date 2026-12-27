@@ -94,7 +94,7 @@ export const nombreArchivo = (perfil, t = Date.now()) => `progreso-${perfil.id.s
 
 const ID = /^[\w-]{1,80}$/, esObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const enRango = (v, a, b) => v === null || v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b);
-const UNI = ['kg', 'lb', 'nivel'], KS = ['par', 'una', 'barra', 'placa', 'discos', 'bw', 'otra'];
+const UNI = ['kg', 'lb', 'nivel'], KS = ['par', 'una', 'barra', 'placa', 'discos', 'bw', 'banda', 'otra'];
 const cargaOk = c => c === null || c === undefined || (esObj(c) && KS.includes(c.k) && UNI.includes(c.u) && enRango(c.v, 0, 1500) && enRango(c.ix, 0, 200));
 /** Valida un respaldo. Devuelve { ok, error, datos }. Nunca modifica el historial. */
 export function validar(txt) {

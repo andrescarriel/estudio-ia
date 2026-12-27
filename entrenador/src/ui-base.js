@@ -17,6 +17,11 @@ export const enArtefacto = () => !!globalThis.claude?.use;
 export const btn = (a, t, o = {}) => `<button type="button" class="${o.c || ''}" data-a="${a}"${o.x !== undefined ? ` data-x="${h(typeof o.x === 'string' ? o.x : JSON.stringify(o.x))}"` : ''}${o.on !== undefined ? ` aria-pressed="${!!o.on}"` : ''}${o.id ? ` id="${o.id}"` : ''}${o.al ? ` aria-label="${h(o.al)}"` : ''}${o.dis ? ' disabled' : ''}>${o.raw ? t : h(t)}</button>`;
 export const chips = (a, ops, sel, multi) => `<div class="chips">${ops.map(([v, t]) => btn(a, t, { x: String(v), on: multi ? (sel || []).includes(v) : sel === v })).join('')}</div>`;
 export const fig = (id, o = {}) => `<span class="fig">${dibujar(id, { t: .5, titulo: ejercicio(id)?.n || '', ...o })}</span>`;
+const ICO_I = '<svg class="ico-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M12 11v6.2M12 6.6v.6"/></svg>';
+/** Todo lo que abre la explicación de un ejercicio lleva el mismo icono: en la imagen y en el botón. */
+export const figInfo = id => `<button type="button" class="fig" data-a="tecnica" data-x="${id}" aria-label="Cómo se hace: ${h(ejercicio(id)?.n || '')}">${fig(id)}${ICO_I}</button>`;
+export const btnInfo = (id, c = '') => ejercicio(id)?.guia ? `<button type="button" class="info ${c}" data-a="tecnica" data-x="${id}">${ICO_I}Cómo se hace</button>` : '';
+export const conInfo = f => `<span class="fig">${f}${ICO_I}</span>`;
 export const figEq = (id, o = {}) => `<span class="fig">${dibujarEquipo(id, { titulo: '', ...o })}</span>`;
 export const fecha = (dia, o = { day: 'numeric', month: 'short' }) => { const [y, m, d] = dia.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', o); };
 export const mmss = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
@@ -28,10 +33,25 @@ export const terminadas = () => S.sesiones.filter(s => !['abierta', 'pausada'].i
 export const resumeSeries = l => { const r = []; for (const q of l) { const c = fmtCarga(q.carga, true), u = r.at(-1); if (u?.c === c) u.n.push(q.reps); else r.push({ c, n: [q.reps] }); } return r.map(x => `${x.c} × ${x.n.join(', ')}`).join(' · '); };
 
 let tTot;
-export function aviso(t, accion) { S.toast = { t, accion }; clearTimeout(tTot); tTot = setTimeout(() => { S.toast = null; document.querySelector('.toast')?.remove(); }, accion ? 9000 : 4500); document.querySelector('.toast')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div class="toast" role="status"><span>${h(t)}</span>${accion ? btn(accion[0], accion[1]) : ''}</div>`); }
+/** Región fija para lectores de pantalla: avisa sin mover el foco. */
+export const decir = t => { let v = document.getElementById('vivo'); if (!v) { document.body.insertAdjacentHTML('beforeend', '<div id="vivo" class="sr" role="status" aria-atomic="true"></div>'); v = document.getElementById('vivo'); } v.textContent = ''; setTimeout(() => { v.textContent = t; }, 60); };
+export function aviso(t, accion) { decir(t); S.toast = { t, accion }; clearTimeout(tTot); tTot = setTimeout(() => { S.toast = null; document.querySelector('.toast')?.remove(); }, accion ? 9000 : 4500); document.querySelector('.toast')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div class="toast"><span>${h(t)}</span>${accion ? btn(accion[0], accion[1]) : ''}</div>`); }
 const limpiaAviso = () => { if (S.toast) { S.toast = null; document.querySelector('.toast')?.remove(); } };
-export const abrirHoja = (id, p = {}) => { limpiaAviso(); S.hoja = { id, p }; pintar(); document.querySelector('.hoja')?.scrollTo(0, 0); };
-export const cerrarHoja = () => { limpiaAviso(); S.hoja = null; pintar(); };
+let origen = null, tocado = null;
+/** Al cerrar una hoja, el foco vuelve al botón que la abrió. Se guarda el botón tocado porque en iPhone no recibe foco. */
+export const recordar = () => { if (!S.hoja) origen = tocado; };
+const devolver = () => { if (origen) document.querySelector(origen)?.focus({ preventScroll: true }); origen = null; };
+export const abrirHoja = (id, p = {}) => { limpiaAviso(); recordar(); S.hoja = { id, p }; pintar(); document.querySelector('.hoja')?.scrollTo(0, 0); };
+export const cerrarHoja = () => { limpiaAviso(); S.hoja = null; pintar(); devolver(); };
+// ---------- Botón Atrás del teléfono ----------
+const PADRE = { propuesta: 'hoy', entreno: 'hoy', ficha: 'ejercicios', sesion: 'progreso', gym: 'perfil', editar: 'perfil', ejercicios: 'hoy', progreso: 'hoy', perfil: 'hoy' };
+let marca = false; const hondo = () => !!S.hoja || (S.vista === 'alta' ? S.form?.paso > 0 && S.form.paso < 3 : S.vista !== 'hoy');
+const marcarAtras = () => { if (marca || !hondo()) return; try { history.pushState({ eh: 1 }, ''); marca = true; } catch { /* el visor no lo permite */ } };
+export function atras() {
+  if (S.hoja) return S.hoja.volver && A.hojaVolver ? A.hojaVolver() : cerrarHoja();
+  if (S.vista === 'alta') return S.form?.paso > 0 && S.form.paso < 3 ? A.fAtras() : undefined;
+  if (S.vista === 'progreso' && S.p.id) return ir('progreso'); if (PADRE[S.vista]) ir(PADRE[S.vista]);
+}
 export const ir = (vista, p = {}) => { limpiaAviso(); S.vista = vista; S.p = p; S.hoja = null; pintar(); scrollTo(0, 0); };
 A.ir = x => { const [v, q] = x.split('|'); ir(v, q ? { id: q } : {}); };
 A.cerrar = cerrarHoja; A.volver = () => { const v = S.p.de || 'hoy'; ir(v, S.p.deP || {}); };
@@ -53,12 +73,14 @@ export function pintar() {
     : S.al?.desvio ? `<div class="aviso r" role="alert"><b>Tu historial no respondió al abrir.</b> No se borró. Lo que registres ahora se guarda y se unirá después.<div class="fila" style="margin-top:8px">${btn('recargarApp', 'Volver a cargar', { c: 'p' })}</div></div>` : '';
   const cfg = porGuardar.size ? `<div class="aviso r" role="alert" id="cfg-pendiente"><b>Hay cambios sin guardar.</b> ${S.lleno ? 'El teléfono no tiene espacio para esta página. Libera espacio y toca Reintentar.' : 'Siguen en pantalla. Toca Reintentar antes de cerrar.'}<div class="fila" style="margin-top:8px">${btn('reintentarCfg', 'Reintentar', { c: 'p' })}${S.perfil ? btn('exportar', 'Exportar ahora') : ''}</div></div>` : '';
   const fallo = S.fallo ? `<div class="aviso r" role="alert" id="pendiente"><b>Pendiente de guardar.</b> Tu dato sigue en pantalla; aún no quedó escrito en el teléfono.<div class="fila" style="margin-top:8px">${btn('reintentar', 'Reintentar')}${btn('rescatar', 'Rescatar JSON')}</div></div>` : '';
-  app.innerHTML = `${typeof cuerpo === 'object' ? cuerpo.cab || '' : ''}<main tabindex="-1" class="${sinNav ? 'ses' : ''}">${temporal}${cfg}${fallo}${typeof cuerpo === 'object' ? cuerpo.html : cuerpo}</main>${sinNav ? '' : `<nav aria-label="Principal"><div>${NAV.map(([v, t]) => `<button type="button" data-a="ir" data-x="${v}"${RAIZ[S.vista] === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg>${t}</button>`).join('')}</div></nav>`}${S.hoja ? `<div class="velo" data-a="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="${h(S.hoja.t || HOJAS[S.hoja.id].t)}"><div class="cab"><h2>${h(typeof HOJAS[S.hoja.id].t === 'function' ? HOJAS[S.hoja.id].t(S.hoja.p) : HOJAS[S.hoja.id].t)}</h2>${btn('cerrar', 'Cerrar', { c: 'g' })}</div>${HOJAS[S.hoja.id].v(S.hoja.p)}</section></div>` : ''}`;
+  app.innerHTML = `${typeof cuerpo === 'object' ? cuerpo.cab || '' : ''}<main tabindex="-1" class="${sinNav ? 'ses' : ''}">${temporal}${cfg}${fallo}${typeof cuerpo === 'object' ? cuerpo.html : cuerpo}</main>${sinNav ? '' : `<nav aria-label="Principal"><div>${NAV.map(([v, t]) => `<button type="button" data-a="ir" data-x="${v}"${RAIZ[S.vista] === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg>${t}</button>`).join('')}</div></nav>`}${S.hoja ? `<div class="velo" data-a="velo"><section class="hoja" tabindex="-1" role="dialog" aria-modal="true" aria-label="${h(S.hoja.t || HOJAS[S.hoja.id].t)}"><div class="cab"><h2>${h(typeof HOJAS[S.hoja.id].t === 'function' ? HOJAS[S.hoja.id].t(S.hoja.p) : HOJAS[S.hoja.id].t)}</h2>${btn('cerrar', 'Cerrar', { c: 'g' })}</div>${HOJAS[S.hoja.id].v(S.hoja.p)}</section></div>` : ''}`;
   document.body.style.overflow = S.hoja ? 'hidden' : '';
   for (const [z, m] of abiertas) if (m.size) secciones(z).forEach(([d, k]) => { if (m.has(k)) d.open = m.get(k); });
   if (f) document.getElementById(f)?.focus({ preventScroll: true });
   scrollTo(0, y); if (hy && misma) document.querySelector('.hoja')?.scrollTo(0, hy);
-  DESPUES[S.vista]?.(); if (S.hoja) HOJAS[S.hoja.id].d?.(S.hoja.p);
+  for (const n of app.children) if (!n.classList.contains('velo')) n.inert = !!S.hoja;
+  if (S.hoja && !misma) document.querySelector('.hoja').focus({ preventScroll: true });
+  marcarAtras(); DESPUES[S.vista]?.(); if (S.hoja) HOJAS[S.hoja.id].d?.(S.hoja.p);
 }
 A.velo = (x, el, ev) => { if (ev.target === el) cerrarHoja(); };
 
@@ -131,10 +153,18 @@ export async function sincronizar(todo) {
 A.recuperarNube = async () => { S.nubeHallada = 0; await sincronizar(true); aviso('Copia recuperada'); };
 
 export function escuchar() {
+  try { marca = !!history.state?.eh; } catch { /* opcional */ } decir('');
+  addEventListener('popstate', () => { if (!S.listo) return; marca = false; atras(); marcarAtras(); });
+  // Mantener presionado + o − repite el paso
+  let tR, nR = 0; const REP = ['reps', 'cargaPaso', 'dCant', 'descItem'], soltar = () => { clearTimeout(tR); };
+  document.addEventListener('pointerdown', ev => { const el = ev.target.closest('[data-a]'); nR = 0; soltar(); if (!el || !REP.includes(el.dataset.a)) return; const { a, x } = el.dataset, otra = () => { nR++; A[a](x, el); tR = setTimeout(otra, 130); }; tR = setTimeout(otra, 450); });
+  for (const e of ['pointerup', 'pointercancel']) addEventListener(e, soltar, true); addEventListener('blur', ev => { if (ev.target === window) soltar(); });
+  document.addEventListener('contextmenu', ev => { if (nR) ev.preventDefault(); });
   document.addEventListener('click', ev => {
+    if (nR) { nR = 0; return; }
     const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; const f = A[el.dataset.a]; if (!f) return;
     if (el.dataset.a !== 'velo') document.querySelector('.toast')?.contains(el) && document.querySelector('.toast').remove();
-    f(el.dataset.x ?? '', el, ev);
+    tocado = `[data-a="${CSS.escape(el.dataset.a)}"]${el.dataset.x !== undefined ? `[data-x="${CSS.escape(el.dataset.x)}"]` : ''}`; f(el.dataset.x ?? '', el, ev);
   });
   document.addEventListener('input', ev => { const f = ev.target.dataset?.i; if (f && A[f]) A[f](ev.target.value, ev.target, ev); });
   document.addEventListener('change', ev => { const f = ev.target.dataset?.c; if (f && A[f]) A[f](ev.target.value, ev.target, ev); });

@@ -1,5 +1,5 @@
 // Inventario -> escalera de cargas reales. Nunca inventa pesos intermedios ni convierte posiciones en kilos.
-import { CFG, TIPICO, EQUIPOS } from './config.js';
+import { CFG, TIPICO, EQUIPOS, BANDAS } from './config.js';
 export const uid = (p = 'x') => p + '-' + (globalThis.crypto?.randomUUID ? crypto.randomUUID().slice(0, 13).replace('-', '') : Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
 export const num = v => { if (v === null || v === undefined || String(v).trim() === '') return null; const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? x : null; };
 export const fmtN = v => v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', ',');
@@ -8,7 +8,8 @@ export function gimnasioNuevo(n = 'Mi gimnasio', plantilla = 'multi') {
   const g = { id: uid('gym'), n, eq: { peso_corporal: { hay: true } }, discos: { unidad: 'kg', lista: [] }, updatedAt: Date.now() };
   const maq = id => { g.eq[id] = { hay: true, maqId: uid('m'), modo: ['smith'].includes(id) ? 'discos' : 'placas', tabla: null, tablas: [] }; if (id === 'maq_curl') g.eq[id].conf = null; };
   const manc = () => { g.eq.mancuernas = { hay: true, confirmadas: false, unidad: 'kg', pesos: [] }; };
-  if (plantilla !== 'vacio') manc();
+  if (plantilla === 'bandas') g.eq.bandas = equipoNuevo('bandas');
+  else if (plantilla !== 'vacio') manc();
   if (plantilla === 'multi' || plantilla === 'completo') ['maq_jalon', 'maq_press_pecho', 'maq_press_hombro', 'maq_extension', 'maq_curl'].forEach(maq);
   if (plantilla === 'completo') {
     ['prensa', 'smith', 'pec_deck', 'remo_maq', 'remo_polea_baja', 'polea', 'polea_doble'].forEach(maq); g.eq.prensa.modo = 'discos';
@@ -16,7 +17,7 @@ export function gimnasioNuevo(n = 'Mi gimnasio', plantilla = 'multi') {
   }
   return g;
 }
-export const equipoNuevo = (id, meta) => meta?.placas || meta?.discos ? { hay: true, maqId: uid('m'), modo: meta.placas ? 'placas' : 'discos', tabla: null, tablas: [] } : id === 'mancuernas' ? { hay: true, confirmadas: false, unidad: 'kg', pesos: [] } : id.startsWith('barra') && id !== 'barra_dominadas' ? { hay: true, barras: [] } : id === 'banco_ajustable' ? { hay: true, angulos: [] } : { hay: true };
+export const equipoNuevo = (id, meta) => meta?.placas || meta?.discos ? { hay: true, maqId: uid('m'), modo: meta.placas ? 'placas' : 'discos', tabla: null, tablas: [] } : id === 'mancuernas' ? { hay: true, confirmadas: false, unidad: 'kg', pesos: [] } : id.startsWith('barra') && id !== 'barra_dominadas' ? { hay: true, barras: [] } : id === 'banco_ajustable' ? { hay: true, angulos: [] } : id === 'bandas' ? { hay: true, niveles: BANDAS.map((_, i) => i) } : { hay: true };
 
 /** Pone valores típicos solo donde falta el dato y los marca «tipico» hasta que alguien los revise. Devuelve cuántos equipos completó. */
 export function rellenarTipico(g, unidad, solo) {
@@ -40,7 +41,7 @@ export function cambiarUnidadTipica(g, unidad) {
   if (g.discos.tipico) g.discos.lista = []; return rellenarTipico(g, unidad);
 }
 /** Equipos presentes que aún no tienen pesos, placas o inclinaciones. */
-export const sinDatos = g => Object.entries(g.eq).filter(([id, c]) => c.hay && EQUIPOS[id] && (id === 'mancuernas' ? !c.pesos?.length : id === 'barra' || id === 'barra_ez' ? !c.barras?.length || !g.discos.lista.length : id === 'banco_ajustable' ? !c.angulos?.length : c.modo === 'discos' ? !g.discos.lista.length : c.modo === 'placas' ? !c.tabla || (id === 'maq_curl' && !c.conf) : false)).map(([id]) => id);
+export const sinDatos = g => Object.entries(g.eq).filter(([id, c]) => c.hay && EQUIPOS[id] && (id === 'mancuernas' ? !c.pesos?.length : id === 'barra' || id === 'barra_ez' ? !c.barras?.length || !g.discos.lista.length : id === 'banco_ajustable' ? !c.angulos?.length : id === 'bandas' ? !c.niveles?.length : c.modo === 'discos' ? !g.discos.lista.length : c.modo === 'placas' ? !c.tabla || (id === 'maq_curl' && !c.conf) : false)).map(([id]) => id);
 export const porRevisar = g => Object.entries(g.eq).filter(([id, c]) => c.hay && c.tipico && EQUIPOS[id]).map(([id]) => id);
 /** Crea una versión nueva de tabla; la anterior se conserva para que los registros viejos no cambien. */
 export function nuevaTabla(conf, { unidad, pos, fuente }) {
@@ -87,6 +88,7 @@ export function opciones(ej, gym) {
     const p = m.pesos.filter(x => x.n >= min && x.p * aKg >= CFG.mancuernaMin - .01 && x.p * aKg <= CFG.mancuernaMax + .01).sort((a, b) => a.p - b.p);
     return { ops: [...base, ...p.map(x => ({ k: ej.carga, v: x.p, u: m.unidad || 'kg' }))], estado: p.length || base.length ? 'ok' : 'sin_confirmar', falta: 'mancuernas' };
   }
+  if (ej.carga === 'banda') { const c = gym.eq.bandas, l = c?.hay ? [...(c.niveles || [])].sort((a, b) => a - b) : []; return { ops: l.map(ix => ({ k: 'banda', ix, v: null, u: 'nivel' })), estado: l.length ? 'ok' : 'sin_confirmar', falta: 'bandas' }; }
   if (ej.carga === 'barra') {
     const ids = ej.eq.flat().filter(x => x === 'barra' || x === 'barra_ez'), u = gym.discos?.unidad || 'kg', m = new Map();
     for (const id of ids) if (gym.eq[id]?.hay) for (const b of gym.eq[id].barras || []) for (const [t, l] of sumasDiscos(gym.discos?.lista || [])) { const v = Math.round((b.p + 2 * t) * 100) / 100; if (!m.has(v) || m.get(v).lado.length > l.length) m.set(v, { k: 'barra', v, u, barra: b.p, lado: l }); }
@@ -98,7 +100,7 @@ export function opciones(ej, gym) {
   if (!c.tabla?.pos?.length) return { ops: [], estado: 'sin_tabla', falta: id };
   return { ops: c.tabla.pos.map((p, ix) => ({ k: 'placa', ix, pos: p.e, v: p.kg, u: c.tabla.unidad || 'nivel', tv: c.tabla.v, ...(c.tabla.fuente === 'tipico' && { tip: 1 }) })), estado: 'ok' };
 }
-export const orden = c => !c ? -1 : c.k === 'placa' ? c.ix : c.k === 'bw' ? 0 : c.v ?? 0;
+export const orden = c => !c ? -1 : c.k === 'placa' || c.k === 'banda' ? c.ix : c.k === 'bw' ? 0 : c.v ?? 0;
 /** En una máquina, la misma posición es la misma placa aunque después se corrijan sus kilos o su unidad. */
 export const mismaCarga = (a, b) => a?.k === 'placa' && b?.k === 'placa' ? a.ix === b.ix : !!a && !!b && orden(a) === orden(b) && (a.k === b.k || a.k === 'bw' || b.k === 'bw') && (a.k === 'bw' || b.k === 'bw' || a.u === b.u);
 /** Porcentaje real de salto, o null si no hay kilos conocidos. */
@@ -112,6 +114,7 @@ export function fmtCarga(c, corto) {
     case 'una': return corto ? v : `${v} en total`;
     case 'barra': return corto || c.barra == null ? v : `${v} (barra ${fmtN(c.barra)}${c.lado?.length ? ` + ${c.lado.map(fmtN).join(' + ')} por lado` : ' sola'})`;
     case 'discos': return c.v ? (corto || !c.lado ? `${v} en discos` : `${v} en discos (${c.lado.map(fmtN).join(' + ')} por lado)`) : 'Sin discos';
+    case 'banda': return `Banda ${BANDAS[c.ix] || ''}`.trim();
     case 'placa': return `Posición ${c.pos}${v && c.u !== 'nivel' && !corto ? ` · ${c.tip ? '≈ ' : ''}${v}` : ''}`;
   }
   return v;
@@ -120,5 +123,5 @@ export function fmtCarga(c, corto) {
 export function clave(ej, gym) {
   if (ej.carga === 'maq' || ej.carga === 'discos') { const id = equipoDe(ej); return `${ej.id}|${gym?.eq?.[id]?.maqId || id}`; }
   const u = ej.carga === 'barra' ? gym?.discos?.unidad : gym?.eq?.mancuernas?.unidad;
-  return `${ej.id}|${ej.carga}|${ej.carga === 'bw' ? '-' : u || 'kg'}`;
+  return `${ej.id}|${ej.carga}|${ej.carga === 'bw' || ej.carga === 'banda' ? '-' : u || 'kg'}`;
 }

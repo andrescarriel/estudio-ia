@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
-export const VERSION_REGLAS = '1.1.0';
+export const VERSION_REGLAS = '1.2.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.2.0';
+export const VERSION_APP = '1.3.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -44,6 +44,8 @@ export const TIPICO = {
   placas: { maq_press_hombro: 16, maq_curl: 16, polea: 16, polea_doble: 16, otras: 20 },
   angulos: [0, 30, 45, 60, 90], curl: 'sentado',
 };
+// Dificultad, no color: cada marca usa sus propios colores.
+export const BANDAS = ['ligera', 'media', 'fuerte', 'extra fuerte'];
 export const EQUIPOS = {
   peso_corporal: { n: 'Peso corporal', cat: 'Básico' },
   mancuernas: { n: 'Mancuernas', cat: 'Peso libre' },
@@ -64,6 +66,7 @@ export const EQUIPOS = {
   remo_polea_baja: { n: 'Remo sentado en polea', cat: 'Máquinas', placas: 1 },
   polea: { n: 'Polea ajustable (alta y baja)', cat: 'Máquinas', placas: 1 },
   polea_doble: { n: 'Poleas cruzadas', cat: 'Máquinas', placas: 1 },
+  bandas: { n: 'Bandas elásticas', cat: 'Bandas elásticas' },
   barra_dominadas: { n: 'Barra de dominadas', cat: 'Otros' },
   paralelas: { n: 'Barras paralelas', cat: 'Otros' },
   accesorio_neutro: { n: 'Agarre cerrado para polea', cat: 'Otros' },

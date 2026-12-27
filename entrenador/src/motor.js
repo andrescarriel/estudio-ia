@@ -34,7 +34,7 @@ export function recomendar(c) {
   const fin = (accion, carga, reps, motivo, confianza, extra = {}) => {
     const objetivo = carga, s = objetivo ? sig(objetivo) : null;
     let entrada = null;
-    if (objetivo) { const lim = objetivo.k === 'placa' && objetivo.v == null ? Math.floor(objetivo.ix * .6) : null; entrada = ops.filter(o => lim !== null ? o.ix <= lim : (o.v ?? 0) <= (objetivo.v ?? 0) * .7).at(-1) || ops[0] || objetivo; if (orden(entrada) > orden(objetivo)) entrada = objetivo; }
+    if (objetivo) { const lim = (objetivo.k === 'placa' || objetivo.k === 'banda') && objetivo.v == null ? Math.floor(objetivo.ix * .6) : null; entrada = ops.filter(o => lim !== null ? o.ix <= lim : (o.v ?? 0) <= (objetivo.v ?? 0) * .7).at(-1) || ops[0] || objetivo; if (orden(entrada) > orden(objetivo)) entrada = objetivo; }
     const j = s ? salto(objetivo, s) : null;
     return { version: VERSION_REGLAS, accion, carga, unidad: carga?.u ?? null, reps, motivo, confianza, tipo: 'trabajo', descansoExtra: 0, entrada, objetivo,
       siguiente: s ? { carga: s, salto: j, condicion: `Cuando completes ${prev} series de ${hi} con ${CFG.rirMinSubir} o más de margen${j > CFG.saltoRevision ? '; es un salto grande y pediría una prueba corta' : ''}.` } : null,
@@ -63,7 +63,7 @@ export function recomendar(c) {
     }
     if (calibrando && U.margen === 3 && U.reps >= (U.tipo === 'aprox' ? CFG.repsMin : hi) && !c.rechazo && c.energia !== 'baja') {
       const exp = nivel === 'intermedio' || nivel === 'avanzado'; let s = sig(U.carga);
-      const s2 = exp && s ? sig(s) : null; if (s2 && U.tipo === 'aprox' && (salto(U.carga, s2) ?? .5) <= .5) s = s2;
+      const s2 = exp && s && U.carga.k !== 'banda' ? sig(s) : null; if (s2 && U.tipo === 'aprox' && (salto(U.carga, s2) ?? .5) <= .5) s = s2;
       const nApr = hoy.filter(x => x.tipo === 'aprox').length;
       if (s) return fin('subir', s, U.tipo === 'aprox' ? CFG.tiempo.repsAprox : lo, `Hiciste ${U.reps} con ${L} y te sobraban 3 o más. Descansa y prueba ${fmtCarga(s)}.`, 'baja', { tipo: U.tipo === 'aprox' && nApr < 3 ? 'aprox' : 'trabajo', prueba: true });
     }
@@ -110,7 +110,7 @@ export function recomendar(c) {
     if (!s) return fin('consolidar', carga, hi, ej.carga === 'bw' ? `Ya dominas ${hi} repeticiones. Baja más lento${ej.dif ? ' o prueba una variante más exigente' : ''}.` : `${L} es lo máximo disponible y ya lo dominas. Consolida: baja más lento o prueba otra variante.`, 'alta', { alternativa: ej.dif || null, maximo: true });
     if (c.energia === 'baja') return fin('mantener', carga, hi, `Ya podrías subir, pero hoy tienes poca energía. Repite ${L} y subimos la próxima.`, 'media');
     if (c.rechazo) return fin('mantener', carga, hi, `Mantienes ${L}, como elegiste.`, 'alta');
-    const j = salto(carga, s), pide = Math.max(CFG.exposicionesParaSubir[nivel] ?? 2, E.sinTecnica ? 2 : 1, j > CFG.saltoDesproporcionado ? CFG.exposicionesSaltoGrande : 1);
+    const j = salto(carga, s), pide = Math.max(CFG.exposicionesParaSubir[nivel] ?? 2, E.sinTecnica ? 2 : 1, carga.k === 'banda' ? 2 : 1, j > CFG.saltoDesproporcionado ? CFG.exposicionesSaltoGrande : 1);
     if (racha < pide) return fin(j > CFG.saltoDesproporcionado ? 'consolidar' : 'mantener', carga, hi, `Muy bien: ${E.n} × ${hi} con ${L}. Repítelo ${pide - racha === 1 ? 'una sesión más' : `${pide - racha} sesiones más`} y probamos ${fmtCarga(s)}${j > CFG.saltoDesproporcionado ? `, porque es un salto del ${Math.round(j * 100)} %` : ''}.`, 'media');
     const porque = `Con ${L} ya completaste ${E.n} series de ${hi} ${veces(Math.min(racha, 9))} y te ${E.rirMin === 1 ? 'quedaba al menos una más' : `quedaban ${E.rirMin} o más`}.`;
     if (j !== null && j > CFG.saltoRevision) return fin('comprobar_salto', s, lo, `${porque} El siguiente peso sube ${Math.round(j * 100)} %: haz una sola serie de prueba y decide.`, 'media', { prueba: true });

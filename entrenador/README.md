@@ -27,6 +27,7 @@ Cada dirección (artefacto, web local, otro dominio) guarda por separado. Para p
 
 1. Alias, edad, experiencia y cuidados.
 2. Elige lo más parecido a tu gimnasio y si usa kg o libras. Queda listo con máquinas, mancuernas, barras, discos y bancos **típicos**, marcados «por revisar». Corrige cada uno cuando lo tengas enfrente: «Coincide», tres datos (placas, primera, cuánto suma), tabla, foto o lista. También se puede desde la serie en curso. En un lugar ya creado, **Completar con pesos típicos** llena solo lo que falta.
+   ¿Entrenas en casa? Elige **Solo bandas elásticas** o agrega **Bandas elásticas** a cualquier lugar y marca cuáles de las 4 dificultades tienes: ligera, media, fuerte y extra fuerte. Hay 21 ejercicios y ninguno necesita anclaje.
 3. En **Hoy**, tiempo y foco → **Ver mi sesión** → marca lo que hoy no esté → **Empezar**.
 4. Registra carga, repeticiones y margen → **Guardar serie**.
 

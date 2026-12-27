@@ -21,6 +21,11 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | 15 sesiones, importar dos veces, sesión 16 | Pasó, emulado | Importación, visor |
 | Archivo dañado, versión futura, conflicto | Pasó, emulado | Mismo código |
 | 360 y 390 px, teclado (altura reducida), descanso tras bloqueo (reloj adelantado) | Pasó, emulado | Mismo código |
+| Bandas: 4 dificultades, rutina completa solo con bandas, serie guardada sin kilos | Pasó, emulado | Mismo código |
+| Carga, repeticiones y botón visibles sin desplazar en 360 × 640 y 390 × 760, también descansando | Pasó, emulado | Mismo código |
+| Botón Atrás, foco al cerrar, mantener pulsado + | Pasó, emulado | Atrás, visor |
+| Fuentes incrustadas, números tabulares, letra al 150 % sin recortes | Pasó, emulado | Fuentes, visor |
+| Contraste de texto 4,5:1 en 14 pantallas, claro y oscuro; botones de 48 px | Pasó, medido una vez con un guion aparte | Mismo código |
 | Guardado al reabrir | Pasó, emulado | Pasó, visor |
 | Exportar | Pasó, emulado | Pasó con descarga simulada |
 | Abrir sin conexión | Pasó por localhost | No aplica |

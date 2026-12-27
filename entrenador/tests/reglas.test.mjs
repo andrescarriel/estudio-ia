@@ -157,3 +157,13 @@ test('corregir una máquina típica conserva la placa del historial y no repite 
   const g = C.gimnasioNuevo('T'); C.rellenarTipico(g, 'kg'); const c = g.eq.maq_jalon, vieja = { k: 'placa', ix: 3, pos: '4', v: 20, u: 'kg', tv: 1, tip: 1 }; C.cambiarUnidadTipica(g, 'lb'); assert.equal(c.tabla.unidad, 'lb'); assert.equal(c.tabla.v, 2);
   C.nuevaTabla(c, { unidad: 'kg', pos: C.serieUniforme(12, 7, 7) }); assert.equal(c.tabla.v, 3); assert.ok(C.mismaCarga(vieja, { k: 'placa', ix: 3, pos: '4', v: 28, u: 'kg', tv: 3 })); assert.ok(C.mismaCarga({ k: 'placa', ix: 3, v: null, u: 'nivel' }, vieja)); assert.ok(!C.mismaCarga(vieja, { ...vieja, ix: 4 })); assert.equal(vieja.v, 20);
 });
+
+test('bandas: cuatro dificultades, sin kilos inventados y con progresión propia', () => {
+  const g = C.gimnasioNuevo('Casa', 'bandas'), e = ejercicio('curl_banda'), { ops, estado } = C.opciones(e, g); assert.equal(estado, 'ok'); assert.deepEqual(ops.map(o => C.fmtCarga(o, true)), ['Banda ligera', 'Banda media', 'Banda fuerte', 'Banda extra fuerte']); assert.ok(ops.every(o => o.v === null)); assert.deepEqual(C.sinDatos(g), []); assert.equal(C.salto(ops[0], ops[1]), null);
+  const c = o => recomendar({ ej: e, ops, estado, perfil: perfil(), rango: [8, 12], previstas: 3, ahora: Date.now(), ...o }), S3 = (ix, r, m = 2) => Array.from({ length: 3 }, () => ({ tipo: 'trabajo', carga: ops[ix], reps: r, margen: m, tecnica: 'buena' })), ex = (d, s) => ({ at: Date.now() - d * 864e5, series: s, previstas: 3 });
+  assert.equal(c({}).carga.ix, 0); const una = c({ expos: [ex(3, S3(1, 12))] }); assert.equal(una.accion, 'mantener'); assert.match(una.motivo, /Banda fuerte/); const dos = c({ expos: [ex(7, S3(1, 12)), ex(3, S3(1, 12))] }); assert.equal(dos.accion, 'subir'); assert.equal(dos.carga.ix, 2); assert.equal(c({ expos: [ex(3, S3(3, 12))] }).accion, 'consolidar');
+  g.eq.bandas.niveles = [0, 2]; assert.deepEqual(C.opciones(e, g).ops.map(o => o.ix), [0, 2]); g.eq.bandas.niveles = []; assert.deepEqual(C.sinDatos(g), ['bandas']); assert.equal(C.opciones(e, g).estado, 'sin_confirmar');
+});
+test('solo bandas: los focos principales alcanzan su mínimo', () => {
+  const g = C.gimnasioNuevo('Casa', 'bandas'); for (const [f, n] of [['pecho', 4], ['espalda', 4], ['pierna', 4], ['hombros', 3], ['biceps', 3], ['triceps', 3]]) { const p = P.proponer(ctx({ gym: g, foco: f, minutos: 120 })); assert.ok(p.items.length >= n, `${f}: ${p.items.length}`); }
+});

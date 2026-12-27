@@ -1,14 +1,15 @@
 // Gimnasios, equipo, tablas de placas y lectura de fotos.
-import { EQUIPOS, CFG, TIPICO } from './config.js';
+import { EQUIPOS, CFG, TIPICO, BANDAS } from './config.js';
 import { gimnasioNuevo, equipoNuevo, nuevaTabla, serieUniforme, posicionesSinKg, leerLista, num, fmtN, uid, rellenarTipico, cambiarUnidadTipica, sinDatos, porRevisar } from './cargas.js';
 import { leerFoto } from './lector.js';
 import { S, A, V, HOJAS, h, btn, chips, figEq, ir, pintar, aviso, abrirHoja, cerrarHoja, guardarGym, guardarPerfil, gymDe, enArtefacto } from './ui-base.js';
 
-const CATS = ['Máquinas', 'Peso libre', 'Bancos', 'Otros'];
+const CATS = ['Máquinas', 'Peso libre', 'Bandas elásticas', 'Bancos', 'Otros'];
 const gym = () => S.gyms.find(g => g.id === (S.hoja?.p?.gid || S.p.id)) || gymDe();
 const resumen = (id, c, g) => {
   if (id === 'mancuernas') return c.confirmadas ? `${c.pesos.length} pesos, de ${fmtN(Math.min(...c.pesos.map(p => p.p)))} a ${fmtN(Math.max(...c.pesos.map(p => p.p)))} ${c.unidad}` : 'Falta confirmar los pesos';
   if (id === 'barra' || id === 'barra_ez') return c.barras?.length ? `${c.barras.map(b => fmtN(b.p)).join(' y ')} ${g.discos.unidad} · ${g.discos.lista.length ? `${g.discos.lista.length} tipos de disco` : 'faltan los discos'}` : 'Falta el peso de la barra';
+  if (id === 'bandas') return c.niveles?.length ? c.niveles.length === BANDAS.length ? `${BANDAS.length} dificultades` : c.niveles.map(i => BANDAS[i]).join(', ') : 'Falta marcar las dificultades';
   if (id === 'banco_ajustable') return c.angulos?.length ? c.angulos.map(a => a + '°').join(', ') : 'Falta marcar inclinaciones';
   if (EQUIPOS[id].placas || EQUIPOS[id].discos) return c.modo === 'discos' ? (g.discos.lista.length ? 'Se carga con discos' : 'Faltan los discos') : c.tabla ? `${c.tabla.pos.length} posiciones${c.tabla.unidad === 'nivel' ? ', sin kg' : `, de ${fmtN(c.tabla.pos[0]?.kg) || '?'} a ${fmtN(c.tabla.pos.at(-1)?.kg) || '?'} ${c.tabla.unidad}`}${id === 'maq_curl' ? ` · ${{ sentado: 'sentado', acostado: 'acostado', de_pie: 'de pie' }[c.conf] || 'falta la posición'}` : ''}` : 'Falta registrar las placas';
   return 'Disponible';
@@ -31,14 +32,14 @@ V.gym = () => {
 A.gymListo = async () => { const g = gym(); S.perfil.gymId = g.id; if (S.prep) S.prep.gymId = g.id; await guardarPerfil(); ir('hoy'); };
 A.ponerEquipo = async (id, g) => { if (g.eq[id]) g.eq[id].hay = true; else g.eq[id] = equipoNuevo(id, EQUIPOS[id]); rellenarTipico(g, g.eq.mancuernas?.pesos?.length ? g.eq.mancuernas.unidad : g.discos.unidad, id); await guardarGym(g); };
 A.ponerEq = async id => { const g = gym(); await A.ponerEquipo(id, g); A.eqAbrir(id); };
-A.eqAbrir = (id, el, ev, gid) => { const g = S.gyms.find(x => x.id === gid) || gym(), t = id === 'mancuernas' ? 'mancuernas' : id === 'barra' || id === 'barra_ez' ? 'barra' : id === 'banco_ajustable' ? 'banco' : EQUIPOS[id].placas || EQUIPOS[id].discos ? 'maquina' : 'simple'; const c = g.eq[id]; abrirHoja('eq_' + t, { id, gid: g.id, tab: t === 'maquina' && c.tabla ? tabla2form(c.tabla) : null, n: '', ini: '', inc: '', uni: c.tabla?.unidad || 'nivel' }); };
+A.eqAbrir = (id, el, ev, gid) => { const g = S.gyms.find(x => x.id === gid) || gym(), t = id === 'mancuernas' ? 'mancuernas' : id === 'barra' || id === 'barra_ez' ? 'barra' : id === 'banco_ajustable' ? 'banco' : id === 'bandas' ? 'bandas' : EQUIPOS[id].placas || EQUIPOS[id].discos ? 'maquina' : 'simple'; const c = g.eq[id]; abrirHoja('eq_' + t, { id, gid: g.id, tab: t === 'maquina' && c.tabla ? tabla2form(c.tabla) : null, n: '', ini: '', inc: '', uni: c.tabla?.unidad || 'nivel' }); };
 const quitar = p => btn('quitarEq', 'Ya no está en este lugar', { x: p.id, c: 'm an' });
 A.quitarEq = async id => { const g = gym(); g.eq[id].hay = false; await guardarGym(g); cerrarHoja(); };
 HOJAS.eq_simple = { t: p => EQUIPOS[p.id].n, v: p => `${figEq(p.id)}<p>Marcado como disponible.</p>${quitar(p)}` };
 HOJAS.gymNombre = { t: 'Nombre del lugar', v: () => `<label for="gn">Nombre</label><input id="gn" maxlength="40" value="${h(gym().n)}">${btn('gymNombreOk', 'Guardar', { c: 'p an' })}` };
 A.gymNombreOk = async () => { const g = gym(); g.n = document.getElementById('gn').value.trim() || g.n; await guardarGym(g); cerrarHoja(); };
 HOJAS.gymElegir = { t: 'Lugares', v: () => `<div class="pila">${S.gyms.map(g => btn('ir', g.n, { x: 'gym|' + g.id, c: 'g an' })).join('')}</div><h2>Crear otro</h2><label for="ng">Nombre</label><input id="ng" maxlength="40" placeholder="Hotel, casa, parque…">${plantillas('crearGym')}` };
-const plantillas = a => `<div style="margin-top:14px">${unidadHtml()}</div><div class="pila" style="margin-top:12px">${[['completo', 'Gimnasio completo', 'jaula'], ['multi', 'Máquina multipropósito y mancuernas', 'maq_jalon'], ['mancuernas', 'Solo mancuernas', 'mancuernas'], ['vacio', 'Solo peso corporal, agrego lo demás', 'peso_corporal']].map(([k, t, f]) => `<button type="button" class="it tj" style="padding:10px" data-a="${a}" data-x="${k}">${figEq(f)}<b>${t}</b></button>`).join('')}</div>`;
+const plantillas = a => `<div style="margin-top:14px">${unidadHtml()}</div><div class="pila" style="margin-top:12px">${[['completo', 'Gimnasio completo', 'jaula'], ['multi', 'Máquina multipropósito y mancuernas', 'maq_jalon'], ['mancuernas', 'Solo mancuernas', 'mancuernas'], ['bandas', 'Solo bandas elásticas y peso corporal', 'bandas'], ['vacio', 'Solo peso corporal, agrego lo demás', 'peso_corporal']].map(([k, t, f]) => `<button type="button" class="it tj" style="padding:10px" data-a="${a}" data-x="${k}">${figEq(f)}<b>${t}</b></button>`).join('')}</div>`;
 A.gymNuevo = () => abrirHoja('gymElegir'); 
 A.crearGym = async x => { const n = document.getElementById('ng')?.value.trim() || (S.gyms.length ? `Lugar ${S.gyms.length + 1}` : 'Mi gimnasio'), g = gimnasioNuevo(n, x); rellenarTipico(g, S.uniGym || 'kg'); await guardarGym(g); S.perfil.gymId = g.id; await guardarPerfil(); if (S.prep) S.prep.gymId = g.id; ir('gym', { id: g.id }); };
 HOJAS.gymBorrar = { t: 'Eliminar lugar', v: () => `<p>Los registros hechos en «${h(gym().n)}» se conservan.</p>${btn('gymBorrarOk', 'Eliminar', { c: 'm an' })}` };
@@ -74,6 +75,11 @@ const TIP = a => `<div class="aviso o"><b>Valores típicos.</b> Compáralos con 
 // ---------- Bancos ----------
 HOJAS.eq_banco = { t: 'Banco ajustable', v: p => { const c = gym().eq.banco_ajustable; return `${c.tipico ? TIP('eqOk') : ''}<p>Marca las inclinaciones que permite. Si no tiene números, compara con el dibujo.</p><div class="dos">${[-15, 0, 15, 30, 45, 60, 75, 90].map(a => `<div class="eq">${figEq('banco_ajustable', { angulo: a })}${btn('angulo', a < 0 ? 'Declinado' : a === 0 ? 'Plano (0°)' : `${a}°`, { x: String(a), on: (c.angulos || []).includes(a) })}</div>`).join('')}</div><div class="pila" style="margin-top:12px">${btn('eqOk', 'Guardar', { c: 'p an' })}${quitar(p)}</div>`; } };
 A.angulo = x => { const c = gym().eq.banco_ajustable, a = c.angulos ||= [], i = a.indexOf(+x); i < 0 ? a.push(+x) : a.splice(i, 1); a.sort((m, n) => m - n); pintar(); };
+
+// ---------- Bandas ----------
+HOJAS.eq_bandas = { t: 'Bandas elásticas', v: p => { const n = gym().eq.bandas.niveles || []; return `${figEq('bandas')}<p>Marca las dificultades que tienes. El color cambia según la marca: guíate por cuánto cuesta estirarla.</p><div class="pila">${BANDAS.map((b, i) => btn('bNivel', `<i class="ban b${i}"></i><span>${b.replace(/^./, c => c.toUpperCase())}</span>`, { x: String(i), on: n.includes(i), raw: 1, c: 'an nivel' })).join('')}</div><p class="mut">Antes de usarlas busca grietas o cortes. Una banda dañada puede romperse al estirarla.</p><div class="pila">${btn('bandasOk', 'Guardar', { c: 'p an' })}${quitar(p)}</div>`; } };
+A.bNivel = x => { const c = gym().eq.bandas, l = c.niveles ||= [], i = l.indexOf(+x); i < 0 ? l.push(+x) : l.splice(i, 1); l.sort((a, b) => a - b); pintar(); };
+A.bandasOk = async () => { const g = gym(); if (!g.eq.bandas.niveles.length) return aviso('Marca al menos una dificultad'); await guardarGym(g); cerrarHoja(); };
 
 // ---------- Máquinas ----------
 const tabla2form = t => ({ unidad: t.unidad, filas: t.pos.map(p => ({ e: p.e, kg: p.kg, estado: null })), fuente: t.fuente === 'tipico' ? 'tipico' : 'manual' });

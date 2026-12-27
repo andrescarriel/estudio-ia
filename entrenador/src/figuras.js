@@ -167,6 +167,11 @@ const plataforma = (J, d = 9) => { const f = J.pi.f, c = [f[0] + d * .7 - 6, f[1
 const asientoPrensa = almoh([46, 128], [80, 162]) + almoh([84, 165], [100, 160]) + lin([70, 158], [64, 182]);
 const smithRiel = lin([96, 14], [96, 183], 4) + lin([84, 183], [110, 183], 5);
 const cinta = (J, p) => cable(p, J.br.f);
+// Banda elástica: línea morada continua por los puntos dados
+const ban = (...l) => `<path d="M${l.map(p => p.map(n1).join(' ')).join('L')}" fill="none" stroke="${V('ban')}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+const pisa = J => [J.pi.f[0] + 6, 183], manosF = J => ban(J.lados[0].m, J.lados[1].m);
+const estocada = { t: 176, leg: { x: 124, y: 180 }, leg2: { x: 62, y: 174 }, pf2: 28, arm: [28, 160] };
+const sentadoSuelo = { h: [78, 172], leg: { x: 150, y: 172 }, pf: 165 };
 
 // v: vista ('s' lado, 'f' frente, 'a' desde arriba); a/b: pose inicial y final; at/de: equipo detrás/delante; ma: en la mano; mv: punto cuya trayectoria se dibuja
 export const ESCENAS = {
@@ -249,6 +254,28 @@ export const ESCENAS = {
   dead_bug: { a: { h: [118, 173], t: 270, leg: [180, 90], leg2: [180, 90], pf: 180, arm: [178, 180], arm2: [178, 180] }, b: { h: [118, 173], t: 270, leg: [106, 100], leg2: [180, 90], pf: 180, arm: [178, 180], arm2: [250, 256] }, mv: 't', mus: ['abdomen'] },
   elevacion_piernas: { a: { h: [112, 173], t: 270, leg: [176, 166], pf: 230, arm: [84, 88] }, b: { h: [112, 173], t: 270, leg: [106, 98], pf: 170, arm: [84, 88] }, mv: 't', mus: ['abdomen'] },
   crunch_polea: { a: { h: [98, 142], t: 164, leg: [6, -90], pf: -90, arm: { r: [16, -14] } }, b: { h: [94, 143], t: 118, n: -14, leg: [10, -90], pf: -90, arm: { r: [22, 6] } }, at: (J, t) => torre(204, t) + lin([204, 14], [144, 14], 5) + poleaR([148, 18]) + cable([148, 20], J.br.f), ma: J => cir(J.br.f, 4.5, V('hierro')), mv: 's', mus: ['abdomen'] },
+  // BANDAS
+  press_pecho_banda: { a: { ...parado, arm: { r: [17, 11] } }, b: { ...parado, arm: { r: [50, -1] } }, ma: J => ban(J.br.f, [J.s[0] + 4, J.s[1] + 21], [J.s[0] - 13, J.s[1] + 19]), mus: ['pecho', 'triceps*', 'hombro*'] },
+  press_inclinado_banda: { a: { ...parado, arm: { r: [16, 8] } }, b: { ...parado, arm: { r: [38, -33] } }, ma: J => ban(J.br.f, [126, 183]), mus: ['pecho', 'hombro*', 'triceps*'] },
+  flexiones_banda: { a: { h: [110, 151], t: 113, n: -8, leg: { x: 42, y: 179 }, arm: { x: 154, y: 182 }, pf: 25 }, b: { h: [115, 171], t: 97, n: -4, leg: { x: 42, y: 179 }, arm: { x: 154, y: 182 }, pf: 25 }, de: J => ban([J.br.f[0], J.br.f[1] - 3], [J.s[0] - 3, J.s[1] - 9], [J.s[0] - 12, J.s[1] - 10]), mv: 's', mus: ['pecho', 'triceps*', 'abdomen*'] },
+  jalon_banda: { v: 'f', a: { h: [120, 107], arm: [158, 172] }, b: { h: [120, 107], arm: [32, 128] }, de: manosF, mus: ['espalda', 'biceps*'] },
+  remo_sentado_banda: { a: { ...sentadoSuelo, t: 172, arm: { r: [49, 14] } }, b: { ...sentadoSuelo, t: 180, arm: { r: [15, 31] } }, ma: J => ban(J.br.f, [J.pi.f[0] + 4, J.pi.f[1] - 9]), mus: ['espalda', 'biceps*'] },
+  remo_inclinado_banda: { a: { ...bisagra, arm: [0, 2] }, b: { ...bisagra, arm: [-60, 6] }, ma: J => ban(J.br.f, [116, 183]), mus: ['espalda', 'biceps*', 'lumbar*'] },
+  encogimientos_banda: { a: { ...parado, tl: 46, cu: 17, arm: [2, 2] }, b: { ...parado, tl: 52, cu: 12, arm: [2, 2] }, ma: J => ban(J.br.f, [124, 183]), mus: ['espalda', 'hombro*'] },
+  sentadilla_banda: { a: { h: [117, 106.5], t: 179, leg: PIE, arm: [28, 160] }, b: { h: [88, 147], t: 156, leg: PIE, arm: [38, 160] }, ma: J => ban([J.br.f[0] + 2, J.br.f[1]], [128, 183]), mv: 'h', mus: ['cuadriceps', 'gluteo'] },
+  zancada_banda: { a: { h: [98, 112], ...estocada }, b: { h: [98, 141], ...estocada }, ma: J => ban([J.br.f[0] + 2, J.br.f[1]], [132, 183]), mv: 'h', mus: ['cuadriceps', 'gluteo'] },
+  rdl_banda: { a: { ...parado, arm: [6, 8] }, b: { h: [90, 113], t: 108, n: 8, leg: PIE, arm: [-8, -6] }, ma: J => ban(J.br.f, [122, 183]), mus: ['isquios', 'gluteo', 'lumbar*'] },
+  puente_banda: { a: { h: [116, 173], t: 270, leg: { x: 150, y: 180 }, arm: { x: 124, y: 181 } }, b: { h: [113, 156], t: 291, n: -14, leg: { x: 150, y: 180 }, arm: { x: 124, y: 181 } }, de: J => ban([124, 182], [J.h[0] + 7, J.h[1] - 9], [J.h[0] - 3, J.h[1] - 11]), mv: 'h', mus: ['gluteo', 'isquios*'] },
+  press_hombro_banda: { v: 'f', a: { h: [120, 107], arm: [66, 182] }, b: { h: [120, 107], arm: [160, 186] }, ma: (J, l) => ban(l.m, [l.t[0] + l.s * 6, 184]), mus: ['hombro', 'triceps*'] },
+  elevacion_lateral_banda: { v: 'f', a: { h: [120, 107], arm: [8, 5] }, b: { h: [120, 107], arm: [86, 80] }, ma: (J, l) => ban(l.m, [l.t[0] + l.s * 6, 184]), mus: ['hombro'] },
+  separacion_banda: { v: 'f', a: { h: [120, 107], arm: [60, 20], ul: .35, fl: .3 }, b: { h: [120, 107], arm: [84, 92], ul: 1, fl: 1 }, de: manosF, mus: ['hombro', 'espalda*'] },
+  curl_banda: { a: { ...parado, arm: [0, 12] }, b: { ...parado, arm: [6, 142] }, ma: J => ban(J.br.f, [130, 183]), mus: ['biceps', 'antebrazo*'] },
+  curl_martillo_banda: { a: { ...parado, arm: [0, 12] }, b: { ...parado, arm: [6, 128] }, ma: J => ban(J.br.f, [130, 183]) + lin([J.br.f[0], J.br.f[1] - 6], [J.br.f[0], J.br.f[1] + 6], 4, V('hierro')), mus: ['biceps', 'antebrazo'] },
+  curl_concentrado_banda: { a: { h: [92, 114], t: 122, leg: { x: 88, y: 180 }, leg2: { x: 138, y: 180 }, arm: [0, 4], arm2: { x: 130, y: 134 } }, b: { h: [92, 114], t: 122, leg: { x: 88, y: 180 }, leg2: { x: 138, y: 180 }, arm: [2, 122], arm2: { x: 130, y: 134 } }, ma: J => ban(J.br.f, [144, 183]), mus: ['biceps'] },
+  extension_cabeza_banda: { a: { h: [116, 107.5], t: 180, leg: { x: 116, y: 181 }, arm: [168, 294] }, b: { h: [116, 107.5], t: 180, leg: { x: 116, y: 181 }, arm: [174, 182] }, at: J => ban(J.br.f, [J.s[0] - 19, J.s[1] + 8], [106, 183]), mus: ['triceps'] },
+  patada_triceps_banda: { a: { h: [90, 114], t: 112, leg: { x: 84, y: 180 }, leg2: { x: 138, y: 180 }, arm: [-76, 6], arm2: { x: 130, y: 134 } }, b: { h: [90, 114], t: 112, leg: { x: 84, y: 180 }, leg2: { x: 138, y: 180 }, arm: [-76, -74], arm2: { x: 130, y: 134 } }, ma: J => ban(J.br.f, [142, 183]), mus: ['triceps'] },
+  talones_banda: { a: { ...parado, arm: [2, 3] }, b: { h: [121, 96], t: 180, leg: { x: 121, y: 170 }, pf: 50, arm: [2, 3] }, ma: J => ban(J.br.f, [132, 183]), mv: 'h', mus: ['gemelo'] },
+  talones_sentado_banda: { a: { ...sentadoSuelo, t: 180, arm: { r: [30, 26] } }, b: { ...sentadoSuelo, t: 180, pf: 112, arm: { r: [30, 26] } }, ma: J => ban(J.br.f, pto(J.pi.f, 15, J.pf)), mv: 'p', mus: ['gemelo'] },
 };
 
 // Iguala el formato de ambas poses (ángulos o punto objetivo) para poder interpolarlas.
@@ -264,7 +291,7 @@ const poseEn = (e, t) => lerp(e.a, e.b, t);
 const puntoMovil = (e, t) => {
   const p = poseEn(e, t);
   if (e.v) { const J = resolverFrente(p); return J.lados.map(l => l.m); }
-  const J = resolver(p); return [{ s: J.s, h: J.h, t: J.pi.f, k: J.pi.m }[e.mv] || J.br.f];
+  const J = resolver(p); return [{ s: J.s, h: J.h, t: J.pi.f, k: J.pi.m, p: pto(J.pi.f, L.pie, J.pf) }[e.mv] || J.br.f];
 };
 function flechas(e, inverso) {
   const N = 14, out = [], base = puntoMovil(e, 0);
@@ -294,7 +321,7 @@ export function dibujar(id, { t = 0, flecha = null, soloEquipo = false, titulo =
     const J = resolverFrente(p);
     if (e.uno) { const l = J.lados[1], b = resolverFrente(e.a).lados[1]; l.e = b.e; l.m = b.m; }
     const mano = (e.ma ? J.lados.filter((_, i) => !(e.uno && i)).map(l => e.ma(J, l)).join('') : '');
-    s += (e.at ? e.at(J, t) : '') + (soloEquipo ? mano : cuerpoFrente(J, e.mus, p).replace('@M@', '') + mano);
+    s += (e.at ? e.at(J, t) : '') + (soloEquipo ? mano : cuerpoFrente(J, e.mus, p).replace('@M@', '') + mano) + (e.de && !soloEquipo ? e.de(J, t) : '');
   } else {
     const J = resolver(p);
     s += e.at ? e.at(J, t) : '';
@@ -318,6 +345,7 @@ const EQUIPO_DIB = {
   barra_ez: () => `<path d="M14 110H78L92 98L106 114L120 104L134 114L148 98L162 110H226" fill="none" stroke="${V('hierro2')}" stroke-width="5" stroke-linejoin="round"/>` + rec(40, 82, 9, 56, V('disco'), 2) + rec(191, 82, 9, 56, V('disco'), 2),
   jaula: () => lin([60, 16], [60, 183], 7) + lin([180, 16], [180, 183], 7) + lin([60, 16], [180, 16], 6) + lin([44, 183], [80, 183], 6) + lin([160, 183], [196, 183], 6) + lin([20, 78], [220, 78], 5, V('hierro2')) + rec(24, 52, 8, 52, V('disco')) + rec(208, 52, 8, 52, V('disco')) + lin([60, 146], [96, 146], 5) + lin([180, 146], [144, 146], 5),
   polea: () => torre(70, .3, 28) + lin([70, 14], [160, 14], 5) + poleaR([156, 20]) + cable([156, 24], [156, 74]) + lin([136, 76], [176, 76], 5, V('hierro')) + poleaR([96, 174]) + cable([98, 170], [128, 132]) + lin([122, 124], [136, 136], 5, V('hierro')),
+  bandas: () => [0, 1, 2, 3].map(i => `<rect x="${[20, 66, 116, 174][i]}" y="44" width="${30 + i * 4}" height="118" rx="${15 + i}" fill="none" stroke="${V('ban')}" stroke-width="${4 + i * 4}"/>`).join(''),
   peso_corporal: () => dibujar('flexiones', { t: .1 }).replace(/<\/?svg[^>]*>/g, ''),
   accesorio_neutro: () => cable([120, 20], [120, 70]) + `<path d="M120 70L88 140H152Z" fill="none" stroke="${V('hierro')}" stroke-width="8" stroke-linejoin="round"/>`,
 };

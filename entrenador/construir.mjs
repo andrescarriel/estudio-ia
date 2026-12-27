@@ -14,15 +14,17 @@ const mod = n => {
   if (/^\s*(import|export)\s/m.test(t)) throw new Error('Módulo sin convertir: ' + n);
   return `// ===== ${n}.js =====\nconst ${v(n)} = (() => {\n${t}\nreturn { ${nombres.join(', ')} };\n})();`;
 };
+// Fuentes incrustadas (subconjunto latino, licencia OFL): sin red, sin terceros y sin saltos al cargar.
+const f64 = f => leer(join(R, 'src/fuentes', f)).toString('base64'), cara = (n, w, f) => `@font-face{font-family:"${n}";font-weight:${w};font-style:normal;font-display:swap;src:url(data:font/woff2;base64,${f64(f)}) format("woff2")}`;
+const fuentes = cara('Inter', '400 700', 'inter-400-700.woff2') + cara('Barlow Condensed', 700, 'barlow-condensed-700.woff2') + cara('Barlow Condensed', 800, 'barlow-condensed-800.woff2');
 const js = ORDEN.map(mod).join('\n'), base = src('estilo.css'), claro = base.replace(/light-dark\((#\w+),#\w+\)/g, '$1');
 // Navegadores sin light-dark() (iOS anterior a 17.5): reciben la versión clara completa.
 if (claro.includes('light-dark(')) throw new Error('light-dark() sin respaldo');
-const css = `${claro}\n@supports (color:light-dark(#fff,#000)){\n${base}}`;
+const css = `${fuentes}\n${claro}\n@supports (color:light-dark(#fff,#000)){\n${base}}`;
 const html = (extra = '') => `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Entrenador de hipertrofia</title>
 <meta name="claude:search" content="Entrenador de gimnasio para el celular en español. Propone sesiones según tiempo y equipo, muestra técnica ilustrada, registra cada serie, sugiere la siguiente carga y conserva el historial con exportación JSON. Pantallas azules y blancas con números grandes; también sirve como diario de pesas o planificador de rutinas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1746d1">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap">
 ${extra}<style>${css}</style></head><body><div id="app"><main><h1>Entrenador</h1><p>Abriendo tus datos…</p></main></div>
 <script>${js.replace(/<\/script/g, '<\\/script')}</script></body></html>`;
 const OCR = existsSync(join(R, 'node_modules/tesseract.js')) ? { 'tesseract.min.js': 'tesseract.js/dist/tesseract.min.js', 'worker.min.js': 'tesseract.js/dist/worker.min.js', 'tesseract-core-simd-lstm.wasm.js': 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js' } : null;
