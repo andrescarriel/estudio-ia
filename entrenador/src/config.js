@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
 export const VERSION_REGLAS = '2.1.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.7.0';
+export const VERSION_APP = '1.7.1';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,

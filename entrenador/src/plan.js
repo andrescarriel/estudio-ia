@@ -153,9 +153,10 @@ function ordenar(todas, { espera, peso, lleno, paso, pasos, extra, hoy, nuevos }
     return mejor === Infinity ? cierre(w, t) + 50 : mejor;
   };
   const w0 = espera.map(d => -d), r = [];
-  for (const e of todas) { let c = extra(e) + (hoy(e) ? 0 : 1000), ok = true; // si con las pruebas no cabe hoy, solo como último recurso
+  for (const e of todas) { let c = extra(e), ok = true;
     const q = w0.slice(); for (let g = 0; g < n; g++) if (e.m >> g & 1) { if (-w0[g] < horas) ok = false; if (lleno[g]) c += 20; c += peso[g] * atraso(-w0[g]); q[g] = 0; } if (ok) r.push({ ...e, n: -(c + seguir(q, 1, Infinity, nuevos & ~e.m)) }); }
-  return r.sort((a, b) => b.n - a.n || b.g.length - a.g.length || todas.indexOf(a) - todas.indexOf(b));
+  return r.sort((a, b) => hoy(b) - hoy(a) || b.n - a.n || // lo que no cabe hoy con sus pruebas, solo como último recurso
+    b.g.length - a.g.length || todas.indexOf(a) - todas.indexOf(b));
 }
 /**
  * Recomienda qué entrenar y explica por qué. Entre las rutinas que caben completas elige la que atiende a los músculos
@@ -172,7 +173,7 @@ export function sugerirFoco(ctx) {
   const espera = g => ult[g] ? Math.min(60, (ahora - ult[g]) / DIA) : nunca(), peso = g => esGrande(g, perfil) ? 1.6 : 1, necesidad = g => espera(g) * peso(g);
   const medir = f => { const g = FOCOS[f].g; if (!g.every(x => G.includes(x))) return null; const p = proponer({ ...ctx, foco: f, modo: 'auto', simple: true }); return p.cabe && !p.corto ? { foco: f, g, est: p.estMin, m: g.reduce((a, x) => a | 1 << G.indexOf(x), 0) } : null; };
   const caben = ctx.caben || Object.keys(FOCOS).filter(f => f !== 'completo' && !FOCOS[f].g.some(g => SUB_PIERNAS.includes(g))).map(medir).filter(Boolean);
-  const plan = ordenar(caben, { nuevos: G.reduce((a, g, i) => a | (ult[g] ? 0 : 1 << i), 0), espera: G.map(espera), peso: G.map(peso), lleno: G.map(g => (v[g] || 0) >= CFG.seriesSemanaMax), paso: 7 / Math.max(1, perfil.dias || 3), pasos: 4, hoy: e => e.est <= tope * 1.1 || e.g.length === 1, extra: e => Math.max(0, e.est - tope) * .4 + (regreso?.hoy && e.g.length > 2 ? 30 : 0) });
+  const plan = ordenar(caben, { nuevos: G.reduce((a, g, i) => a | (ult[g] ? 0 : 1 << i), 0), espera: G.map(espera), peso: G.map(peso), lleno: G.map(g => (v[g] || 0) >= CFG.seriesSemanaMax), paso: 7 / Math.max(1, perfil.dias || 3), pasos: 4, hoy: e => e.g.length === 1 || (e.est <= tope * 1.1 && !(regreso?.hoy && e.g.length > 2)), extra: e => Math.max(0, e.est - tope) * .4 });
   const nota = g => ` ${GRUPOS[g]} pide ${proponer({ ...ctx, foco: g === 'piernas' ? 'pierna' : g, modo: 'auto', simple: true }).completoMin} min para ir completo y tienes ${min}.`;
   const orden = [...G].sort((a, b) => necesidad(b) - necesidad(a) || G.indexOf(a) - G.indexOf(b)), primera = !sesiones.some(s => s.ejercicios?.some(x => trabajoDe(x).length));
   if ((perfil.dias || 3) <= 2 && ['pecho', 'espalda', 'piernas'].every(x => G.includes(x) && libre(x)) && medir('completo')) { return { foco: 'completo', plan, caben, motivo: `Entrenas ${perfil.dias} ${perfil.dias === 1 ? 'día' : 'días'} por semana: repartir pecho, espalda y piernas en cada visita les da más frecuencia.` }; }

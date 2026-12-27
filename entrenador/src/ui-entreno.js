@@ -35,7 +35,7 @@ V.hoy = () => {
   <h2 class="preg">¿Cómo quieres descansar?</h2>${ritmoHtml('ritmo', q.ritmo, r => proponer({ ...ctxDe(), foco, ritmo: r, simple: true }).estMin)}
   ${nivel}
   <details${MIN.includes(q.min) ? '' : ' open'}><summary>Otro tiempo</summary><div><label for="min-libre" style="margin-top:0">Minutos</label><input id="min-libre" inputmode="numeric" placeholder="50" data-c="minLibre" value="${MIN.includes(q.min) ? '' : q.min}"></div></details>
-  ${nuncaHtml(foco)}${semanaHtml(foco)}
+  ${pr.pruebasMin && pr.estMin > q.min * 1.05 ? `<p class="mut" id="mas-min">Hoy incluye unos ${pr.pruebasMin} min para encontrar tus pesos. La próxima vez dura menos.</p>` : ''}${nuncaHtml(foco)}${semanaHtml(foco)}
   <details${S.p.verFocos ? ' open' : ''}><summary>Elegir otro grupo muscular</summary><div>${chips('foco', Object.entries(FOCOS).filter(([k, v]) => !v.aparte || k === foco).map(([k, v]) => [k, v.n]), foco)}</div></details>
   <details><summary>Energía y molestias de hoy${q.energia !== 'normal' || q.zonas.length ? ' (marcadas)' : ''}</summary><div><label>Energía</label>${chips('energia', [['baja', 'Baja'], ['normal', 'Normal'], ['alta', 'Alta']], q.energia)}<label>¿Algo te molesta hoy?</label>${chips('zona', Object.entries(ZONAS), q.zonas, true)}</div></details>
   <details><summary>Lugar: ${h(g?.n || 'sin gimnasio')}</summary><div><div class="chips">${S.gyms.map(x => btn('gymHoy', x.n, { x: x.id, on: x.id === (q.gymId || P.gymId) })).join('')}</div><div class="fila" style="margin-top:8px">${btn('ir', 'Ver equipo de este lugar', { x: 'gym|' + (g?.id || ''), c: 'g' })}${btn('gymNuevo', 'Agregar otro lugar', { c: 'g' })}</div></div></details>

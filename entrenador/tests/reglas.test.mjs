@@ -263,6 +263,9 @@ test('12 semanas de 3 días: con biseries en 75 min ningún músculo pasa de 7 d
 test('primera semana: se juntan músculos solo si caben con las pruebas; uno solo pasa a lo más un 30 %', () => {
   for (const [m, r] of [[45, 'normal'], [60, 'normal'], [60, 'biserie'], [75, 'corto']]) for (const s of semanas(1, [0, 2, 4], m, r).L) assert.ok(s.plan.estMin <= m * (FOCOS[s.plan.foco].g.length > 1 ? 1.16 : 1.3), `${m} ${r}: ${s.plan.foco} ${s.plan.estMin}`);
 });
+test('al volver de una pausa larga la sesión también cabe, y no junta más de dos músculos', () => {
+  for (const [m, r] of [[45, 'normal'], [60, 'normal'], [60, 'biserie']]) { const { L, g, p } = semanas(2, [0, 2, 4], m, r), c = { perfil: p, gym: g, sesiones: L, ahora: LUN + 60 * DIA, minutos: m, foco: null, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo: r }, f = P.sugerirFoco(c).foco, q = P.proponer({ ...c, foco: f }); assert.ok(q.estMin <= m * 1.3, `${m} ${r}: ${f} ${q.estMin}`); assert.ok(FOCOS[f].g.length <= 2); }
+});
 test('con poco tiempo no se repite siempre lo mismo, y se avisa de lo que nunca entraría completo', () => {
   for (const [m, r] of [[20, 'normal'], [30, 'normal'], [30, 'corto'], [45, 'normal'], [45, 'biserie']]) { const f = semanas(4, [0, 2, 4], m, r).L.map(s => s.plan.foco); assert.ok(f.every((x, i) => !i || x !== f[i - 1]), `${m} ${r}: ${f}`); assert.ok(new Set(f).size >= 3); }
   const { L, g, p } = semanas(3, [0, 2, 4], 30, 'normal'), c = { perfil: p, gym: g, sesiones: L, ahora: LUN + 21 * DIA, minutos: 30, foco: null, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo: 'normal' }, q = P.planSemana(c); assert.deepEqual(q.nunca.slice(0, 3), ['pecho', 'espalda', 'piernas']); const k = P.mejorarSemana(c, 'nunca'); assert.equal(k.minutos, 30); assert.deepEqual(P.planSemana({ ...c, ...k }).nunca, []);
