@@ -41,6 +41,14 @@ node casa-al-dia/publica.js && node casa-al-dia/pruebas/publica.e2e.js
 12. **Unir repetidos suma lo de ambos.** Desde ahí, un recuento fija el total. `sameAt` guarda cuándo se unieron.
 13. **La versión pública no comparte datos.** Compartir el artifact daría a otros la misma base, con permiso de escribir. Por eso la pública es una página aparte: sin cuenta, sin lectura de fotos, y con los datos solo en el navegador de cada quien. La copia de seguridad sirve para pasar de una a otra.
 
+## Página pública compartida con Entrenador
+
+GitHub Pages sale de la rama `claude/eager-bell-3vn4jz`, carpeta `docs/`. Ahí viven dos apps: `docs/entrenador` y `docs/casa-al-dia`.
+
+- Cada una cambia solo su carpeta. Antes de subir, `git fetch` y unir; nunca `--force` ni rehacer la rama.
+- Si cambia la rama o carpeta de Pages, las dos carpetas van juntas.
+- Comparten el almacenamiento del navegador. Esta app usa solo claves `casa-al-dia:`; Entrenador usa la base `entrenador-hipertrofia`, claves `eh` y cachés `entrenador-`. Nada de `localStorage.clear()` ni de borrar lo ajeno.
+
 ## Datos y mudanza a un servidor
 
 Colecciones: `registros/<id>` (`t`, `at`, `rec`, `src`, `lines`), `productos/<id>` (cambios hechos a mano) y `lista/<id>`. Los tipos de movimiento son los del plan (`PURCHASE`, `COUNT`, `CONSUMED`, `WASTE`, `REVERSAL`…). Cantidades en milésimas enteras y dinero en centavos.
