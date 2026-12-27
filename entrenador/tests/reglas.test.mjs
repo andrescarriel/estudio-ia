@@ -3,7 +3,7 @@ import { CFG, FOCOS } from '../src/config.js';
 import { EJERCICIOS, ejercicio, respiracion } from '../src/catalogo.js';
 import { ESCENAS, resolver, dibujar, dibujarEquipo } from '../src/figuras.js';
 import * as C from '../src/cargas.js'; import { recomendar } from '../src/motor.js'; import * as P from '../src/plan.js'; import * as D from '../src/datos.js';
-import { abrirAlmacen, motorMemoria, guardarSesion, K } from '../src/almacen.js'; import { interpretar } from '../src/lector.js';
+import { nivelDe, metaDe } from '../src/mapa.js'; import { abrirAlmacen, motorMemoria, guardarSesion, K } from '../src/almacen.js'; import { interpretar } from '../src/lector.js';
 
 const AH = new Date(2026, 5, 15, 18).getTime(), DIA = 864e5;
 const par = v => ({ k: 'par', v, u: 'kg' }), una = v => ({ k: 'una', v, u: 'kg' });
@@ -237,4 +237,43 @@ test('tiempo: las pruebas se suman la primera vez y no alargan las estimaciones 
 test('ayer es ayer aunque hayan pasado 11 horas; tras una pausa no hay series extra', () => {
   assert.equal(P.diasEntre(new Date(2026, 9, 5, 20), new Date(2026, 9, 6, 7)), 1); const g = GT(), s = d => { const z = D.sesionNueva({ perfil: perfil(), gym: g, prop: P.proponer(ctx({ gym: g, minutos: 90 })), minutos: 90, ahora: AH - d * DIA }); z.ejercicios.forEach(x => [1, 2, 3].forEach(() => D.ponerSerie(z, x.id, ser(par(10), 10)))); return z; };
   const p = P.proponer(ctx({ gym: g, minutos: 90, sesiones: [s(43)] })); assert.equal(p.regreso.dias, 43); assert.ok(p.items.every(i => i.series === 3)); assert.ok(P.proponer(ctx({ gym: g, minutos: 90, sesiones: [s(9)] })).items.some(i => i.series > 3)); assert.equal(P.vuelta([s(50), s(3)], AH).hoy, false);
+});
+
+// ---------- La semana ----------
+const LUN = new Date(2026, 5, 1, 18).getTime();
+/** Semanas simuladas: acepta siempre lo sugerido y registra todas las series. */
+function semanas(n, dias, minutos, ritmo, salta = () => false) {
+  const g = C.gimnasioNuevo('S', 'completo'); C.rellenarTipico(g, 'kg'); const p = perfil({ dias: dias.length, gymId: g.id }), L = [];
+  for (let w = 0; w < n; w++) for (const d of dias) {
+    if (salta(w, d)) continue; const ahora = LUN + (w * 7 + d) * DIA, c = { perfil: p, gym: g, sesiones: L, ahora, minutos, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo }, q = P.proponer({ ...c, foco: P.sugerirFoco({ ...c, foco: null }).foco });
+    for (const k of new Set(q.items.map(i => i.grupo))) { const e = q.items.filter(i => i.grupo === k).length; assert.ok(e >= (['pecho', 'espalda', 'piernas'].includes(k) ? 4 : 3), `${k}: ${e} ejercicios`); }
+    const s = D.sesionNueva({ perfil: p, gym: g, prop: q, minutos, ahora }); for (const x of s.ejercicios) for (let i = 0; i < x.previstas; i++) D.ponerSerie(s, x.id, ser(una(20), 10, 2, { at: ahora })); D.cerrarSesion(s, ahora + q.completoMin * 6e4); L.push(s);
+  }
+  return { L, g, p };
+}
+const MUSCULOS = ['pecho', 'espalda', 'cuadriceps', 'isquios', 'gluteos', 'hombros', 'biceps', 'triceps', 'pantorrillas', 'abdomen'];
+const maxHueco = L => Object.fromEntries(MUSCULOS.map(m => { const t = L.filter(s => s.ejercicios.some(x => x.grupo === m || ejercicio(x.ejId).sub === m)).map(s => s.inicio), q = [L[0].inicio, ...t, L.at(-1).inicio]; return [m, t.length ? Math.round(Math.max(...q.slice(1).map((x, i) => (x - q[i]) / DIA))) : Infinity]; }));
+
+test('12 semanas de 3 días: con biseries en 75 min ningún músculo pasa de 7 días; con menos tiempo, tampoco una vez conocidos los pesos', () => {
+  const h = maxHueco(semanas(12, [0, 2, 4], 75, 'biserie').L); for (const k of MUSCULOS) assert.ok(h[k] <= 7, `75 biserie: ${k} ${h[k]} días`);
+  for (const [m, r] of [[60, 'biserie'], [75, 'corto']]) { const { L } = semanas(12, [0, 2, 4], m, r), a = maxHueco(L), d = maxHueco(L.filter(s => s.inicio >= LUN + 14 * DIA)); for (const k of MUSCULOS) { assert.ok(d[k] <= 7, `${m} ${r} desde la semana 3: ${k} ${d[k]}`); assert.ok(a[k] <= 14, `${m} ${r}: ${k} ${a[k]}`); } }
+  const n = maxHueco(semanas(12, [0, 2, 4], 60, 'normal').L); for (const k of MUSCULOS) assert.ok(n[k] <= 16, `normal: ${k} ${n[k]}`);
+});
+test('la primera sesión cabe en el tiempo elegido aunque haya que buscar los pesos', () => {
+  for (const [m, r] of [[45, 'normal'], [60, 'normal'], [60, 'biserie'], [75, 'corto']]) for (const s of semanas(1, [0, 2, 4], m, r).L) assert.ok(s.plan.estMin <= m * 1.16, `${m} ${r}: ${s.plan.foco} ${s.plan.estMin}`);
+});
+test('cuando el tiempo no alcanza, la semana lo dice y propone un cambio que sí lo resuelve', () => {
+  const { L, g, p } = semanas(3, [0, 2, 4], 60, 'normal'), c = { perfil: p, gym: g, sesiones: L, ahora: LUN + 21 * DIA, minutos: 60, foco: null, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo: 'normal' };
+  assert.ok(P.planSemana(c).esperan.length); const m = P.mejorarSemana(c); assert.ok(m); assert.deepEqual(P.planSemana({ ...c, ...m }).esperan, []); assert.ok(FOCOS.completo && !FOCOS.completo.aparte && !FOCOS.torso.aparte);
+});
+test('faltar un miércoles reacomoda la semana; entrenar cuando toca no', () => {
+  const f = salta => { const { L, g, p } = semanas(3, [0, 2, 4], 60, 'biserie', salta); return P.planSemana({ perfil: p, gym: g, sesiones: L.filter(s => s.inicio < LUN + 18 * DIA), ahora: LUN + 18 * DIA, minutos: 60, foco: null, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo: 'biserie' }); };
+  assert.equal(f(() => false).movida, false); const q = f((w, d) => w === 2 && d === 2); assert.equal(q.movida, true); assert.equal(q.sin, 4); assert.ok(q.sig[1]);
+});
+test('mapa: cuenta la semana de lunes a domingo, con indirectas a la mitad, y el nivel sale del mismo número', () => {
+  const { L, p } = semanas(2, [0, 2, 4], 60, 'biserie'), de = P.lunesDe(LUN + 10 * DIA), { v } = P.volumenSemana(L, LUN + 11 * DIA, p, de, P.lunesDe(LUN + 10 * DIA, 1)), mano = {};
+  assert.equal(new Date(de).getDay(), 1); assert.equal(new Date(P.lunesDe(new Date(2026, 5, 7, 23).getTime())).getDate(), 1);
+  for (const s of L.filter(s => s.inicio >= de)) for (const x of s.ejercicios) { const e = ejercicio(x.ejId); for (const q of x.series) { mano[e.grupo] = (mano[e.grupo] || 0) + 1; if (e.sub && e.sub !== e.grupo) mano[e.sub] = (mano[e.sub] || 0) + 1; for (const z of new Set(e.sec)) if (!['cuadriceps', 'isquios', 'gluteos'].includes(z) || z !== e.sub) mano[z] = (mano[z] || 0) + CFG.factorIndirecto; void q; } }
+  for (const m of ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'cuadriceps', 'isquios', 'gluteos', 'pantorrillas', 'abdomen']) assert.equal(v[m] || 0, mano[m] || 0, m);
+  assert.deepEqual([0, 4, 10, 25].map(n => nivelDe('pecho', n)), [0, 1, 2, 3]); assert.equal(nivelDe('gluteos', metaDe('gluteos')), 2);
 });

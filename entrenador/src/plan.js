@@ -1,5 +1,5 @@
 // Planificador: elige foco, ejercicios, series y descansos según equipo, tiempo, historial y restricciones.
-import { CFG, FOCOS, GRUPOS, SUB_PIERNAS, EQUIPOS } from './config.js';
+import { CFG, FOCOS, GRUPOS, GRUPOS_SEMANA, SUB_PIERNAS, EQUIPOS } from './config.js';
 import { EJERCICIOS, ejercicio } from './catalogo.js';
 import { clave } from './cargas.js';
 const DIA = 864e5;
@@ -26,16 +26,19 @@ export function restringido(e, perfil, zonasHoy = []) {
 }
 const trabajoDe = x => (x.series || []).filter(s => s.tipo === 'trabajo');
 /** Series de la semana por grupo: directas + 0,5 de las indirectas. */
-export function volumenSemana(sesiones, ahora, perfil, dias = 7) {
+export function volumenSemana(sesiones, ahora, perfil, desde = ahora - 7 * DIA, hasta = Infinity) {
   const v = {}, ult = {};
   for (const s of sesiones) for (const x of s.ejercicios || []) {
     const n = trabajoDe(x).length, e = ejercicio(x.ejId, perfil); if (!n || !e) continue;
-    const at = s.inicio, suma = (g, k) => { if (ahora - at <= dias * DIA) v[g] = (v[g] || 0) + n * k; if (k === 1 || k === CFG.factorIndirecto) ult[g] = Math.max(ult[g] || 0, k === 1 ? at : 0); };
+    const at = s.inicio, suma = (g, k) => { if (at >= desde && at < hasta) v[g] = (v[g] || 0) + n * k; if (k === 1 || k === CFG.factorIndirecto) ult[g] = Math.max(ult[g] || 0, k === 1 ? at : 0); };
     suma(e.grupo, 1); if (e.grupo === 'piernas') suma(e.sub, 1);
+    for (const q of e.sec) if (SUB_PIERNAS.includes(q) && q !== e.sub) suma(q, CFG.factorIndirecto);
     for (const g of new Set(e.sec.map(q => SUB_PIERNAS.includes(q) ? 'piernas' : q))) if (g !== e.grupo) suma(g, CFG.factorIndirecto);
   }
   return { v, ult };
 }
+/** Lunes a las 0:00 de la semana de una fecha; antes: -1 es la semana anterior. */
+export const lunesDe = (t, antes = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7 + antes * 7).getTime(); };
 const medianoche = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 /** Días de calendario entre dos momentos: ayer a las 8 p. m. es «hace 1 día» aunque hayan pasado 11 horas. */
 export const diasEntre = (a, b) => Math.round((medianoche(b) - medianoche(a)) / DIA);
@@ -100,7 +103,7 @@ function armarBloque(g, n, ctx, hechos = []) {
   const c = candidatos(g, ctx, [...hechos, ...(ctx.usados || [])]), sel = [], cuenta = {};
   for (const id of hechos) { const e = ejercicio(id); if (e) cuenta[e.pat] = 1; }
   const toma = f => { const e = c.find(x => !sel.includes(x) && f(x)); if (e) { sel.push(e); cuenta[e.pat] = (cuenta[e.pat] || 0) + 1; } return !!e; };
-  if (g === 'piernas') for (const s of ['cuadriceps', 'isquios']) if (sel.length < n) toma(e => e.sub === s && e.comp && !cuenta[e.pat]) || toma(e => e.sub === s && !cuenta[e.pat]);
+  if (g === 'piernas') for (const s of ['cuadriceps', 'isquios', 'gluteos']) if (sel.length < n) toma(e => e.sub === s && e.comp && !cuenta[e.pat]) || toma(e => e.sub === s && !cuenta[e.pat]);
   for (const max of [1, 2, 3]) while (sel.length < n && toma(e => (cuenta[e.pat] || 0) < max));
   return sel.sort((a, b) => b.comp - a.comp || 0);
 }
@@ -133,26 +136,68 @@ export function emparejar(items, perfil, gym, fuera = []) {
 /** ¿Alguna biserie repite músculo? Se avisa, porque rinde menos repeticiones. */
 export const parRepite = (items, perfil) => unidades(items).some(u => u[1] && zonaDe(ejercicio(u[0].ejId, perfil)) === zonaDe(ejercicio(u[1].ejId, perfil)));
 
-/** Recomienda qué entrenar y explica por qué. */
+const DIRECTOS = ['pecho', 'espalda', 'pierna', 'hombros', 'biceps', 'triceps', 'pantorrillas', 'abdomen'];
+const lista = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`;
+/**
+ * Ordena las rutinas posibles para hoy mirando las próximas sesiones juntas: gana la que deja menos músculos esperando más de 7 días.
+ * Un músculo necesita 48 h entre visitas. Es una búsqueda exhaustiva corta (3 o 4 sesiones), sin azar.
+ */
+function ordenar(todas, { espera, peso, lleno, paso, pasos, extra, hoy, nuevos }) {
+  const n = espera.length, atraso = d => .06 * d * d + (d > 7.05 ? 1.5 * (d - 7) ** 2 + 2 : 0), horas = CFG.horasRecuperacion / 24;
+  const enteras = L => L.filter(a => !L.some(b => (a.m & b.m) === a.m && a.m !== b.m)), util = [...new Set([...enteras(todas), ...(nuevos ? enteras(todas.filter(hoy)) : [])])].map(e => ({ m: e.m, hoy: hoy(e) })); // solo las que no están contenidas en otra
+  const cierre = (w, t) => { let c = 0; for (let g = 0; g < n; g++) c += peso[g] * atraso(t - w[g]); return c; };
+  const seguir = (w, k, tope, falta) => {
+    const t = k * paso; if (k === pasos) return cierre(w, t); let mejor = Infinity;
+    for (const e of util) { let c = 0, ok = e.hoy || !(e.m & falta); // un músculo nuevo todavía necesita tiempo de pruebas
+      const q = w.slice(); for (let g = 0; g < n && ok; g++) if (e.m >> g & 1) { if (t - w[g] < horas) ok = false; c += peso[g] * atraso(t - w[g]); q[g] = t; } if (ok && c < Math.min(mejor, tope)) mejor = Math.min(mejor, c + seguir(q, k + 1, mejor - c, falta & ~e.m)); }
+    return mejor === Infinity ? cierre(w, t) + 50 : mejor;
+  };
+  const w0 = espera.map(d => -d), r = [];
+  for (const e of todas) { let c = extra(e) + (hoy(e) ? 0 : 1000), ok = true; // si con las pruebas no cabe hoy, solo como último recurso
+    const q = w0.slice(); for (let g = 0; g < n; g++) if (e.m >> g & 1) { if (-w0[g] < horas) ok = false; if (lleno[g]) c += 20; c += peso[g] * atraso(-w0[g]); q[g] = 0; } if (ok) r.push({ ...e, n: -(c + seguir(q, 1, Infinity, nuevos & ~e.m)) }); }
+  return r.sort((a, b) => b.n - a.n || b.g.length - a.g.length || todas.indexOf(a) - todas.indexOf(b));
+}
+/**
+ * Recomienda qué entrenar y explica por qué. Entre las rutinas que caben completas elige la que atiende a los músculos
+ * que más llevan esperando, para que la semana los recorra todos. Devuelve también las demás, ordenadas.
+ */
 export function sugerirFoco(ctx) {
   const { sesiones, ahora, perfil, minutos: min } = ctx, { v, ult } = volumenSemana(sesiones, ahora, perfil), H = 36e5;
-  const libre = g => !ult[g] || ahora - ult[g] >= CFG.horasRecuperacion * H;
-  const hay = g => candidatos(g, ctx).length > 0, dia = g => ult[g] ? diasEntre(ult[g], ahora) : null;
-  const G = ['espalda', 'pecho', 'piernas', 'hombros', 'biceps', 'triceps'].filter(hay);
+  const libre = g => !ult[g] || ahora - ult[g] >= CFG.horasRecuperacion * H, dia = g => ult[g] ? diasEntre(ult[g], ahora) : null;
+  const G = GRUPOS_SEMANA.filter(g => candidatos(g, ctx).length);
   if (!G.length) return { foco: 'completo', motivo: 'Con el equipo y las restricciones de hoy hay pocas opciones; revisa tu gimnasio.' };
-  const necesidad = g => (CFG.seriesSemanaObjetivo - Math.min(CFG.seriesSemanaObjetivo, v[g] || 0)) + Math.min(7, ult[g] ? (ahora - ult[g]) / DIA : 7) + (esGrande(g, perfil) ? 4 : 0) - (libre(g) ? 0 : 50) - ((v[g] || 0) >= CFG.seriesSemanaMax ? 30 : 0);
-  const orden = G.map(g => ({ g, n: necesidad(g) })).sort((a, b) => b.n - a.n || G.indexOf(a.g) - G.indexOf(b.g));
-  // La rutina siempre va completa: si lo más necesario no cabe, se sugiere el siguiente grupo recuperado que sí
-  const entero = f => { const p = proponer({ ...ctx, foco: f, modo: 'auto', simple: true }); return p.cabe && !p.corto ? p : null; }, aFoco = g => g === 'piernas' ? 'pierna' : g;
-  const cabe = orden.find(o => libre(o.g) && entero(aFoco(o.g))), g = (cabe || orden[0]).g, saltado = cabe && cabe !== orden[0] && libre(orden[0].g) ? orden[0].g : null;
-  if ((perfil.dias || 3) <= 2 && ['pecho', 'espalda', 'piernas'].every(x => libre(x) && hay(x)) && entero('completo')) return { foco: 'completo', motivo: `Entrenas ${perfil.dias} ${perfil.dias === 1 ? 'día' : 'días'} por semana: repartir pecho, espalda y piernas en cada visita les da más frecuencia.` };
-  const nombre = GRUPOS[g], d = dia(g), sem = Math.round(v[g] || 0);
-  const por = !sesiones.some(s => s.ejercicios?.some(x => trabajoDe(x).length)) ? `Es tu primera sesión: ${nombre.toLowerCase()} permite empezar con movimientos estables.` : d === null ? `Aún no tienes registros de ${nombre.toLowerCase()}.` : `${nombre}: ${d === 0 ? 'entrenado hoy' : `${d} ${d === 1 ? 'día' : 'días'} desde la última vez`} y ${sem} ${sem === 1 ? 'serie' : 'series'} esta semana.`;
-  const nota = saltado ? ` ${GRUPOS[saltado]} pide ${proponer({ ...ctx, foco: aFoco(saltado), modo: 'auto', simple: true }).completoMin} min para ir completo y tienes ${min}.` : '';
-  if (!vuelta(sesiones, ahora)) for (const f of { espalda: ['tiron'], pecho: ['empuje'], biceps: ['brazos'], triceps: ['brazos'] }[g] || []) {
-    if (FOCOS[f].g.every(x => libre(x) && hay(x))) if (entero(f)?.estMin <= min * (1 + CFG.toleranciaTiempo)) return { foco: f, motivo: por + nota, base: por };
+  const tope = min * (1 + CFG.toleranciaTiempo), regreso = vuelta(sesiones, ahora);
+  // Lo nunca entrenado espera 9 días o los que lleve la persona usando la app
+  const inicio = Math.min(ahora, ...sesiones.map(s => s.inicio)), nunca = () => 9 + Math.min(51, (ahora - inicio) / DIA);
+  const espera = g => ult[g] ? Math.min(60, (ahora - ult[g]) / DIA) : nunca(), peso = g => esGrande(g, perfil) ? 1.6 : 1, necesidad = g => espera(g) * peso(g);
+  const medir = f => { const g = FOCOS[f].g; if (!g.every(x => G.includes(x))) return null; const p = proponer({ ...ctx, foco: f, modo: 'auto', simple: true }); return p.cabe && !p.corto ? { foco: f, g, est: p.estMin, m: g.reduce((a, x) => a | 1 << G.indexOf(x), 0) } : null; };
+  const caben = ctx.caben || Object.keys(FOCOS).filter(f => f !== 'completo' && !FOCOS[f].g.some(g => SUB_PIERNAS.includes(g))).map(medir).filter(Boolean);
+  const plan = ordenar(caben, { nuevos: G.reduce((a, g, i) => a | (ult[g] ? 0 : 1 << i), 0), espera: G.map(espera), peso: G.map(peso), lleno: G.map(g => (v[g] || 0) >= CFG.seriesSemanaMax), paso: 7 / Math.max(1, perfil.dias || 3), pasos: 4, hoy: e => e.est <= tope * 1.1, extra: e => Math.max(0, e.est - tope) * .8 + (regreso?.hoy && e.g.length > 2 ? 30 : 0) });
+  const nota = g => ` ${GRUPOS[g]} pide ${proponer({ ...ctx, foco: g === 'piernas' ? 'pierna' : g, modo: 'auto', simple: true }).completoMin} min para ir completo y tienes ${min}.`;
+  const orden = [...G].sort((a, b) => necesidad(b) - necesidad(a) || G.indexOf(a) - G.indexOf(b)), primera = !sesiones.some(s => s.ejercicios?.some(x => trabajoDe(x).length));
+  if ((perfil.dias || 3) <= 2 && ['pecho', 'espalda', 'piernas'].every(x => G.includes(x) && libre(x)) && medir('completo')) { return { foco: 'completo', plan, caben, motivo: `Entrenas ${perfil.dias} ${perfil.dias === 1 ? 'día' : 'días'} por semana: repartir pecho, espalda y piernas en cada visita les da más frecuencia.` }; }
+  const e = plan[0] || { foco: DIRECTOS.find(f => FOCOS[f].g[0] === (orden.find(libre) || orden[0])), g: [orden.find(libre) || orden[0]] };
+  const g = [...e.g].sort((a, b) => necesidad(b) - necesidad(a))[0], nombre = GRUPOS[g], d = dia(g), sem = Math.round(v[g] || 0), n = FOCOS[e.foco].n;
+  const por = primera ? `Es tu primera sesión: ${n.toLowerCase()} permite empezar con movimientos estables.` : d === null ? `Aún no tienes registros de ${nombre.toLowerCase()}.` : `${nombre}: ${d === 0 ? 'entrenado hoy' : `${d} ${d === 1 ? 'día' : 'días'} desde la última vez`} y ${sem} ${sem === 1 ? 'serie' : 'series'} en los últimos 7 días.`;
+  const saltado = orden.find(x => libre(x) && esGrande(x, perfil) && necesidad(x) > necesidad(g) && !plan.some(p => p.g.includes(x)));
+  return { foco: e.foco, plan, caben, motivo: por + (saltado ? nota(saltado) : ''), base: por };
+}
+/**
+ * Mira hacia adelante con las mismas reglas: qué sigue en la semana y qué músculos esperarían más de 7 días con este tiempo y descanso.
+ * También reconoce un hueco mayor al habitual y dice qué se movió.
+ */
+export function planSemana(ctx, n = 6) {
+  const { perfil, sesiones, ahora } = ctx, dias = Math.max(1, perfil.dias || 3), paso = 7 / dias, sig = [], ses = [...sesiones], hechos = {};
+  const { ult } = volumenSemana(sesiones, ahora, perfil), G = GRUPOS_SEMANA.filter(g => candidatos(g, ctx).length), previo = Object.fromEntries(G.map(g => [g, ult[g] || ahora - 9 * DIA])), hueco = {};
+  let caben = null;
+  for (let k = 0; k < Math.max(n, dias * 3); k++) {
+    const t = ahora + k * paso * DIA, r = sugerirFoco({ ...ctx, foco: null, sesiones: ses, ahora: t, caben }), s = k === 0 && ctx.foco ? { foco: ctx.foco } : r, p = proponer({ ...ctx, foco: s.foco, sesiones: ses, ahora: t, modo: 'auto', simple: true });
+    caben ||= r.caben?.map(c => ({ ...c, est: 0 })); sig.push(s.foco); ses.push({ id: `futura-${k}`, inicio: t, estado: 'completa', plan: {}, ejercicios: p.items.map(i => ({ ejId: i.ejId, grupo: i.grupo, clave: ctx.gym && clave(ejercicio(i.ejId), ctx.gym), series: Array.from({ length: i.series }, () => ({ tipo: 'trabajo' })) })) });
+    for (const g of new Set(p.items.map(i => i.grupo))) { if (hechos[g]) hueco[g] = Math.max(hueco[g] || 0, (t - previo[g]) / DIA); hechos[g] = 1; previo[g] = t; }
   }
-  return { foco: aFoco(g), motivo: por + nota, base: por };
+  const fin = ahora + (Math.max(n, dias * 3) - 1) * paso * DIA; for (const g of G) hueco[g] = Math.max(hueco[g] || 0, (fin - previo[g]) / DIA);
+  const ultima = Math.max(0, ...sesiones.filter(s => s.ejercicios?.some(x => trabajoDe(x).length)).map(s => s.inicio)), sin = ultima ? diasEntre(ultima, ahora) : 0;
+  return { sig, esperan: G.filter(g => hueco[g] > 7.6), hueco, sin, movida: sin > Math.max(3, Math.ceil(paso)) && sin <= CFG.diasPausa };
 }
 
 /**
@@ -213,3 +258,9 @@ export function recortar(pend, min, perfil, factor = 1, enCurso = null) {
   return { quedan, fuera, min: Math.round(usado) };
 }
 export const nombreEquipo = id => EQUIPOS[id]?.n || ({ conf: 'otra configuración', angulo: 'otra inclinación' }[id] || id);
+
+/** Si algún músculo esperaría más de una semana, busca el cambio más pequeño que lo resuelve. */
+export function mejorarSemana(ctx) {
+  for (const o of [{ ritmo: 'biserie' }, { minutos: 60, ritmo: ctx.ritmo }, { minutos: 60, ritmo: 'biserie' }, { minutos: 75, ritmo: 'corto' }, { minutos: 75, ritmo: 'biserie' }]) { if ((o.minutos || ctx.minutos) < ctx.minutos || (o.ritmo === ctx.ritmo && (o.minutos || ctx.minutos) === ctx.minutos)) continue; if (!planSemana({ ...ctx, foco: null, ...o }).esperan.length) return { minutos: ctx.minutos, ...o }; }
+  return null;
+}

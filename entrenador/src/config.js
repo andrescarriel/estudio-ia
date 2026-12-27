@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
 export const VERSION_REGLAS = '2.0.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.5.0';
+export const VERSION_APP = '1.6.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -21,7 +21,7 @@ export const CFG = {
   vuelta: [[42, .9, 1], [90, .8, 2], [Infinity, .7, 3]],
   // Búsqueda del peso: cuánto subir según las que sobraron en la serie de prueba, y dónde empezar con experiencia (parte de la escalera).
   busqueda: { muchas: 1.6, muchasDespues: 1.33, varias: 1.13, maxPruebas: 7, inicioComp: .15, inicioAisl: .1, inicioMancuerna: 2, otroLugar: .7, otraUnidad: .95, previstasComp: 5, previstasAisl: 4 },
-  horasRecuperacion: 48, seriesSemanaObjetivo: 10, seriesSemanaMax: 20, factorIndirecto: 0.5,
+  horasRecuperacion: 48, seriesSemanaObjetivo: 10, seriesSubObjetivo: 5, seriesSemanaMax: 20, factorIndirecto: 0.5,
   tiempo: { preparacionMin: 4, preparacionCortaMin: 3, segPorRep: 4, cambioLado: 12, transicion: 120, seriesAprox: 1, repsAprox: 8, descansoAprox: 45 },
   descanso: { compuesto: 120, aislado: 75, barra: 150, min: 30, max: 300 }, descansoExtra: 30,
   // Descansar menos: topes en segundos. En biserie se cambia de ejercicio y se descansa al terminar los dos.
@@ -33,6 +33,8 @@ export const RITMOS = { normal: ['Normal', 'Lo sugerido entre series y 2:00 al c
 export const GRUPOS = { pecho: 'Pecho', espalda: 'Espalda', piernas: 'Piernas', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', pantorrillas: 'Pantorrillas', cuadriceps: 'Cuádriceps', isquios: 'Isquiotibiales', gluteos: 'Glúteos', abdomen: 'Abdomen' };
 // Subgrupos que ya pertenecen a «piernas»: nunca se suman dos veces.
 export const SUB_PIERNAS = ['cuadriceps', 'isquios', 'gluteos'];
+// Lo que la semana tiene que cubrir. Glúteos, cuádriceps e isquiotibiales van dentro de «piernas».
+export const GRUPOS_SEMANA = ['pecho', 'espalda', 'piernas', 'hombros', 'biceps', 'triceps', 'pantorrillas', 'abdomen'];
 export const FOCOS = {
   completo: { n: 'Cuerpo completo', g: ['piernas', 'espalda', 'pecho'] },
   torso: { n: 'Torso', g: ['pecho', 'espalda'] },
@@ -40,6 +42,21 @@ export const FOCOS = {
   empuje: { n: 'Empuje', g: ['pecho', 'hombros', 'triceps'] },
   tiron: { n: 'Tirón', g: ['espalda', 'biceps'] },
   brazos: { n: 'Brazos', g: ['biceps', 'triceps'] },
+  pecho_triceps: { n: 'Pecho y tríceps', g: ['pecho', 'triceps'] },
+  inferior: { n: 'Piernas y pantorrillas', g: ['piernas', 'pantorrillas'] },
+  hombros_brazos: { n: 'Hombros y brazos', g: ['hombros', 'biceps', 'triceps'] },
+  // «aparte»: los usa el plan semanal; no llenan la lista para elegir a mano
+  inferior_abd: { n: 'Piernas, pantorrillas y abdomen', g: ['piernas', 'pantorrillas', 'abdomen'], aparte: 1 },
+  pierna_abd: { n: 'Piernas y abdomen', g: ['piernas', 'abdomen'], aparte: 1 },
+  hombros_brazos_abd: { n: 'Hombros, brazos y abdomen', g: ['hombros', 'biceps', 'triceps', 'abdomen'], aparte: 1 },
+  hombros_abd: { n: 'Hombros y abdomen', g: ['hombros', 'abdomen'], aparte: 1 },
+  pierna_hombros: { n: 'Piernas y hombros', g: ['piernas', 'hombros'], aparte: 1 },
+  pierna_hombros_abd: { n: 'Piernas, hombros y abdomen', g: ['piernas', 'hombros', 'abdomen'], aparte: 1 },
+  pierna_hombros_pant: { n: 'Piernas, hombros y pantorrillas', g: ['piernas', 'hombros', 'pantorrillas'], aparte: 1 },
+  brazos_abd: { n: 'Brazos y abdomen', g: ['biceps', 'triceps', 'abdomen'], aparte: 1 },
+  brazos_pant: { n: 'Brazos y pantorrillas', g: ['biceps', 'triceps', 'pantorrillas'], aparte: 1 },
+  brazos_pant_abd: { n: 'Brazos, pantorrillas y abdomen', g: ['biceps', 'triceps', 'pantorrillas', 'abdomen'], aparte: 1 },
+  pant_abd: { n: 'Pantorrillas y abdomen', g: ['pantorrillas', 'abdomen'], aparte: 1 },
   ...Object.fromEntries(['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'pantorrillas', 'cuadriceps', 'isquios', 'gluteos', 'abdomen'].map(g => [g, { n: GRUPOS[g], g: [g] }])),
 };
 export const MOVIMIENTOS = { sobre_cabeza: 'Empujes por encima de la cabeza', bisagra: 'Inclinar el tronco con carga (bisagra)', sentadilla: 'Sentadillas y zancadas profundas', suelo: 'Acostarme en el suelo', apoyo_manos: 'Apoyar el peso en las manos', colgarse: 'Colgarme de una barra' };

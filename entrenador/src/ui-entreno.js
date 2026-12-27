@@ -3,7 +3,7 @@ import { CFG, BANDAS, RITMOS, FOCOS, GRUPOS, ZONAS, EQUIPOS } from './config.js'
 import { ejercicio, PARAR, respiracion, EJERCICIOS } from './catalogo.js';
 import { opciones, fmtCarga, mismaCarga, orden, uid, clave, num, fmtN, equipoDe } from './cargas.js';
 import { recomendar } from './motor.js';
-import { proponer, sugerirFoco, tituloBloque, alternativas, equipoUsado, faltantes, minutos, recortar, factorTiempo, rangoDe, descansoDe, nombreEquipo, minimoBloque, candidatos, minutosDescanso, itemDe, unidades, emparejar, pruebasDe, sinPruebas } from './plan.js';
+import { proponer, sugerirFoco, tituloBloque, alternativas, equipoUsado, faltantes, minutos, recortar, factorTiempo, rangoDe, descansoDe, nombreEquipo, minimoBloque, candidatos, minutosDescanso, itemDe, unidades, emparejar, pruebasDe, sinPruebas, planSemana, mejorarSemana, lunesDe } from './plan.js';
 import { sesionNueva, ejSesion, ponerSerie, quitarSerie, cerrarSesion, recalcularEstado, cambio, exposiciones, abierto, parejaDe, esAdulto, referenciaOtro, mayorHueco, trabajoDe, minActivos, diaLocal, asistio, TXT_EJ, TXT_ESTADO } from './datos.js';
 import { K } from './almacen.js';
 import { nube } from './nube.js';
@@ -27,7 +27,7 @@ V.hoy = () => {
   }
   const g = gymDe(P.gymId), adulto = esAdulto(P), nivel = P.avisoNivel ? `<div class="aviso o"><b>Desactivé el modo principiante.</b> Tu historial sigue igual. Puedes activarlo en Perfil, Editar mis datos.<div class="fila" style="margin-top:8px">${btn('nivelVisto', 'Entendido')}</div></div>` : g && !('mat' in g.eq) ? `<div class="aviso o" id="hay-mat"><b>¿Hay un mat o colchoneta en ${h(g.n)}?</b> Con él propongo más ejercicios de abdomen, glúteos y bandas.<div class="fila" style="margin-top:8px">${btn('hayMat', 'Sí hay', { x: '1', c: 'p' })}${btn('hayMat', 'No hay', { x: '' })}</div></div>` : nube.disponible && !P.copiaNube && !S.app.sinNube && !S.nubeFalla && !S.al.temporal ? `<div class="aviso o"><b>Protege tu historial.</b> El navegador puede borrarlo. Puedo guardar una copia privada en tu cuenta de Claude.<div class="fila" style="margin-top:8px">${btn('nubeSi', 'Activar copia', { c: 'p' })}${btn('nubeLuego', 'Ahora no')}</div></div>` : '';
   if (!adulto) return cab + `<h1>Tu entrenamiento</h1></div><div class="aviso">Las recomendaciones automáticas son solo para personas adultas${P.edad ? '' : ' y falta tu edad en el perfil'}. Puedes consultar las guías y registrar lo que haces.</div><div class="pila">${btn('libre', 'Registrar libremente', { c: 'p an' })}${btn('ir', 'Ver ejercicios', { x: 'ejercicios', c: 'g an' })}</div>`;
-  const q = preparar0(), sug = sugerirFoco({ ...ctxDe(), foco: null, ritmo: q.ritmoSug }); if (q.ritmo !== q.ritmoSug) sug.motivo = sug.base || sug.motivo; q.sug = sug; const foco = q.foco || sug.foco, F = FOCOS[foco];
+  const q = preparar0(), sug = sugerirFoco({ ...ctxDe(), foco: null, ritmo: q.ritmoSug }); if (q.ritmo !== q.ritmoSug) sug.motivo = sug.base || sug.motivo; const mov = !q.foco && planCorrido(sug); if (mov) sug.motivo = mov; q.sug = sug; const foco = q.foco || sug.foco, F = FOCOS[foco];
   const pr = proponer({ ...ctxDe(), foco });
   const reg = pr.regreso ? `<div class="aviso o" id="regreso"><b>${pr.regreso.hoy ? `Qué bueno que vuelves. Pasaron ${pr.regreso.dias} días.` : 'Primera semana de vuelta.'}</b> ${pr.regreso.hoy ? 'Hoy son 3 series por ejercicio, con cargas algo menores y sin pasar de lo que levantabas.' : 'Seguimos con 3 series por ejercicio. Después vuelve tu volumen normal.'}</div>` : '';
   return portada(q.foco && q.foco !== sug.foco ? 'Elegiste' : 'Tu sesión de hoy', F.n, pr.items[0]?.ejId, pr.items.length ? [[pr.estMin, 'min'], [pr.items.length, 'ejercicios'], [pr.items.reduce((a, i) => a + i.series, 0), 'series']] : [], q.foco && q.foco !== sug.foco ? `Mi sugerencia era ${FOCOS[sug.foco].n.toLowerCase()}. ${sug.motivo}` : sug.motivo) + reg + `
@@ -35,11 +35,27 @@ V.hoy = () => {
   <h2 class="preg">¿Cómo quieres descansar?</h2>${ritmoHtml('ritmo', q.ritmo, r => proponer({ ...ctxDe(), foco, ritmo: r, simple: true }).estMin)}
   ${nivel}
   <details${MIN.includes(q.min) ? '' : ' open'}><summary>Otro tiempo</summary><div><label for="min-libre" style="margin-top:0">Minutos</label><input id="min-libre" inputmode="numeric" placeholder="50" data-c="minLibre" value="${MIN.includes(q.min) ? '' : q.min}"></div></details>
-  <details${S.p.verFocos ? ' open' : ''}><summary>Elegir otro grupo muscular</summary><div>${chips('foco', Object.entries(FOCOS).map(([k, v]) => [k, v.n]), foco)}</div></details>
+  ${semanaHtml(foco)}
+  <details${S.p.verFocos ? ' open' : ''}><summary>Elegir otro grupo muscular</summary><div>${chips('foco', Object.entries(FOCOS).filter(([k, v]) => !v.aparte || k === foco).map(([k, v]) => [k, v.n]), foco)}</div></details>
   <details><summary>Energía y molestias de hoy${q.energia !== 'normal' || q.zonas.length ? ' (marcadas)' : ''}</summary><div><label>Energía</label>${chips('energia', [['baja', 'Baja'], ['normal', 'Normal'], ['alta', 'Alta']], q.energia)}<label>¿Algo te molesta hoy?</label>${chips('zona', Object.entries(ZONAS), q.zonas, true)}</div></details>
   <details><summary>Lugar: ${h(g?.n || 'sin gimnasio')}</summary><div><div class="chips">${S.gyms.map(x => btn('gymHoy', x.n, { x: x.id, on: x.id === (q.gymId || P.gymId) })).join('')}</div><div class="fila" style="margin-top:8px">${btn('ir', 'Ver equipo de este lugar', { x: 'gym|' + (g?.id || ''), c: 'g' })}${btn('gymNuevo', 'Agregar otro lugar', { c: 'g' })}</div></div></details>
   <div class="pila" style="margin-top:12px">${btn('libre', 'Registrar libremente', { c: 'l an' })}</div><div style="height:74px"></div>${barra(btn('verPropuesta', 'Ver mi sesión', { c: 'p' }))}`;
 };
+/** Tras un hueco mayor al habitual, qué se movió y por qué. */
+const planCorrido = sug => { const { p } = semanaHoy(sug.foco); return p.movida ? `Pasaron ${p.sin} días, así que reacomodé la semana: hoy, ${FOCOS[p.sig[0]].n.toLowerCase()}; la próxima, ${FOCOS[p.sig[1]].n.toLowerCase()}.` : ''; };
+/** La semana calculada una sola vez por combinación de datos: se dibuja en cada toque. */
+let memoSem = { k: '' };
+export function semanaHoy(foco = null) {
+  preparar0(); const c = { ...ctxDe(), foco: foco || null }, q = S.prep, k = [S.perfil.id, S.perfil.dias, diaLocal(), foco, q.min, q.ritmo, q.gymId, q.energia, q.fuera, q.zonas, S.sesiones.map(s => `${s.id}${s.rev}${s.updatedAt}`), S.perfil.updatedAt, gymDe(q.gymId)?.updatedAt].join('|');
+  if (memoSem.k !== k) { const p = planSemana(c); memoSem = { k, p, m: p.esperan.length ? mejorarSemana(c) : null }; } return memoSem;
+}
+const semanaHtml = foco => {
+  const { p, m } = semanaHoy(foco), lun = lunesDe(Date.now()), ya = terminadas().filter(s => s.inicio >= lun && asistio(s)).sort((a, b) => a.inicio - b.inicio), N = S.perfil.dias || 3, sig = p.sig.slice(1, Math.max(3, N - ya.length + 1)), peor = Math.round(Math.max(...Object.values(p.hueco)));
+  const cambio = m && [m.ritmo !== S.prep.ritmo && RITMOS[m.ritmo][0].toLowerCase(), m.minutos !== S.prep.min && `${m.minutos} min`].filter(Boolean).join(' y ');
+  return `<details id="semana"><summary>Tu semana: después, ${h(FOCOS[p.sig[1]].n.toLowerCase())}</summary><div>${ya.map(s => `<p>✓ <b>${h(fecha(s.dia, { weekday: 'long' }))}</b>: ${h(s.plan.n)}</p>`).join('')}<p><b>Hoy</b>: ${h(FOCOS[p.sig[0]].n)}</p>${sig.map((f, i) => `<p><b>${i ? 'Luego' : 'Después'}</b>: ${h(FOCOS[f].n)}</p>`).join('')}
+  ${p.esperan.length ? `<div class="aviso" id="cobertura" style="margin-top:10px"><b>Con ${N} ${N === 1 ? 'día' : 'días'} de ${S.prep.min} min, algún músculo espera hasta ${peor} días.</b> ${m ? `Con ${h(cambio)}, todos vuelven cada semana.` : 'Con más días o más tiempo volverían cada semana.'}${m ? `<div class="fila" style="margin-top:8px">${btn('mejorar', `Usar ${cambio}`, { x: m, c: 'p' })}</div>` : ''}</div>` : '<p class="mut">Así todos los músculos vuelven al menos una vez por semana.</p>'}</div></details>`;
+};
+A.mejorar = x => { const m = JSON.parse(x); if (m.minutos !== S.prep.min) A.min(m.minutos); if (m.ritmo !== S.prep.ritmo) A.ritmo(m.ritmo); S.prep.ritmoSug = S.prep.ritmo; pintar(); scrollTo(0, 0); aviso('Listo: ajusté tu semana'); };
 const barra = b => `<div class="pie sobre"><div>${b}</div></div>`;
 const figS = id => { const e = ejercicio(id, S.perfil); return e && EJERCICIOS.includes(e) ? fig(id) : '<span class="fig" style="padding:18px 8px;text-align:center">Propio</span>'; };
 A.hoja = x => abrirHoja(x);

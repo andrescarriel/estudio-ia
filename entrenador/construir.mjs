@@ -3,7 +3,7 @@
 import { readFileSync as leer, writeFileSync as escribir, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
 const R = dirname(fileURLToPath(import.meta.url)), src = f => leer(join(R, 'src', f), 'utf8');
-const ORDEN = ['config', 'catalogo', 'figuras', 'cargas', 'motor', 'plan', 'datos', 'almacen', 'nube', 'lector', 'ui-base', 'ui-entreno', 'ui-gym', 'ui-resto', 'principal'];
+const ORDEN = ['config', 'catalogo', 'figuras', 'cargas', 'motor', 'plan', 'mapa', 'datos', 'almacen', 'nube', 'lector', 'ui-base', 'ui-entreno', 'ui-gym', 'ui-resto', 'principal'];
 const v = n => 'M_' + n.replace(/-/g, '_');
 const mod = n => {
   const nombres = []; let t = src(n + '.js');
