@@ -172,7 +172,7 @@ export function sugerirFoco(ctx) {
   const espera = g => ult[g] ? Math.min(60, (ahora - ult[g]) / DIA) : nunca(), peso = g => esGrande(g, perfil) ? 1.6 : 1, necesidad = g => espera(g) * peso(g);
   const medir = f => { const g = FOCOS[f].g; if (!g.every(x => G.includes(x))) return null; const p = proponer({ ...ctx, foco: f, modo: 'auto', simple: true }); return p.cabe && !p.corto ? { foco: f, g, est: p.estMin, m: g.reduce((a, x) => a | 1 << G.indexOf(x), 0) } : null; };
   const caben = ctx.caben || Object.keys(FOCOS).filter(f => f !== 'completo' && !FOCOS[f].g.some(g => SUB_PIERNAS.includes(g))).map(medir).filter(Boolean);
-  const plan = ordenar(caben, { nuevos: G.reduce((a, g, i) => a | (ult[g] ? 0 : 1 << i), 0), espera: G.map(espera), peso: G.map(peso), lleno: G.map(g => (v[g] || 0) >= CFG.seriesSemanaMax), paso: 7 / Math.max(1, perfil.dias || 3), pasos: 4, hoy: e => e.est <= tope * 1.1, extra: e => Math.max(0, e.est - tope) * .8 + (regreso?.hoy && e.g.length > 2 ? 30 : 0) });
+  const plan = ordenar(caben, { nuevos: G.reduce((a, g, i) => a | (ult[g] ? 0 : 1 << i), 0), espera: G.map(espera), peso: G.map(peso), lleno: G.map(g => (v[g] || 0) >= CFG.seriesSemanaMax), paso: 7 / Math.max(1, perfil.dias || 3), pasos: 4, hoy: e => e.est <= tope * 1.1 || e.g.length === 1, extra: e => Math.max(0, e.est - tope) * .4 + (regreso?.hoy && e.g.length > 2 ? 30 : 0) });
   const nota = g => ` ${GRUPOS[g]} pide ${proponer({ ...ctx, foco: g === 'piernas' ? 'pierna' : g, modo: 'auto', simple: true }).completoMin} min para ir completo y tienes ${min}.`;
   const orden = [...G].sort((a, b) => necesidad(b) - necesidad(a) || G.indexOf(a) - G.indexOf(b)), primera = !sesiones.some(s => s.ejercicios?.some(x => trabajoDe(x).length));
   if ((perfil.dias || 3) <= 2 && ['pecho', 'espalda', 'piernas'].every(x => G.includes(x) && libre(x)) && medir('completo')) { return { foco: 'completo', plan, caben, motivo: `Entrenas ${perfil.dias} ${perfil.dias === 1 ? 'día' : 'días'} por semana: repartir pecho, espalda y piernas en cada visita les da más frecuencia.` }; }
@@ -197,7 +197,7 @@ export function planSemana(ctx, n = 6) {
   }
   const fin = ahora + (Math.max(n, dias * 3) - 1) * paso * DIA; for (const g of G) hueco[g] = Math.max(hueco[g] || 0, (fin - previo[g]) / DIA);
   const ultima = Math.max(0, ...sesiones.filter(s => s.ejercicios?.some(x => trabajoDe(x).length)).map(s => s.inicio)), sin = ultima ? diasEntre(ultima, ahora) : 0;
-  return { sig, esperan: G.filter(g => hueco[g] > 7.6), hueco, sin, movida: sin > Math.max(3, Math.ceil(paso)) && sin <= CFG.diasPausa };
+  return { sig, nunca: G.filter(g => !hechos[g]), esperan: G.filter(g => hueco[g] > 7.6), hueco, sin, movida: sin > Math.max(3, Math.ceil(paso)) && sin <= CFG.diasPausa };
 }
 
 /**
@@ -259,8 +259,8 @@ export function recortar(pend, min, perfil, factor = 1, enCurso = null) {
 }
 export const nombreEquipo = id => EQUIPOS[id]?.n || ({ conf: 'otra configuración', angulo: 'otra inclinación' }[id] || id);
 
-/** Si algún músculo esperaría más de una semana, busca el cambio más pequeño que lo resuelve. */
-export function mejorarSemana(ctx) {
-  for (const o of [{ ritmo: 'biserie' }, { minutos: 60, ritmo: ctx.ritmo }, { minutos: 60, ritmo: 'biserie' }, { minutos: 75, ritmo: 'corto' }, { minutos: 75, ritmo: 'biserie' }]) { if ((o.minutos || ctx.minutos) < ctx.minutos || (o.ritmo === ctx.ritmo && (o.minutos || ctx.minutos) === ctx.minutos)) continue; if (!planSemana({ ...ctx, foco: null, ...o }).esperan.length) return { minutos: ctx.minutos, ...o }; }
+/** Busca el cambio más pequeño que resuelve «esperan» (más de una semana) o «nunca» (no cabe completo con este tiempo). */
+export function mejorarSemana(ctx, que = 'esperan') {
+  for (const o of [...(que === 'nunca' ? [{ ritmo: 'corto' }] : []), { ritmo: 'biserie' }, ...(que === 'nunca' ? [{ minutos: 45, ritmo: ctx.ritmo }, { minutos: 45, ritmo: 'corto' }, { minutos: 45, ritmo: 'biserie' }] : []), { minutos: 60, ritmo: ctx.ritmo }, { minutos: 60, ritmo: 'biserie' }, { minutos: 75, ritmo: 'corto' }, { minutos: 75, ritmo: 'biserie' }]) { if ((o.minutos || ctx.minutos) < ctx.minutos || (o.ritmo === ctx.ritmo && (o.minutos || ctx.minutos) === ctx.minutos)) continue; if (!planSemana({ ...ctx, foco: null, ...o })[que].length) return { minutos: ctx.minutos, ...o }; }
   return null;
 }

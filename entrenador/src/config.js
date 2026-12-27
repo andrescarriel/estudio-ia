@@ -1,7 +1,7 @@
 // Preferencias del producto. Todo lo ajustable vive aquí; cambia VERSION_REGLAS si alteras el motor.
-export const VERSION_REGLAS = '2.0.0';
+export const VERSION_REGLAS = '2.1.0';
 export const VERSION_ESQUEMA = 1;
-export const VERSION_APP = '1.6.0';
+export const VERSION_APP = '1.7.0';
 export const CFG = {
   toleranciaTiempo: .05, // la estimación puede pasarse 5 % sin pedir una decisión
   repsMin: 6, repsMax: 12,
@@ -16,6 +16,7 @@ export const CFG = {
   saltoDesproporcionado: 0.25,  // un salto mayor pide consolidar más antes de comprobar
   exposicionesParaSubir: { principiante: 2, regreso: 2, intermedio: 1, avanzado: 1 },
   exposicionesSaltoGrande: 3,
+  sesionesEstancado: 5, // sesiones seguidas con la misma carga y sin una repetición más, para proponer un cambio
   diasPausa: 21, diasAntecedenteViejo: 60,
   // Vuelta tras una pausa: [días hasta, parte de la carga anterior, posiciones menos si no hay kilos]. Ese día no se supera la carga anterior.
   vuelta: [[42, .9, 1], [90, .8, 2], [Infinity, .7, 3]],

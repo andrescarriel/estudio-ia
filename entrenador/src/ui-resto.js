@@ -2,16 +2,16 @@
 import { GRUPOS, GRUPOS_SEMANA, SUB_PIERNAS, FOCOS, EQUIPOS, NIVELES, MOVIMIENTOS, ZONAS, CFG, VERSION_APP, VERSION_REGLAS } from './config.js';
 import { EJERCICIOS, ejercicio, PARAR, BASICO, respiracion } from './catalogo.js';
 import { clave, fmtCarga, mismaCarga, orden, num, fmtN } from './cargas.js';
-import { cargaPrincipal } from './motor.js';
+import { cargaPrincipal, cambioDe } from './motor.js';
 import { faltantes, volumenSemana, tituloBloque, nombreEquipo, lunesDe, diasEntre } from './plan.js';
 import { mapa, metaDe, nivelDe } from './mapa.js';
-import { semanaHoy } from './ui-entreno.js';
+import { semanaHoy, avances, proximaDe } from './ui-entreno.js';
 import { exposiciones, records, comparar, resumenAsistencia, asistio, trabajoDe, TXT_EJ, TXT_ESTADO, perfilNuevo, esAdulto, diaLocal, validar, previsualizar, resolverImportacion, exportar } from './datos.js';
 import { K } from './almacen.js';
 import { nube, subirTodo, probarNube } from './nube.js';
 import { dibujar, vistaDe } from './figuras.js';
 import { htmlPlantillas } from './ui-gym.js';
-import { S, A, V, HOJAS, DESPUES, h, btn, chips, fig, conInfo, ir, pintar, aviso, abrirHoja, recordar, cerrarHoja, guardarPerfil, guardarSes, guardarApp, guardarGym, gymDe, terminadas, fecha, cargarPerfil, recargar, enArtefacto } from './ui-base.js';
+import { S, A, V, HOJAS, DESPUES, h, btn, chips, fig, conInfo, ir, pintar, aviso, abrirHoja, recordar, cerrarHoja, guardarPerfil, guardarSes, guardarApp, guardarGym, gymDe, terminadas, resumeSeries, fecha, cargarPerfil, recargar, enArtefacto } from './ui-base.js';
 
 // ---------- FICHA TÉCNICA ----------
 const FASES = ['Inicio', 'Movimiento', 'Final', 'Regreso']; let anim = null, fase = 0, zoomF = false;
@@ -47,7 +47,7 @@ A.evita = x => { const p = S.perfil.preferencias, i = p.evitar.indexOf(x); i < 0
 const serieTxt = q => `${fmtCarga(q.carga, true)} × ${q.lados ? `${q.lados.izq ?? '–'}/${q.lados.der ?? '–'}` : q.reps ?? '–'}${q.margen !== null && q.margen !== undefined ? ` (margen ${q.margen}${q.margen >= 3 ? '+' : ''})` : ''}`;
 V.progreso = () => {
   if (S.p.id) return histEj(S.p.id); const t = S.pTab ||= 'sem', hoy = diaLocal(), todas = S.sesiones, M = S.mes ||= hoy.slice(0, 7), [y, m] = M.split('-').map(Number);
-  const cab = `<h1>Progreso</h1><div style="height:10px"></div><div class="tabs">${chips('pTab', [['sem', 'Semana'], ['cal', 'Calendario'], ['ses', 'Sesiones'], ['ej', 'Ejercicios']], t)}</div>`;
+  const cab = `<h1>Progreso</h1><div style="height:10px"></div><div class="tabs">${chips('pTab', [['sem', 'Resumen'], ['cal', 'Calendario'], ['ses', 'Sesiones'], ['ej', 'Ejercicios']], t)}</div>`;
   const pie = `<h2>Tu respaldo</h2><p>Un archivo con todo lo de este perfil. Contiene datos personales legibles.</p><div class="pila">${btn('exportar', 'Guardar mi progreso', { c: 'p an' })}${btn('hoja', 'Importar progreso', { x: 'importar', c: 'g an' })}</div>`;
   if (t === 'sem') return cab + semanaVista() + pie;
   if (t === 'cal') {
@@ -63,9 +63,22 @@ V.progreso = () => {
 const ORDEN_M = [...GRUPOS_SEMANA.slice(0, 3), ...SUB_PIERNAS, ...GRUPOS_SEMANA.slice(3)];
 const volCal = antes => volumenSemana(S.sesiones, Date.now(), S.perfil, lunesDe(Date.now(), -antes), lunesDe(Date.now(), 1 - antes));
 const dSeries = n => `${fmtN(n)} ${n === 1 ? 'serie' : 'series'}`;
+const conC = c => c.a.k === 'bw' ? '' : ` con ${fmtCarga(c.a, true)}`;
+const signoTxt = c => !c ? '' : c.tipo === 'carga' ? `${c.signo > 0 ? 'Subiste' : 'Bajaste'} de ${fmtCarga(c.de, true)} a ${fmtCarga(c.a, true)}` : c.tipo === 'reps' ? `${Math.abs(c.dif)} ${Math.abs(c.dif) === 1 ? 'repetición' : 'repeticiones'} ${c.dif > 0 ? 'más' : 'menos'} en total${conC(c)}` : c.tipo === 'margen' ? `Las mismas repeticiones${conC(c)}, y te sobraron más` : `Igual que antes${conC(c)}`;
+const marca = c => `<span class="sg" aria-hidden="true">${!c ? '•' : c.signo > 0 ? '▲' : c.signo < 0 ? '▼' : '='}</span>`;
+const objTxt = r => r?.carga ? `${fmtCarga(r.carga, true)}${r.carga.k === 'placa' && r.carga.u !== 'nivel' && r.carga.v != null ? ` (${r.carga.tip ? '≈ ' : ''}${fmtN(r.carga.v)} ${r.carga.u})` : ''} × ${r.reps}` : '';
+/** Las dos primeras respuestas de Progreso. La tercera, qué falta, es la semana con su mapa. */
+function respuestas() {
+  const { sube, quieto, otros } = avances(), ab = S.sesiones.some(s => ['abierta', 'pausada'].includes(s.estado)), mas = S.masSube ? sube : sube.slice(0, 3);
+  return `<h2>Qué subió</h2>${sube.length ? `<p class="mut">En las últimas 4 semanas.</p><div id="subio">${mas.map(q => `<button type="button" class="lin" data-a="ir" data-x="progreso|${q.x.ejId}">${marca(q.c)}<span><b>${h(q.x.nombre)}</b><br><small>${h(signoTxt(q.c))}${q.r?.carga ? ` · próxima: ${h(objTxt(q.r))}` : ''}</small></span></button>`).join('')}</div>${sube.length > 3 && !S.masSube ? btn('masSube', `Ver los otros ${sube.length - 3}`, { c: 'l' }) : ''}` : `<p>${otros.length || quieto.length ? 'Todavía no hay un cambio claro. Suma una repetición donde puedas.' : 'Repite un ejercicio y aquí verás si subiste.'}</p>`}
+  <h2>Qué se estancó</h2>${quieto.length ? `<div id="estanco">${quieto.slice(0, 4).map(q => `<div class="tj" style="margin-top:10px"><h3>${h(q.x.nombre)}</h3><p>${h(q.r?.motivo || `${q.n} sesiones con lo mismo.`)}</p>${ab || !esAdulto(S.perfil) ? '' : btn('probarEj', `Probar ${objTxt(q.r) || 'un cambio'}`, { x: q.x.ejId, c: 'g an' })}</div>`).join('')}</div>` : `<p>Nada estancado. Aviso cuando un ejercicio lleve ${CFG.sesionesEstancado} sesiones igual.</p>`}`;
+}
+A.masSube = () => { S.masSube = 1; pintar(); };
+/** Prepara hoy una sesión que incluye ese ejercicio. */
+A.probarEj = id => { const e = ejercicio(id, S.perfil); A.entrenarM(e.grupo); const l = S.prop.items; if (!l.some(i => i.ejId === id)) { const i = Math.max(0, l.findIndex(q => ejercicio(q.ejId, S.perfil)?.sub === e.sub)); A.ponerEnPropuesta(i, id); } };
 function semanaVista() {
   const a = S.semAntes ? 1 : 0, { v } = volCal(a), { v: w } = volCal(a + 1), falta = GRUPOS_SEMANA.filter(g => nivelDe(g, v[g]) < 2), lun = lunesDe(Date.now(), -a), dias = new Set(S.sesiones.filter(s => asistio(s) && s.inicio >= lun && s.inicio < lunesDe(Date.now(), 1 - a)).map(s => s.dia)).size, N = S.perfil.dias || 3, toca = !a && esAdulto(S.perfil) && !S.sesiones.some(s => ['abierta', 'pausada'].includes(s.estado)) ? semanaHoy().p.sig[0] : null;
-  return `<div style="height:14px"></div>${chips('semAntes', [['0', 'Esta semana'], ['1', 'Semana pasada']], String(a))}<p id="sem-res"><b>${dias} de ${N} ${N === 1 ? 'día' : 'días'}.</b> ${falta.length === GRUPOS_SEMANA.length && !dias ? a ? 'Sin entrenamientos esa semana.' : 'La semana empieza de cero.' : falta.length ? `${a ? 'Quedaron cortos' : 'Te falta'}: ${h(falta.map(g => GRUPOS[g].toLowerCase()).join(', '))}.` : 'Todos los músculos llegaron a su referencia.'}</p>
+  return `${respuestas()}<h2>Qué falta</h2>${chips('semAntes', [['0', 'Esta semana'], ['1', 'Semana pasada']], String(a))}<p id="sem-res"><b>${dias} de ${N} ${N === 1 ? 'día' : 'días'}.</b> ${falta.length === GRUPOS_SEMANA.length && !dias ? a ? 'Sin entrenamientos esa semana.' : 'La semana empieza de cero.' : falta.length ? `${a ? 'Quedaron cortos' : 'Te falta'}: ${h(falta.map(g => GRUPOS[g].toLowerCase()).join(', '))}.` : 'Todos los músculos llegaron a su referencia.'}</p>
   ${mapa(v)}<p class="mut ley"><i class="l2"></i>Cumplida <i class="l1"></i>En camino <i class="l0"></i>Sin series</p>
   ${toca ? btn('irToca', `Hoy toca ${FOCOS[toca].n.toLowerCase()}`, { c: 'p an' }) : ''}
   <h2>Series por músculo</h2><div id="musculos">${ORDEN_M.map(g => { const n = v[g] || 0, m = metaDe(g), k = nivelDe(g, n), sub = SUB_PIERNAS.includes(g); return `<button type="button" class="mrow${sub ? ' sub' : ''}" data-a="musculo" data-x="${g}"><span>${GRUPOS[g]}</span><b>${fmtN(n)} de ${m}</b><span class="pista"><i class="b${k}" style="width:${Math.min(100, Math.round(n / m * 100))}%"></i></span><small>${k === 3 ? 'Por encima de la referencia' : k === 2 ? '✓ Cumplida' : `Faltan ${fmtN(m - n)}`} · ${a ? 'antes' : 'semana pasada'}: ${fmtN(w[g] || 0)}</small></button>`; }).join('')}</div>
@@ -97,10 +110,12 @@ DESPUES.progreso = () => {
 };
 V.sesion = () => {
   const s = S.sesiones.find(x => x.id === S.p.id); if (!s) return '<h1>Sesión no encontrada</h1>'; const fin = S.p.fin, n = s.ejercicios.reduce((a, x) => a + trabajoDe(x).length, 0), ab = ['abierta', 'pausada'].includes(s.estado);
+  const F = fin && n ? s.ejercicios.filter(x => trabajoDe(x).length).map(x => { const ex = exposiciones(S.sesiones, x.clave), i = ex.findIndex(q => q.sesionId === s.id), antes = i > 0 ? ex[i - 1] : null; return { x, antes, c: antes ? cambioDe(antes.series, x.series) : null, r: proximaDe(x, s.gymId) }; }) : null, con = F?.filter(q => q.c) || [], up = con.filter(q => q.c.signo > 0).length;
+  const resumen = F ? `<h2>Frente a la última vez</h2><p id="fin-res"><b>${con.length ? `${up === con.length ? 'Mejoraste en todo' : up ? `Mejoraste en ${up} de ${con.length}` : 'Mantuviste lo de la última vez'}.` : 'Primera vez con estos ejercicios aquí: ya tienes tu punto de partida.'}</b></p><div id="frente">${F.map(({ x, antes, c, r }) => `<div class="lin">${marca(c)}<span><b>${h(x.nombre)}</b><br>${c ? h(signoTxt(c)) : 'Primera vez aquí'}<br><small>Hoy ${h(resumeSeries(trabajoDe(x)))}${antes ? ` · antes ${h(resumeSeries(trabajoDe(antes)))}` : ''}</small>${r?.carga ? `<br><span class="prox">La próxima: <b>${h(objTxt(r))}</b></span>` : ''}</span></div>`).join('')}</div>${esAdulto(S.perfil) ? `<p id="fin-sig"><b>Tu próxima sesión:</b> ${h(FOCOS[semanaHoy().p.sig[1]].n.toLowerCase())}.</p>` : ''}<div class="pila" style="margin:14px 0">${btn('ir', 'Listo', { x: 'hoy', c: 'p an' })}</div>` : '';
   return `${fin ? `<div class="campo"><p class="mut">${S.fallo ? 'Aún sin guardar' : 'Guardada en este dispositivo'}</p><h1>${s.estado === 'completa' ? 'Sesión completa' : s.estado === 'parcial' ? 'Sesión parcial guardada' : 'Sesión sin registros'}</h1><div class="metr"><div><span class="metrica">${n}</span><small>${n === 1 ? 'serie' : 'series'} de trabajo</small></div><div><span class="metrica">${s.activoMin}</span><small>min</small></div><div><span class="metrica">${s.ejercicios.filter(x => trabajoDe(x).length).length}</span><small>ejercicios</small></div></div></div>` : `${btn('ir', '‹ Progreso', { x: 'progreso', c: 'l' })}<h1>${h(s.plan.n)}</h1>`}<p>${h(fecha(s.dia, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}, ${new Date(s.inicio).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · ${h(s.gymNombre)} · ${TXT_ESTADO[s.estado]}${s.activoMin ? ` · ${s.activoMin} min` : ''}</p>
-  ${(s.plan.bloques || []).map(b => { const q = new Set([...b.previos, ...s.ejercicios.filter(x => x.grupo === b.g && trabajoDe(x).length).map(x => x.ejId)]).size; return `<p><b>${h(tituloBloque({ ...b, n: q, dividido: b.dividido || q < b.total }))}</b>${q < b.total ? ' ejercicios hechos' : ''}</p>`; }).join('')}${!n && s.asistencia !== true ? btn('asistencia', 'Sí asistí ese día', { x: s.id, c: 'g' }) : ''}
+  ${resumen}${F ? `<details id="fin-det"${S.p.verDet ? ' open' : ''}><summary>Ver y corregir las series</summary><div>` : ''}${(s.plan.bloques || []).map(b => { const q = new Set([...b.previos, ...s.ejercicios.filter(x => x.grupo === b.g && trabajoDe(x).length).map(x => x.ejId)]).size; return `<p><b>${h(tituloBloque({ ...b, n: q, dividido: b.dividido || q < b.total }))}</b>${q < b.total ? ' ejercicios hechos' : ''}</p>`; }).join('')}${!n && s.asistencia !== true ? btn('asistencia', 'Sí asistí ese día', { x: s.id, c: 'g' }) : ''}
   ${s.ejercicios.map(x => { const p = x.series.find(q => q.propuesta && !mismaCarga(q.propuesta, q.carga)); return `<div class="tj" style="margin-top:12px"><div class="fila nw sep"><h3>${h(x.nombre)}</h3><small>${TXT_EJ[x.estado]}</small></div><div class="sers">${x.series.map(q => btn('editarSerie', (q.tipo === 'trabajo' ? '' : 'Aprox. ') + serieTxt(q), { x: q.id, c: q.tipo === 'trabajo' ? '' : 'ap', al: 'Corregir serie' })).join('')}</div>${p ? `<p><small>Propuesta: ${h(fmtCarga(p.propuesta, true))}. Decisión: ${{ aceptada: 'aceptada', mantener: 'mantener', otro: 'otro peso' }[p.decision] || 'sin decidir'}. Hecho: ${h(serieTxt(p))}.</small></p>` : ''}${ab ? '' : btn('anotar', 'Anotar serie olvidada', { x: x.id, c: 'l' })}</div>`; }).join('')}
-  ${s.cambios.length ? `<details><summary>Cambios durante la sesión</summary><div>${lista(s.cambios.map(c => c.texto))}</div></details>` : ''}<div class="pila" style="margin-top:18px">${fin ? btn('exportar', 'Guardar mi progreso', { c: 'p an' }) + btn('ir', 'Listo', { x: 'hoy', c: 'g an' }) : ''}</div>`;
+  ${s.cambios.length ? `<details><summary>Cambios durante la sesión</summary><div>${lista(s.cambios.map(c => c.texto))}</div></details>` : ''}${F ? '</div></details>' : ''}<div class="pila" style="margin-top:18px">${fin ? btn('exportar', 'Guardar mi progreso', { c: 'g an' }) + (F ? '' : btn('ir', 'Listo', { x: 'hoy', c: 'p an' })) : ''}</div>`;
 };
 A.asistencia = async x => { const s = S.sesiones.find(q => q.id === x); s.asistencia = true; await guardarSes(s); pintar(); };
 

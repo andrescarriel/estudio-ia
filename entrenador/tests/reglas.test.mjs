@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { CFG, FOCOS } from '../src/config.js';
 import { EJERCICIOS, ejercicio, respiracion } from '../src/catalogo.js';
 import { ESCENAS, resolver, dibujar, dibujarEquipo } from '../src/figuras.js';
-import * as C from '../src/cargas.js'; import { recomendar } from '../src/motor.js'; import * as P from '../src/plan.js'; import * as D from '../src/datos.js';
+import * as C from '../src/cargas.js'; import { recomendar, cambioDe, sinMejorar } from '../src/motor.js'; import * as P from '../src/plan.js'; import * as D from '../src/datos.js';
 import { nivelDe, metaDe } from '../src/mapa.js'; import { abrirAlmacen, motorMemoria, guardarSesion, K } from '../src/almacen.js'; import { interpretar } from '../src/lector.js';
 
 const AH = new Date(2026, 5, 15, 18).getTime(), DIA = 864e5;
@@ -247,7 +247,8 @@ function semanas(n, dias, minutos, ritmo, salta = () => false) {
   for (let w = 0; w < n; w++) for (const d of dias) {
     if (salta(w, d)) continue; const ahora = LUN + (w * 7 + d) * DIA, c = { perfil: p, gym: g, sesiones: L, ahora, minutos, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo }, q = P.proponer({ ...c, foco: P.sugerirFoco({ ...c, foco: null }).foco });
     for (const k of new Set(q.items.map(i => i.grupo))) { const e = q.items.filter(i => i.grupo === k).length; assert.ok(e >= (['pecho', 'espalda', 'piernas'].includes(k) ? 4 : 3), `${k}: ${e} ejercicios`); }
-    const s = D.sesionNueva({ perfil: p, gym: g, prop: q, minutos, ahora }); for (const x of s.ejercicios) for (let i = 0; i < x.previstas; i++) D.ponerSerie(s, x.id, ser(una(20), 10, 2, { at: ahora })); D.cerrarSesion(s, ahora + q.completoMin * 6e4); L.push(s);
+    const s = D.sesionNueva({ perfil: p, gym: g, prop: q, minutos, ahora }); for (const x of s.ejercicios) for (let i = 0; i < x.previstas; i++) D.ponerSerie(s, x.id, ser(una(20), 10, 2, { at: ahora })); D.cerrarSesion(s, ahora + (q.completoMin - s.ejercicios.filter(x => ejercicio(x.ejId).comp).length * 77 / 60) * 6e4); // sin series de aproximación
+     L.push(s);
   }
   return { L, g, p };
 }
@@ -259,8 +260,13 @@ test('12 semanas de 3 días: con biseries en 75 min ningún músculo pasa de 7 d
   for (const [m, r] of [[60, 'biserie'], [75, 'corto']]) { const { L } = semanas(12, [0, 2, 4], m, r), a = maxHueco(L), d = maxHueco(L.filter(s => s.inicio >= LUN + 14 * DIA)); for (const k of MUSCULOS) { assert.ok(d[k] <= 7, `${m} ${r} desde la semana 3: ${k} ${d[k]}`); assert.ok(a[k] <= 14, `${m} ${r}: ${k} ${a[k]}`); } }
   const n = maxHueco(semanas(12, [0, 2, 4], 60, 'normal').L); for (const k of MUSCULOS) assert.ok(n[k] <= 16, `normal: ${k} ${n[k]}`);
 });
-test('la primera sesión cabe en el tiempo elegido aunque haya que buscar los pesos', () => {
-  for (const [m, r] of [[45, 'normal'], [60, 'normal'], [60, 'biserie'], [75, 'corto']]) for (const s of semanas(1, [0, 2, 4], m, r).L) assert.ok(s.plan.estMin <= m * 1.16, `${m} ${r}: ${s.plan.foco} ${s.plan.estMin}`);
+test('primera semana: se juntan músculos solo si caben con las pruebas; uno solo pasa a lo más un 30 %', () => {
+  for (const [m, r] of [[45, 'normal'], [60, 'normal'], [60, 'biserie'], [75, 'corto']]) for (const s of semanas(1, [0, 2, 4], m, r).L) assert.ok(s.plan.estMin <= m * (FOCOS[s.plan.foco].g.length > 1 ? 1.16 : 1.3), `${m} ${r}: ${s.plan.foco} ${s.plan.estMin}`);
+});
+test('con poco tiempo no se repite siempre lo mismo, y se avisa de lo que nunca entraría completo', () => {
+  for (const [m, r] of [[20, 'normal'], [30, 'normal'], [30, 'corto'], [45, 'normal'], [45, 'biserie']]) { const f = semanas(4, [0, 2, 4], m, r).L.map(s => s.plan.foco); assert.ok(f.every((x, i) => !i || x !== f[i - 1]), `${m} ${r}: ${f}`); assert.ok(new Set(f).size >= 3); }
+  const { L, g, p } = semanas(3, [0, 2, 4], 30, 'normal'), c = { perfil: p, gym: g, sesiones: L, ahora: LUN + 21 * DIA, minutos: 30, foco: null, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo: 'normal' }, q = P.planSemana(c); assert.deepEqual(q.nunca.slice(0, 3), ['pecho', 'espalda', 'piernas']); const k = P.mejorarSemana(c, 'nunca'); assert.equal(k.minutos, 30); assert.deepEqual(P.planSemana({ ...c, ...k }).nunca, []);
+  const f = semanas(1, [0], 45, 'normal').L[0].plan.foco; assert.ok(FOCOS[f].g.some(x => ['pecho', 'espalda', 'piernas'].includes(x)), 'la primera sesión no empieza por un músculo pequeño');
 });
 test('cuando el tiempo no alcanza, la semana lo dice y propone un cambio que sí lo resuelve', () => {
   const { L, g, p } = semanas(3, [0, 2, 4], 60, 'normal'), c = { perfil: p, gym: g, sesiones: L, ahora: LUN + 21 * DIA, minutos: 60, foco: null, fuera: [], zonasHoy: [], energia: 'normal', modo: 'auto', ritmo: 'normal' };
@@ -276,4 +282,24 @@ test('mapa: cuenta la semana de lunes a domingo, con indirectas a la mitad, y el
   for (const s of L.filter(s => s.inicio >= de)) for (const x of s.ejercicios) { const e = ejercicio(x.ejId); for (const q of x.series) { mano[e.grupo] = (mano[e.grupo] || 0) + 1; if (e.sub && e.sub !== e.grupo) mano[e.sub] = (mano[e.sub] || 0) + 1; for (const z of new Set(e.sec)) if (!['cuadriceps', 'isquios', 'gluteos'].includes(z) || z !== e.sub) mano[z] = (mano[z] || 0) + CFG.factorIndirecto; void q; } }
   for (const m of ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'cuadriceps', 'isquios', 'gluteos', 'pantorrillas', 'abdomen']) assert.equal(v[m] || 0, mano[m] || 0, m);
   assert.deepEqual([0, 4, 10, 25].map(n => nivelDe('pecho', n)), [0, 1, 2, 3]); assert.equal(nivelDe('gluteos', metaDe('gluteos')), 2);
+});
+
+// ---------- Estancamiento y comparación ----------
+const iguales5 = (m, c = 20, r = 9, o) => [15, 12, 9, 6, 3].map(d => expo(ses3(par(c), r, m, o), d));
+test('cinco sesiones iguales de 20 × 9 generan una propuesta concreta, según lo que sobraba', () => {
+  const a = rec({ expos: iguales5(1) }); assert.equal(a.accion, 'estancado'); assert.equal(a.plan, 'bajar'); assert.deepEqual(a.carga, par(18)); assert.ok(a.reps > 9 && a.reps <= 12); assert.match(a.motivo, /5 sesiones con 20 kg.*Baja a 18 kg.*vuelves a 20 kg/);
+  const b = rec({ expos: iguales5(2) }); assert.equal(b.accion, 'estancado'); assert.deepEqual(b.carga, par(22)); assert.ok(b.reps >= 6);
+  const c = rec({ expos: iguales5(2), ops: [18, 20, 30].map(par) }); assert.equal(c.plan, 'exprimir'); assert.deepEqual(c.carga, par(20)); assert.equal(c.reps, 11);
+  const d = rec({ expos: iguales5(0), ops: [20, 22].map(par) }); assert.equal(d.plan, 'descansar'); assert.ok(d.descansoExtra); assert.deepEqual(d.carga, par(20));
+  assert.notEqual(rec({ expos: iguales5(1).slice(1) }).accion, 'estancado');
+});
+test('no se propone de más: tras mejorar, tras una pausa, tras rechazarlo o si ya se bajó', () => {
+  const m = iguales5(1); m[4] = expo([ser(par(20), 10, 1), ser(par(20), 9, 1), ser(par(20), 9, 1)], 3); assert.notEqual(rec({ expos: m }).accion, 'estancado'); assert.equal(sinMejorar(m), 1);
+  const p = iguales5(1); p.slice(0, 2).forEach(x => { x.at -= 40 * DIA; }); assert.equal(sinMejorar(p), 3);
+  const n = iguales5(1); n[4].series[0].accion = 'estancado'; n[4].series[0].decision = 'mantener'; assert.notEqual(rec({ expos: n }).accion, 'estancado');
+  const v = [...iguales5(1).map(x => ({ ...x, at: x.at - 3 * DIA })), expo(ses3(par(18), 12, 1), 3)], r = rec({ expos: v }); assert.equal(r.accion, 'subir'); assert.deepEqual(r.carga, par(20)); assert.equal(r.reps, 9);
+});
+test('comparar dos sesiones: carga, repeticiones en las mismas series, margen o igual', () => {
+  assert.deepEqual([cambioDe(ses3(par(20), 9), ses3(par(22), 8)), cambioDe(ses3(par(20), 9), ses3(par(20), 10)), cambioDe(ses3(par(20), 9, 0), ses3(par(20), 9, 2)), cambioDe(ses3(par(20), 9), ses3(par(20), 9)), cambioDe(ses3(par(20), 9), ses3(par(18), 12))].map(c => [c.tipo, c.signo]), [['carga', 1], ['reps', 1], ['margen', 1], ['igual', 0], ['carga', -1]]);
+  assert.equal(cambioDe([...ses3(par(20), 9), ser(par(20), 9)], ses3(par(20), 9)).signo, 0); assert.equal(cambioDe([], ses3(par(20), 9)), null);
 });

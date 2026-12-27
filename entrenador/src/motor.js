@@ -27,6 +27,27 @@ function evaluar(ex, hi, carga) {
     rirConocido: rirs.length === m.length && m.length > 0, rirMin: rirs.length ? Math.min(...rirs) : null, bajas: t.filter(s => s.reps < CFG.repsMin).length, minReps: m.length ? Math.min(...m.map(s => s.reps)) : 0, total: m.reduce((a, s) => a + s.reps, 0) };
 }
 
+/** Una sesión en una línea: carga principal, repeticiones por serie y margen medio. */
+function resumir(series) {
+  const carga = cargaPrincipal(series); if (!carga) return null; const t = trabajo(series).filter(s => mismaCarga(s.carga, carga)), m = t.map(s => s.margen).filter(x => x != null);
+  return { carga, serie: t.map(s => s.reps), margen: m.length === t.length && m.length ? m.reduce((a, b) => a + b, 0) / m.length : null };
+}
+/** ¿b mejora a a? Más carga, más repeticiones en las mismas primeras series, o lo mismo con una repetición más de sobra. dif: repeticiones de diferencia. */
+export function cambioDe(antes, ahora) {
+  const a = resumir(antes || []), b = resumir(ahora || []); if (!a || !b || a.carga.u !== b.carga.u) return null;
+  const d = Math.sign(orden(b.carga) - orden(a.carga)); if (d) return { signo: d, tipo: 'carga', de: a.carga, a: b.carga, dif: 0 };
+  const k = Math.min(a.serie.length, b.serie.length), dif = b.serie.slice(0, k).reduce((x, y) => x + y, 0) - a.serie.slice(0, k).reduce((x, y) => x + y, 0);
+  if (dif) return { signo: Math.sign(dif), tipo: 'reps', de: a.carga, a: b.carga, dif };
+  return a.margen !== null && b.margen !== null && b.margen - a.margen >= 1 ? { signo: 1, tipo: 'margen', de: a.carga, a: b.carga, dif: 0 } : { signo: 0, tipo: 'igual', de: a.carga, a: b.carga, dif: 0 };
+}
+/** Sesiones seguidas con la misma carga y descanso sin superar a la mejor de ellas. Una pausa o un cambio de carga empieza de nuevo. */
+export function sinMejorar(expos) {
+  const u = expos.at(-1), base = u && cargaPrincipal(u.series); if (!base) return 0; const l = [];
+  for (let i = expos.length - 1; i >= 0; i--) { const x = expos[i], c = cargaPrincipal(x.series); if (!c || !mismaCarga(c, base) || (x.ritmo || null) !== (u.ritmo || null) || (l.length && l[0].at - x.at > CFG.diasPausa * DIA)) break; l.unshift(x); }
+  let mejor = 0; for (let i = 1; i < l.length; i++) if (cambioDe(l[mejor].series, l[i].series)?.signo > 0) mejor = i;
+  return l.length - mejor;
+}
+
 /** Dos bajadas seguidas, comparando las mismas primeras series: hacer menos series no es rendir menos. */
 function menosReps(a, b, d) { const k = Math.min(a.n, b.n, d.n), t = x => x.serie.slice(0, k).reduce((p, r) => p + r, 0); return t(b) < t(a) && t(d) < t(b); }
 
@@ -146,6 +167,13 @@ export function recomendar(c) {
     if (s && E.minReps >= pide && (base.k === 'banda' ? E.minReps >= hi : caben(E.ultReps + 3, carga, s) >= CFG.repsMin + 1)) return fin('subir', s, CFG.tiempo.repsAprox, `La última vez te sobraron 3 o más en todas las series con ${L}. Haz una prueba con ${fmtCarga(s)} y ajustamos.`, 'media', { tipo: 'aprox', prueba: true });
   }
   const mismas = expos.filter(x => mismaCarga(cargaPrincipal(x.series), base)).map(x => ({ ...evaluar(x, hi, base), ritmo: x.ritmo || null }));
+  const quieto = sinMejorar(expos), dijoNo = expos.slice(-2).some(x => x.series.some(q => q.accion === 'estancado' && ['mantener', 'otro'].includes(q.decision)));
+  if (quieto >= CFG.sesionesEstancado && !E.tope && !dijoNo && !c.rechazo && c.energia !== 'baja' && !(c.ritmo && !ult.ritmo)) {
+    const que = `Llevas ${quieto} sesiones con ${L} sin sumar repeticiones`, s = sig(carga), m = carga.k === 'bw' ? null : ant(carga);
+    if (E.rirConocido && E.rirMin >= 2) return s && carga.k !== 'banda' && carga.k !== 'bw' && caben(E.minReps + E.rirMin, carga, s) >= CFG.repsMin + 1 ? fin('estancado', s, CFG.repsMin, `${que} y te quedaban ${E.rirMin} o más. Prueba ${fmtCarga(s)} × ${CFG.repsMin} dejando una sin hacer.`, 'media', { plan: 'subir' }) : fin('estancado', carga, Math.min(hi, E.minReps + 2), `${que} y te quedaban ${E.rirMin} o más. Hoy llega a ${Math.min(hi, E.minReps + 2)}, dejando solo una sin hacer.`, 'media', { plan: 'exprimir' });
+    if (m) { const r = Math.max(repsEn(carga, E.minReps + Math.max(0, E.rirMin ?? 0), m), Math.min(hi, E.minReps + 1)); return fin('estancado', m, r, `${que}. Baja a ${fmtCarga(m)} y completa ${prev} × ${hi} limpias; después vuelves a ${L} con más repeticiones.`, 'media', { plan: 'bajar', descansoExtra: 0 }); }
+    return fin('estancado', carga, Math.min(hi, E.minReps + 1), `${que}. Descansa ${CFG.descansoExtra} segundos más entre series y busca una repetición más en la primera.`, 'media', { plan: 'descansar', descansoExtra: CFG.descansoExtra, alternativa: ej.dif || null });
+  }
   const [a, b, d] = mismas.slice(-3);
   if (d && a.ritmo === b.ritmo && b.ritmo === d.ritmo && menosReps(a, b, d) && !E.tope) return fin('revisar', carga, lo, `Tus dos últimas sesiones con ${L} rindieron menos. Mantén o baja, y revisa sueño, descanso y comida antes de subir.`, 'media');
   if (E.tope) {
@@ -159,8 +187,9 @@ export function recomendar(c) {
     const j = salto(carga, s), pide = Math.max(CFG.exposicionesParaSubir[nivel] ?? 2, E.sinTecnica ? 2 : 1, carga.k === 'banda' ? 2 : 1, j > CFG.saltoDesproporcionado || (exp && j !== null && caben(hi + E.rirMin, carga, s) < CFG.repsMin) ? CFG.exposicionesSaltoGrande : 1);
     if (racha < pide) return fin(j > CFG.saltoDesproporcionado ? 'consolidar' : 'mantener', carga, hi, `Muy bien: ${E.n} × ${hi} con ${L}. Repítelo ${pide - racha === 1 ? 'una sesión más' : `${pide - racha} sesiones más`} y probamos ${fmtCarga(s)}${j > CFG.saltoDesproporcionado ? `, porque es un salto del ${Math.round(j * 100)} %` : ''}.`, 'media');
     const porque = `Con ${L} ya completaste ${E.n} series de ${hi} ${veces(Math.min(racha, 9))} y te ${E.rirMin === 1 ? 'quedaba al menos una más' : `quedaban ${E.rirMin} o más`}.`;
-    if (j !== null && j > CFG.saltoRevision) return fin('comprobar_salto', s, lo, `${porque} El siguiente peso sube ${Math.round(j * 100)} %: haz una sola serie de prueba y decide.`, 'media', { prueba: true });
-    return fin('subir', s, lo, `Prueba ${fmtCarga(s)} para ${lo}. ${porque}`, racha >= 2 ? 'alta' : 'media');
+    const otra = expos.filter(x => mismaCarga(cargaPrincipal(x.series), s)).at(-1), antes = otra ? evaluar(otra, hi, s).minReps : 0, ya = Math.max(lo, Math.min(hi, antes));
+    if (j !== null && j > CFG.saltoRevision && antes < lo) return fin('comprobar_salto', s, lo, `${porque} El siguiente peso sube ${Math.round(j * 100)} %: haz una sola serie de prueba y decide.`, 'media', { prueba: true });
+    return fin('subir', s, ya, `Prueba ${fmtCarga(s)} para ${ya}. ${porque}`, racha >= 2 ? 'alta' : 'media');
   }
   if (E.n < Math.max(CFG.seriesMin, Math.min(ult.previstas || 3, CFG.seriesMax))) return fin('comprobar', carga, masUna, `La última vez registraste ${E.n} de ${ult.previstas || 3} series con ${L}. Completa las series antes de subir.`, 'media');
   if (!E.rirConocido) return fin('comprobar', carga, masUna, `Repite ${L} y marca cuánto te sobra; así sabremos cuándo subir.`, 'baja');

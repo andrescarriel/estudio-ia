@@ -33,6 +33,9 @@ Tipografías [Barlow](https://github.com/jpt/barlow) e [Inter](https://rsms.me/i
 - Pesos típicos del gimnasio inicial: valores orientativos elegidos para esta app, no medidos ni tomados de un fabricante.
 - Bandas elásticas: cuatro dificultades sin equivalencia en kilos, porque la tensión cambia con la marca y el estiramiento. Se piden dos sesiones completas antes de pasar a la siguiente.
 - Tiempos exactos de «Corto» y «Biseries» (15 s para cambiar, 1:30 al pasar de ejercicio) y las 25 guías nuevas de mat y bandas.
-- Contar la mitad de las series indirectas.
+- Contar la mitad de las series indirectas y tomar 5 series semanales como referencia para cuádriceps, isquiotibiales y glúteos, dentro de las 10 de piernas.
+- Cómo se busca el peso (tamaño de cada prueba y de dónde se parte) y cuánto se baja tras una pausa: 10, 20 o 30 % según duró. Usa la fórmula de Epley solo como freno, nunca como marca personal.
+- Avisar de estancamiento a las 5 sesiones iguales y proponer bajar un escalón, subir o añadir repeticiones según lo que sobraba.
+- Procurar que cada músculo vuelva en 7 días o menos: es orden y comodidad; con las mismas series totales, la frecuencia importa poco ([Schoenfeld y otros, 2019](https://pubmed.ncbi.nlm.nih.gov/30558493/), resumen por la API de NCBI).
 
 Las cargas ligeras también pueden desarrollar músculo. Las guías e ilustraciones son propias y **no han sido revisadas por un profesional de la salud o del ejercicio**. La app no diagnostica ni rehabilita.

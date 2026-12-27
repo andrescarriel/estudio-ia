@@ -28,6 +28,13 @@ Datos sintéticos. «Emulado» = Chromium con pantalla táctil de 360 o 390 px. 
 | Contraste de texto 4,5:1 en 14 pantallas, claro y oscuro; botones de 48 px | Pasó, medido una vez con un guion aparte | Mismo código |
 | Ritmo de descanso en Hoy, propuesta y sesión; biseries alternadas, deshacer y apagarlas a mitad | Pasó, emulado | Mismo código |
 | Mat: pregunta una sola vez y ejercicios nuevos | Pasó, emulado | Mismo código |
+| Encontrar el peso: seis ejercicios llegan a margen de 2 o menos en la primera sesión, sin series de trabajo de menos de 6 | Pasó, simulado | Mismo código |
+| Vuelta tras 3 semanas o más: carga menor, sin pasar de la anterior ese día, 3 series y aviso en Hoy | Pasó, reglas y emulado | Mismo código |
+| Otro gimnasio: parte de lo conocido y no dice «Primera vez» | Pasó, reglas y emulado | Mismo código |
+| 12 semanas de 3 días: hasta 7 días entre visitas a cada músculo con biseries en 75 min; con biseries en 60 min o corto en 75, desde la semana 3 (antes, hasta 14 días mientras se buscan los pesos). Con descanso normal en 60 min no se cumple y la app lo avisa | Pasó, simulado | Mismo código |
+| Falta explicada en una frase; mapa igual al cálculo de series; entrenar lo que falta con un toque | Pasó, reglas y emulado | Mismo código |
+| Cinco sesiones iguales de 20 × 9: propuesta concreta y botón para probarla | Pasó, reglas y emulado | Mismo código |
+| Cierre con comparación y próximo peso; un toque guarda la serie, con Deshacer y sin duplicar | Pasó, emulado | Mismo código |
 | Guardado al reabrir | Pasó, emulado | Pasó, visor |
 | Exportar | Pasó, emulado | Pasó con descarga simulada |
 | Abrir sin conexión | Pasó por localhost | No aplica |
