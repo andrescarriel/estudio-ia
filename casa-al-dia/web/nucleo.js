@@ -141,7 +141,7 @@ function singular(w) {
   if (w.length < 4) return w;
   if (/ces$/i.test(w)) return w.slice(0, -3) + 'z';
   if (/ones$/i.test(w)) return w.slice(0, -4) + 'ón';
-  if (/([aeou]r|[aeo]l|[aei]n)es$/i.test(w)) return w.slice(0, -2);
+  if (/([aeou]r|[aeo]l|[aeiu]n)es$/i.test(w)) return w.slice(0, -2);
   return /[aeioué]s$/i.test(w) ? w.slice(0, -1) : w;
 }
 const uno = w => { const s = sinTilde(w); return /^galon/.test(s) ? 'galón' : /^carton/.test(s) ? 'cartón' : /^unidad|^und/.test(s) ? 'unidad' : s.replace(/s$/, ''); };
@@ -202,8 +202,35 @@ function entenderUno(txt) {
   l.name = bonito(s).slice(0, LIMITE.nombre);
   return l.name ? l : null;
 }
+// Dictado sin pausas: «dos arroces tres atunes un aceite» -> corta antes de cada número que abre otro producto.
+const ESCRITO = NUM.split('|').slice(2).join('|');
+const FIJOS = /(dos pinos|tres leches|siete granos|cinco estrellas|tres estrellas)/gi;
+function cortarDictado(t) {
+  const re = new RegExp('(\\S+)\\s+(?=(?:\\d+(?:[.,]\\d+)?|' + ESCRITO + ')\\s+(?!(?:' + MED + '|' + ENV + '|docenas?)(?:\\s+(?!de\\s)|$))[a-zñáéíóú]{3,})', 'gi');
+  return t.split(/([\n,;])/).map(p => {
+    if (!new RegExp('^\\s*(?:[a-zñáéíóú]+\\s+)?(?:\\d+|' + ESCRITO + ')\\s+[a-zñáéíóú]', 'i').test(p)) return p;
+    return p.replace(FIJOS, x => x.replace(' ', '\u0002')).replace(re, (m, w) => new RegExp('^(?:de|del|x|×|por|con|y|a|o|no|hay|tengo|compr[eé]|compramos|us[eé]|bot[eé]|regalaron|dieron|quedan?|\\d+|' + ESCRITO + ')$', 'i').test(w) ? m : w + ', ').replace(/\u0002/g, ' ');
+  }).join('');
+}
+// Texto copiado de una factura: fuera totales, impuestos y pagos; el último monto es el precio.
+const esFactura = t => /^\s*(?:sub\s*-?\s*total|total|itbms|iva)\b.*\d/im.test(t) && t.trim().split('\n').length > 2;
+const RUIDO = /^(?:sub\s*-?\s*total|total|gran total|itbms|iva|impuesto|descuento|cambio|vuelto|efectivo|visa|master|clave|yappy|tarjeta|pago|saldo|ruc|dv|factura|fecha|hora|caja\b|cajer|cliente|cedula|direccion|tel|sucursal|gracias|autoriz|aprob|puntos|cufe|items?|articulos?|cant)/;
+function leerFactura(t) {
+  const lineas = []; let sin = false;
+  for (const x of t.split('\n')) {
+    let s = x.trim(), m, q = null, price = null; if (!s || RUIDO.test(sinTilde(s)) || !/[a-z]{3}/i.test(s) || !/\d/.test(s)) continue;
+    if ((m = /\s\$?(\d+[.,]\d\d)(?:\s*[A-Z*]{1,2})?$/.exec(s))) { price = centavos(m[1]); s = s.slice(0, m.index).trim(); } else continue;
+    if ((m = /\s(\d+(?:[.,]\d+)?)\s*[x×@]\s*\$?\d+[.,]\d\d$/i.exec(s))) { q = milli(m[1]); s = s.slice(0, m.index).trim(); } else s = s.replace(/\s\$?\d+[.,]\d\d$/, '').trim();
+    s = s.replace(/^\d{6,14}\s+/, ''); const l = entenderUno(s); if (!l) continue;
+    if (q) l.q = q; else if (l.q === null) { l.q = 1000; sin = true; }
+    l.price = price; delete l.verbo; lineas.push(l);
+  }
+  return { modo: 'intake', tipo: 'purchase', lineas, supuse: sin };
+}
+// ¿Conviene pedir ayuda a la IA? Solo si quedó un número o demasiadas palabras dentro de un nombre.
+const enredado = r => !r.key && r.lineas.some(l => l.name.split(' ').length > 6 || new RegExp('(?:^|\\s)(?:\\d+(?:[.,]\\d+)?|' + ESCRITO.replace(/\|?una?\b|\|?uno\b/g, '').replace(/^\|/, '') + ')\\s', 'i').test(l.name.replace(FIJOS, '') + ' '));
 function entenderTexto(texto) {
-  let t = String(texto).replace(/\r/g, '');
+  let t = cortarDictado(String(texto).replace(/\r/g, ''));
   const res = { modo: null, tipo: null, lineas: [] };
   const ini = sinTilde(t.trim());
   if (/^(me|nos) (regal|dieron)/.test(ini)) { res.modo = 'intake'; res.tipo = 'gift'; }
@@ -295,10 +322,10 @@ function leerContrato(o, ahora) {
 
 /* ---------- CSV ---------- */
 const COLUMNAS = { name: ['nombre', 'producto', 'descripcion', 'articulo', 'name', 'item'], quantity: ['cantidad', 'cant', 'quantity', 'qty'],
-  quantity_unit: ['unidad', 'unidad cantidad', 'quantity unit', 'unit'], content_value: ['tamano', 'contenido', 'content value', 'size'],
+  quantity_unit: ['unidad', 'unidad cantidad', 'quantity unit', 'unit'], content_value: ['tamano', 'gramaje', 'contenido', 'presentacion', 'content value', 'size'],
   content_unit: ['unidad tamano', 'unidad contenido', 'content unit'], brand: ['marca', 'brand'],
   units_per_pack: ['unidades por paquete', 'units per pack'], location: ['ubicacion', 'lugar', 'location'],
-  price_total: ['precio total', 'total', 'importe', 'price total'], currency: ['moneda', 'currency'],
+  price_total: ['precio total', 'total', 'importe', 'monto', 'price total', 'amount'], fecha: ['fecha', 'fecha de compra', 'date'], currency: ['moneda', 'currency'],
   expires_on: ['vencimiento', 'vence', 'expires on'], barcode: ['codigo', 'codigo de barras', 'barcode'] };
 const UCSV = { paquete: 'package', paquetes: 'package', unidad: 'package', unidades: 'package', envase: 'package', pieza: 'piece', piezas: 'piece',
   rollo: 'roll', rollos: 'roll', litro: 'l', litros: 'l', kilo: 'kg', kilos: 'kg', gramos: 'g', libra: 'lb', libras: 'lb', lt: 'l' };
@@ -318,24 +345,55 @@ function filasCSV(t, sep) {
 const limpiaCol = s => sinTilde(s).replace(/[_\s]+/g, ' ').trim();
 function columnasCSV(t) {
   const cab = t.split('\n')[0] || '';
-  const sep = [';', '\t', ','].sort((a, b) => cab.split(b).length - cab.split(a).length)[0];
+  const sep = ['|', ';', '\t', ','].sort((a, b) => cab.split(b).length - cab.split(a).length)[0];
   const nombres = (filasCSV(cab, sep)[0] || []).map(limpiaCol), idx = {};
   for (const k in COLUMNAS) { const i = nombres.findIndex(n => COLUMNAS[k].includes(n)); if (i >= 0) idx[k] = i; }
   return idx.name !== undefined && idx.quantity !== undefined ? { sep, idx } : null;
 }
-function leerCSV(t, ahora) {
-  t = t.replace(/^\ufeff/, '');
+// «12 rollos», «3 lb», «500 g», «6 x 355 ml»: la gente y las IA escriben la medida junto al número.
+const VACIO = /^(?:[-–—?.]+|n\/?[ad]|null|ningun[oa]|no se(?: sabe| ve)?|sin marca|desconocid[oa])$/;
+function celdas(o) {
+  for (const k in o) if (o[k] && VACIO.test(sinTilde(o[k]).trim())) o[k] = null;
+  let m;
+  if (o.quantity && (m = new RegExp('^(' + NUM + ')\\s*([a-zñáéíóú]+)\\.?$', 'i').exec(o.quantity)) || (o.quantity && (m = new RegExp('^(' + Object.keys(NUMERO).join('|') + ')$', 'i').exec(o.quantity)))) {
+    const v = valor(m[1]), u = m[2] || 'unidad';
+    if (/^docenas?$/i.test(u)) { o.quantity = String(v * 12 / 1000); o.quantity_unit = o.quantity_unit || 'piece'; }
+    else if (new RegExp('^(?:' + MED + ')$', 'i').test(u) && medida(u) !== 'oz') { o.quantity = String(v / 1000); o.quantity_unit = medida(u); }
+    else if (new RegExp('^(?:' + ENV + '|u|paq|pq)$', 'i').test(u)) { o.quantity = String(v / 1000); const w = uno(u); o.quantity_unit = w === 'rollo' ? 'roll' : w === 'pieza' ? 'piece' : 'package'; }
+  }
+  if (o.content_value && !/^[\d.,]+$/.test(o.content_value)) {
+    let c = o.content_value;
+    if ((m = /^(\d+)\s*[x×]\s*/i.exec(c))) { o.units_per_pack = o.units_per_pack || m[1]; c = c.slice(m[0].length); }
+    if ((m = new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(' + MED + ')\\.?$', 'i').exec(c))) { o.content_value = m[1]; o.content_unit = medida(m[2]); }
+    else if ((m = new RegExp('^(\\d+)\\s*(?:' + ENV + '|u)$', 'i').exec(c))) { o.units_per_pack = o.units_per_pack || m[1]; o.content_value = null; }
+    else o.content_value = null;                                         // «grande», «familiar»: no es una medida
+  }
+  if (o.content_value && !o.content_unit) o.content_value = null;
+  if (o.price_total) o.price_total = o.price_total.replace(/^(?:us\$|\$|b\/\.?|usd)\s*|\s*(?:usd|pab|\$)$/gi, '');
+}
+// Busca una tabla con «nombre» y «cantidad» aunque venga con saludo, bloque de código o texto alrededor.
+function tablaDe(t) {
+  const r = t.replace(/^\ufeff/, '').replace(/\r/g, '').split('\n').map(x => /^\s*```/.test(x) ? '' : x), i = r.findIndex(x => columnasCSV(x));
+  if (i < 0) return null;
+  const sep = columnasCSV(r[i]).sep; let j = i + 1;
+  if (sep === '|') while (j < r.length && r[j].includes('|')) j++; else j = r.length;
+  const cab = r.slice(0, i).join('\n'), dato = re => { const m = re.exec(cab); return m ? m[1] : null; };
+  return { t: r.slice(i, j).filter(x => !/^[\s|:+-]+$/.test(x)).join('\n'), fecha: dato(/fecha\W{1,6}(\d{4}-\d\d-\d\d)/i), ext: dato(/factura\W{1,6}(?:n[uú]mero\W+)?([\w-]*\d[\w-]*)/i) };
+}
+function leerCSV(t, ahora, de = {}) {
   const c = columnasCSV(t); if (!c) throw new Malo('La primera fila debe decir al menos «nombre» y «cantidad».');
   const filas = filasCSV(t, c.sep).slice(1);
   let cur = null;
   const items = filas.map(f => {
     const o = {}; for (const k in c.idx) { const v = (f[c.idx[k]] || '').trim(); o[k] = v || null; }
-    for (const k of ['quantity_unit', 'content_unit']) if (o[k]) { const u = limpiaCol(o[k]); o[k] = UCSV[u] || u; }
+    celdas(o); for (const k of ['quantity_unit', 'content_unit']) if (o[k]) { const u = limpiaCol(o[k]); o[k] = UCSV[u] || u; }
     if (!o.quantity_unit) delete o.quantity_unit;
     if (o.currency) cur = cur || o.currency.toUpperCase();
     return o;
   });
-  const r = leerContrato({ schema_version: 1, source: 'csv', items, currency: cur || undefined }, ahora);
+  const fechas = [...new Set(items.map(o => fechaReal(String(o.fecha || '').slice(0, 10))).filter(Boolean))].sort(), f = fechas.length === 1 ? fechas[0] : de.fecha;
+  const r = leerContrato({ schema_version: 1, source: 'csv', items, currency: cur || undefined, external_id: de.ext || undefined, occurred_at: f && fechaReal(f) && f <= fechaISO(ahora) ? f : undefined }, ahora);
+  if (fechas.length > 1) r.fechas = fechas;
   r.malas.forEach(m => { m.n += 1; });                                  // número de fila del archivo
   // Precios en monedas distintas dentro del mismo archivo: no se mezclan.
   if (items.some(o => o.currency && o.currency.toUpperCase() !== cur)) throw new Malo('El archivo mezcla monedas. Sepáralo por moneda.');
@@ -347,15 +405,16 @@ function entender(t, ahora) {
   if (!t) throw new Malo('Escribe al menos un producto.');
   if (t.length > LIMITE.texto) throw new Malo('Es demasiado largo. Divídelo en partes.');
   const j = t.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
-  if (/^[{[]/.test(j)) {
-    let o; try { o = JSON.parse(j); } catch (e) { throw new Malo('El JSON está incompleto o mal formado.'); }
+  const k = /"items"\s*:/.test(j) ? j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1) : j;       // otra IA pudo saludar antes del JSON
+  if (/^[{[]/.test(k)) {
+    let o; try { o = JSON.parse(k); } catch (e) { throw new Malo('El JSON está incompleto o mal formado.'); }
     return leerContrato(o, ahora);
   }
-  if (columnasCSV(t.replace(/^\ufeff/, ''))) return leerCSV(t, ahora);
-  const r = entenderTexto(t);
+  const tabla = tablaDe(t); if (tabla) return leerCSV(tabla.t, ahora, tabla);
+  const fac = esFactura(t), r = fac ? leerFactura(t) : entenderTexto(t);
   if (!r.lineas.length) throw new Malo('No encontré ningún producto. Prueba con «2 arroces, 1 detergente».');
   if (r.lineas.length > LIMITE.filas) throw new Malo('Son más de ' + LIMITE.filas + ' productos. Divídelo en partes.');
-  return Object.assign(r, { src: 'manual', ext: null, at: null, cur: null, malas: [], key: null });
+  return Object.assign(r, { src: fac ? 'other' : 'manual', ext: null, at: null, cur: null, malas: [], key: fac ? 'imp-' + huella(t.replace(/\s+/g, ' ')) : null });
 }
 
 /* ---------- del historial a las existencias ---------- */
@@ -521,6 +580,13 @@ function azar(n) {
 }
 const TIPO = { purchase: 'PURCHASE', gift: 'GIFT_IN', other: 'OTHER_IN' };
 // Una confirmación = un solo documento. Así se guarda todo o nada.
+// ¿Se contó hoy algo de lo que ahora llega? Entonces la compra pudo estar ya en la despensa contada.
+function contadoAntes(rev, at) {
+  if (rev.modo !== 'intake' || rev.orden) return [];
+  const l = rev.lineas.filter(x => { const p = x.r && x.r.p; if (!p || x.t || x.fin || x.r.ask || p.contado === null || p.contado > at || dia(p.contado) !== dia(at)) return false;
+    const e = p.ev.filter(y => CUENTA[y.t] && y.at === p.contado).pop(); return !!e && e.q > 0; });
+  return l.length >= (rev.src === 'manual' ? 3 : 1) ? l.map(x => x.r.p) : [];
+}
 function armar(rev, est, ahora) {
   const s = revisar(rev.lineas, rev.modo, est, rev.at);
   if (s.preguntas) throw new Malo('Falta responder ' + s.preguntas + (s.preguntas === 1 ? ' pregunta.' : ' preguntas.'));
@@ -703,7 +769,7 @@ function csvMovimientos(est) {
   return csv(f);
 }
 
-const N = { DIA, frecuentes, mismoGrupo, entenderUno, centavosTxt: c => c === null || c === undefined ? '' : (c / 100).toFixed(2), bonito, LIMITE, AVISO, UNIDADES, TAMANOS, ENTRA, SALE, CUENTA, Malo, milli, centavos, num, dinero, dia, fechaISO, deFecha, sinTilde, norma, clave, huella,
+const N = { DIA, enredado, esFactura, contadoAntes, frecuentes, mismoGrupo, entenderUno, centavosTxt: c => c === null || c === undefined ? '' : (c / 100).toFixed(2), bonito, LIMITE, AVISO, UNIDADES, TAMANOS, ENTRA, SALE, CUENTA, Malo, milli, centavos, num, dinero, dia, fechaISO, deFecha, sinTilde, norma, clave, huella,
   familia, aBase, tamano, tamanoTxt, titulo, cantidad, plural, deRollo, lineaVacia, entenderTexto, leerContrato, leerCSV, entender, calcular, buscarPar, convertir, revisar,
   armar, identificador, repetido, movimiento, reversion, tramos, aprender, porComprar, porContar, precios, gasto, buscar, copia, leerCopia, csvInventario, csvMovimientos, azar };
 if (typeof module !== 'undefined' && module.exports) module.exports = N; else raiz.Nucleo = N;

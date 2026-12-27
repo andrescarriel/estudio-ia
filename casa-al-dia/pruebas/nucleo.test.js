@@ -236,6 +236,32 @@ test('cortes: muslo y alas van separados, se escriban como se escriban', () => {
   const d = new Casa(); d.meter('1 pollo', 'count', T0); d.meter('1 muslo de pollo, 1 pollo muslo, 1 alas de pollo', 'intake', T0 + 1, {}); ok.equal(d.e.lista.length, 3);
   ok.equal(d.rev('1 detergente Ala', 'intake', T0).lineas[0].r.nuevo, true);
 });
+test('dictado de corrido: separa sin comas y no rompe lo que ya se entendía', () => {
+  const v = t => N.entenderTexto(t).lineas.map(l => [l.name, l.q === null ? null : l.q / 1000, l.pk]);
+  ok.deepEqual(v('tengo dos arroces tres atunes un aceite cuatro leches y medio queso').map(x => x.slice(0, 2)), [['Arroz', 2], ['Atun', 3], ['Aceite', 1], ['Leche', 4], ['Queso', .5]]);
+  ok.deepEqual(v('2 cloro 3 latas de atún').map(x => x.slice(0, 2)), [['Cloro', 2], ['Atún', 3]]);
+  ok.deepEqual(v('2 papel higiénico 12 rollos'), [['Papel higiénico', 2, 12]]);
+  for (const x of ['1 leche dos pinos', '2 cajas de 6 leches', '1 aceite 1 litro', '1 paquete de 12 rollos de papel higiénico', 'cloro 2', '2 lb de muslo de pollo']) ok.equal(v(x).length, 1, x);
+  ok.equal(N.enredado(N.entender('2 arroz, 1 cloro', T0)), false); ok.equal(N.enredado(N.entender('arroz como cuatro leche también cinco huevos', T0)), true);
+});
+test('tabla de otra IA: con saludo, bloque de código, unidades pegadas y casillas vacías', () => {
+  const t = '¡Claro! Aquí tienes:\n\nFecha: 2026-07-15\nFactura: A-0099\n\n```\n| Nombre | Marca | Cantidad | Tamaño | Precio total |\n|---|---|---:|---|---|\n| Arroz blanco | - | 2 | 500 g | $2.40 |\n| Papel higiénico | Scott | 12 rollos | | |\n| Muslo de pollo | | 3 lb | | B/. 5.10 |\n| Atún | N/A | 1 | 6 x 140 g | |\n| Sal | | ? | grande | |\n```\n¿Quieres que agregue algo más?';
+  const r = N.entender(t, T0); ok.equal(r.malas.length, 0); ok.equal(r.ext, 'A-0099'); ok.equal(N.fechaISO(r.at), '2026-07-15');
+  ok.deepEqual(r.lineas.map(l => [l.name, l.brand, l.q, l.u, l.sv, l.su, l.pk, l.price]), [['Arroz blanco', null, 2000, 'package', 500000, 'g', null, 240], ['Papel higiénico', 'Scott', 12000, 'roll', null, null, null, null], ['Muslo de pollo', null, 3000, 'lb', null, null, null, 510], ['Atún', null, 1000, 'package', 140000, 'g', 6, null], ['Sal', null, null, 'package', null, null, null, null]]);
+  ok.equal(N.entender('nombre\tmarca\tcantidad\ttamaño\nArroz\t\t2\t500 g', T0).lineas[0].sv, 500000, 'tabla copiada del chat, con tabuladores');
+  ok.equal(N.entender('Listo:\n```json\n{"schema_version":1,"items":[{"name":"Sal","quantity":"1"}]}\n```\nAvísame.', T0).lineas.length, 1);
+  ok.equal(N.entender(t, T0).key, r.key, 'la misma respuesta dos veces se reconoce');
+});
+test('factura copiada como texto: sin totales ni pagos; planilla con varias fechas avisa', () => {
+  const f = 'SUPER 99\nRUC 123-456\nARROZ BLANCO 500G   2 x 1.20   2.40\n7451234567890 LECHE ENTERA 1L  1.60\nSUBTOTAL 4.00\nITBMS 0.00\nTOTAL 4.00\nVISA ****1234 4.00', r = N.entender(f, T0);
+  ok.deepEqual(r.lineas.map(l => [l.name, l.q, l.price]), [['Arroz blanco', 2000, 240], ['Leche entera', 1000, 160]]); ok.equal(r.supuse, true); ok.equal(r.modo, 'intake'); ok.ok(r.key);
+  const c = N.entender('Fecha,Descripción,Cantidad,Precio,Total\n2026-07-01,Arroz,2,1.20,2.40\n2026-07-09,Leche,1,1.60,1.60', T0); ok.equal(c.fechas.length, 2); ok.equal(c.lineas[0].price, 240);
+});
+test('contar la despensa y subir la factura del mismo día no suma doble', () => {
+  const c = new Casa(); c.meter('2 arroz, 1 leche', 'count', T0); const v = c.rev('nombre,cantidad\nArroz,2\nSal,1', 'intake', T0 + 36e5); v.src = 'csv';
+  ok.deepEqual(N.contadoAntes(v, T0 + 36e5).map(p => p.name), ['Arroz']); v.orden = 'antes'; v.at = T0 - 1; N.revisar(v.lineas, 'intake', c.e, v.at); c.guardar(v, T0 + 36e5); ok.equal(c.p('arroz').stock, 2000); ok.equal(c.p('sal').stock, 1000);
+  ok.equal(N.contadoAntes(c.rev('1 arroz', 'intake', T0 + 4e6), T0 + 4e6).length, 0, 'una compra suelta escrita a mano no pregunta');
+});
 test('10. volumen: 2.000 productos, 50.000 movimientos y 500 líneas', () => {
   const c = new Casa(), u = i => 'p' + (i % 2000); let r = 0;
   for (let d = 0; d < 5000; d++) c.regs.set('d' + d, { v: 1, t: d < 200 ? 'PURCHASE' : ['PURCHASE', 'COUNT', 'CONSUMED'][d % 3], at: T0 + d * 6e5, rec: T0 + d * 6e5, src: 'other',

@@ -19,7 +19,7 @@ function falso({ foto, conDb = true }) {
     if (!ch.length && s.ya) return; s.ya = 1; s.prev = m; s.cb({ docs, size: docs.length, empty: !docs.length, docChanges: () => ch, metadata: { fromCache: false, hasPendingWrites: false } }); };
   window.__llega = t => { datos = new Map(JSON.parse(t)); confirmado = true; subs.forEach(emite); };
   const doc = p => ({ path: p, set: async d => { const r = await window.__escribe(p, JSON.stringify(d)); if (r) throw { code: r }; }, delete: async () => { await window.__escribe(p, null); }, get: async () => ({ exists: datos.has(p), data: () => datos.get(p) }) });
-  const sample = Object.assign(async () => ({}), { limits: async () => ({ images: { maxCount: 4, mediaTypes: ['image/jpeg', 'image/png'] } }), json: async (p, o) => { window.__pedido = { p, n: o.images.length }; await new Promise(r => setTimeout(r, 60)); if (foto.error) throw { code: foto.error }; return foto; } });
+  const sample = Object.assign(async () => ({}), { limits: async () => ({ images: { maxCount: 4, mediaTypes: ['image/jpeg', 'image/png'] } }), json: async (p, o) => { window.__pedido = { p, n: (o.images || []).length }; await new Promise(r => setTimeout(r, 60)); if (foto.error) throw { code: foto.error }; return foto; } });
   window.__bajado = [];
   window.claude = { use: async n => n === 'db' ? (conDb ? { doc, collection: c => new Q(c) } : null) : n === 'sample' ? (foto ? sample : null) : n === 'downloads' ? { save: async x => { window.__bajado.push(x); return { status: 'saved' }; } } : null };
 }

@@ -55,6 +55,11 @@ ul{list-style:none;margin:0;padding:0}
 .pide{background:var(--pide);color:var(--pideink);border-radius:12px;padding:12px;display:grid;gap:8px}.pide p{margin:0;font-weight:500}.pide button{background:light-dark(#fff,#2a1b32);color:var(--ink);text-align:start}
 .det{display:grid;grid-template-columns:1fr 1fr;gap:10px}.det .t{grid-column:1/-1}
 .par{display:grid;grid-template-columns:1fr 92px;gap:6px}
+.conayuda{display:flex;align-items:center;gap:12px}.i{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-weight:600}.i[aria-expanded=true]{background:var(--sol);color:var(--solink)}
+#ayuda ul{margin:0 0 8px;padding-left:20px}#ayuda li{margin-block:4px}
+.vias{display:flex;gap:8px;margin-block:12px}.vias button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:12px 6px;font-size:15px;line-height:1.25;border-radius:16px;background:var(--sol);color:var(--solink)}
+.vias svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.pasos{margin:0;padding-left:22px}.pasos li{margin-bottom:22px}.pasos li::marker{font-weight:600}.pasos button.ancho{margin-top:10px}.pasos details{margin-top:10px}.pasos textarea{margin-top:10px}#prompt{white-space:pre-wrap;font-size:14px}
 .nota{background:var(--panel);border-radius:14px;padding:12px 14px;margin-block:12px}.nota p:last-child{margin:0}
 .alerta{background:var(--pide);color:var(--pideink)}
 .pieg{position:sticky;bottom:-28px;background:var(--bg);padding-block:12px;border-top:1px solid var(--raya);margin-top:20px;z-index:2}
