@@ -136,16 +136,19 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const DIB = { foto: svg('<path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.3"/>'), voz: svg('<path d="M9.5 6a2.5 2.5 0 0 1 5 0v5a2.5 2.5 0 0 1-5 0zM6 11a6 6 0 0 0 12 0M12 17v3"/>'), ia: svg('<path d="M5 5h14v10h-7l-4 4v-4H5zM9 10h6"/>') };
 function vIA() {
   const c = S.modo === 'count';
+  const n = S.fotosIA ? S.fotosIA.length : 0, fin = `<form data-f="escribir"><textarea id="texto" data-i="texto" aria-label="Pega aquí la respuesta de tu IA" placeholder="nombre | marca | cantidad | tamaño">${esc(S.texto)}</textarea><button class="p ancho" style="margin-top:12px">Revisar</button></form>`;
+  if (n) return volver(n === 1 ? 'Tu foto está lista' : 'Tus ' + n + ' fotos están listas') + `<div><ol class="pasos"><li><b>${n === 1 ? 'Mándala' : 'Mándalas'} a tu IA.</b> Elige ChatGPT, Gemini o la que uses.<button class="p ancho" data-a="enviaIA">Enviar a mi IA</button><p class="s" id="ayudaIA" style="margin:8px 0 0">El pedido también queda copiado: si no aparece escrito, pégalo.</p></li>
+  <li><b>Copia su respuesta y pégala aquí.</b>${fin}</li></ol><p class="s">La foto solo va a la app que elijas; aquí no se guarda.${c ? '' : ' Si es una factura, tapa tu cédula y los datos de tu tarjeta.'}</p></div>`;
   return volver('Pídeselo a tu IA') + `<div><ol class="pasos"><li><b>Copia el pedido.</b><button class="p ancho" data-a="copiaPrompt">Copiar el pedido</button><details><summary>Ver qué dice</summary><pre id="prompt">${esc(pedido(S.modo))}</pre></details></li>
   <li><b>Pégalo en tu IA</b> (ChatGPT, Gemini o la que uses) y mándale ${c ? 'fotos de tu despensa o una lista' : 'la factura, fotos o el resumen de tus compras'}.</li>
-  <li><b>Copia su respuesta y pégala aquí.</b><form data-f="escribir"><textarea id="texto" data-i="texto" aria-label="Pega aquí la respuesta de tu IA" placeholder="nombre | marca | cantidad | tamaño">${esc(S.texto)}</textarea><button class="p ancho" style="margin-top:12px">Revisar</button></form></li></ol>
+  <li><b>Copia su respuesta y pégala aquí.</b>${fin}</li></ol>
   <p class="s">Nada se guarda hasta que lo revises.${c ? '' : ' Antes de mandar una factura, tapa tu cédula y los datos de tu tarjeta.'}</p></div>`;
 }
 function vEscribir() {
   const c = S.modo === 'count';
   return `<div class="volver"><button data-a="volver">‹ Volver</button></div><div class="conayuda"><h1>${c ? '¿Qué tienes?' : '¿Qué compraste?'}</h1><button class="i" data-a="ayuda" aria-expanded="${!!S.ayuda}" aria-label="¿Cuál forma uso?">i</button></div><div>
-  ${S.ayuda ? `<div class="nota" id="ayuda"><p><b>¿Cuál uso?</b></p><ul>${fotos ? `<li><b>Foto:</b> lo más rápido si es mucho. ${c ? 'Abre la despensa y toma una por estante.' : 'Toma la factura completa.'}</li>` : ''}<li><b>Dictar:</b> camina por la casa y ve diciendo «dos arroces, tres atunes, un aceite».</li><li><b>Mi IA:</b> si ya usas ChatGPT, Gemini u otra. ${fotos ? '' : 'Ella sí lee tus fotos y facturas. '}Te damos el pedido listo, y pegas aquí su respuesta.</li></ul><p>Con cualquiera, revisas todo antes de guardar.</p></div>` : ''}
-  <div class="vias">${fotos ? `<button data-a="foto" data-v="${S.modo}">${DIB.foto}${c ? 'Foto de lo que hay' : 'Foto de la factura'}</button>` : ''}<button data-a="dictar">${DIB.voz}Dictar</button><button data-a="ia">${DIB.ia}Pedírselo a mi IA</button></div>
+  ${S.ayuda ? `<div class="nota" id="ayuda"><p><b>¿Cuál uso?</b></p><ul>${fotos ? `<li><b>Foto:</b> lo más rápido si es mucho. ${c ? 'Abre la despensa y toma una por estante.' : 'Toma la factura completa.'}</li>` : LOCAL ? '<li><b>Foto:</b> la tomas aquí y se la mandas a tu IA con el pedido ya escrito. Luego pegas su respuesta.</li>' : ''}<li><b>Dictar:</b> camina por la casa y ve diciendo «dos arroces, tres atunes, un aceite».</li><li><b>Mi IA:</b> si ya usas ChatGPT, Gemini u otra. ${fotos ? '' : 'También sirve para un resumen o archivo de tus compras. '}Te damos el pedido listo, y pegas aquí su respuesta.</li></ul><p>Con cualquiera, revisas todo antes de guardar.</p></div>` : ''}
+  <div class="vias">${fotos ? `<button data-a="foto" data-v="${S.modo}">${DIB.foto}${c ? 'Foto de lo que hay' : 'Foto de la factura'}</button>` : LOCAL ? `<button data-a="fotoIA">${DIB.foto}Foto</button>` : ''}<button data-a="dictar">${DIB.voz}Dictar</button><button data-a="ia">${DIB.ia}Pedírselo a mi IA</button></div>
   <form data-f="escribir"><textarea id="texto" data-i="texto" aria-label="Escribe los productos" placeholder="${c ? '3 arroces de 500 g, 8 rollos de papel, no hay café' : '2 arroces de 500 g, 1 detergente, 12 rollos de papel'}">${esc(S.texto)}</textarea>
   ${chips()}<button class="p ancho" style="margin-top:12px">Revisar</button></form>
   ${fotos ? `<p class="s" style="margin-top:10px">La foto se lee con tu cuenta de Claude y no se guarda en la app. Siempre revisas antes de guardar.</p>` : ''}
@@ -531,7 +534,15 @@ const A = {
   separar: async v => { if (await ficha(v, { same: null }, 'Separados.')) setTimeout(pinta, 50); },
   ocultar: async (v, el) => { if (!seguro(el)) return; if (await ficha(S.id, { off: ahora() }, 'Quitado de tu casa.')) A.tab('casa'); },
   copiaPrompt: () => { pendienteIA(true); copiar(pedido(S.modo), 'Copiado. Ahora pégalo en tu IA.'); },
-  ia: () => ir('ia', { texto: '' }), ayuda: () => { S.ayuda = !S.ayuda; pinta(); },
+  ia: () => ir('ia', { texto: '', fotosIA: null }),
+  fotoIA: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.hidden = true; i.onchange = () => { const f = [...i.files]; i.remove(); if (f.length) ir('ia', { texto: '', fotosIA: f }); }; i.oncancel = () => i.remove(); document.body.append(i); i.click(); },
+  enviaIA: async () => {                                                  // copiar y compartir en el mismo toque: después del menú ya no se puede
+    const t = pedido(S.modo), d = { files: S.fotosIA, text: t }; pendienteIA(true);
+    const copia = navigator.clipboard ? navigator.clipboard.writeText(t).then(() => true, () => false) : Promise.resolve(false);
+    const aMano = async () => { const e = $('#ayudaIA'); if (await copia) { if (e) e.textContent = 'Aquí no se puede enviar directo. El pedido ya está copiado: abre tu IA, pégalo y adjunta la foto.'; } else copiar(t, 'Copiado. Pégalo en tu IA y adjunta la foto.'); };
+    if (!navigator.canShare || !navigator.canShare(d)) return aMano();
+    try { await navigator.share(d); aviso('Cuando te responda, copia la tabla y pégala aquí.'); } catch (e) { if (e.name !== 'AbortError') aMano(); }
+  }, ayuda: () => { S.ayuda = !S.ayuda; pinta(); },
   dictar: () => { const t = $('#texto'); t.placeholder = 'Toca el micrófono del teclado y habla de corrido: dos arroces, tres atunes, un aceite…'; t.focus(); aviso('Toca el micrófono de tu teclado y ve diciendo todo de corrido.'); },
   orden: v => { const at = fechaRev(), c = N.contadoAntes(S.rev, at); S.rev.orden = v; if (v === 'antes' && c.length) S.rev.at = Math.min(...c.map(p => p.contado)) - 1; evaluar(true); pinta(); borrador(); }, copiaTodo: () => copiar(JSON.stringify(todo()), 'Copiado. Pégalo en un archivo seguro.'),
   baja: async v => { const d = N.fechaISO(ahora()), x = { copia: ['casa-al-dia-' + d + '.json', () => JSON.stringify(todo(), null, 1)], inv: ['lo-que-tengo-' + d + '.csv', () => N.csvInventario(S.est)], mov: ['historial-' + d + '.csv', () => N.csvMovimientos(S.est)] }[v];

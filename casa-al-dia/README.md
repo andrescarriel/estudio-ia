@@ -41,6 +41,7 @@ node casa-al-dia/publica.js && node casa-al-dia/pruebas/publica.e2e.js
 12. **Unir repetidos suma lo de ambos.** Desde ahí, un recuento fija el total. `sameAt` guarda cuándo se unieron.
 13. **La versión pública no comparte datos.** Compartir el artifact daría a otros la misma base, con permiso de escribir. Por eso la pública es una página aparte: sin cuenta, sin lectura de fotos, y con los datos solo en el navegador de cada quien. La copia de seguridad sirve para pasar de una a otra.
 14. **Carga masiva: tres formas en una pantalla.** Foto (solo con Claude), dictar, o pedírselo a otra IA. La otra IA recibe un pedido listo y devuelve una tabla legible: `nombre | marca | cantidad | tamaño | precio total`. La app tolera saludos, bloques de código, tabuladores, «12 rollos», «6 x 355 ml» y casillas vacías. El JSON v1 sigue entrando.
+    En la versión pública, el botón «Foto» abre el menú de compartir del teléfono con la imagen y el pedido; si no se puede, deja el pedido copiado.
 15. **El dictado no necesita comas.** Si aun así queda enredado y hay Claude, lo ordena él; si no, queda lo que entendió la app. Las facturas copiadas como texto entran sin totales ni pagos.
 16. **Contar y subir la factura el mismo día** pregunta una vez si la compra ya estaba, para no sumarla doble.
 17. **Pendiente:** una planilla con compras de varias fechas se anota con una sola; la app lo avisa.
