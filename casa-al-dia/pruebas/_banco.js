@@ -6,7 +6,7 @@ const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const srv = http.createServer((q, r) => { const f = q.url === '/' ? 'index.html' : q.url.slice(1).split('?')[0], p = path.join(WEB, path.basename(f)); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] + ';charset=utf-8' }); r.end(fs.readFileSync(p)); });
 class Nube { constructor() { this.d = new Map(); this.pags = new Set(); this.escrituras = 0; this.modo = 'bien'; }
   avisa() { const t = JSON.stringify([...this.d]); for (const p of this.pags) p.evaluate(x => window.__llega && window.__llega(x), t).catch(() => {}); } }
-function falso({ foto, conDb = true }) {
+function falso({ foto, conDb = true, dicta }) {
   let datos = new Map(), confirmado = false; const subs = [];
   const congela = o => { if (o && typeof o === 'object') { Object.values(o).forEach(congela); Object.freeze(o); } return o; };
   class Q { constructor(c, w = [], o = null, l = Infinity) { Object.assign(this, { c, w, o, l }); }
@@ -20,8 +20,11 @@ function falso({ foto, conDb = true }) {
   window.__llega = t => { datos = new Map(JSON.parse(t)); confirmado = true; subs.forEach(emite); };
   const doc = p => ({ path: p, set: async d => { const r = await window.__escribe(p, JSON.stringify(d)); if (r) throw { code: r }; }, delete: async () => { await window.__escribe(p, null); }, get: async () => ({ exists: datos.has(p), data: () => datos.get(p) }) });
   const sample = Object.assign(async () => ({}), { limits: async () => ({ images: { maxCount: 4, mediaTypes: ['image/jpeg', 'image/png'] } }), json: async (p, o) => { window.__pedido = { p, n: (o.images || []).length }; await new Promise(r => setTimeout(r, 60)); if (foto.error) throw { code: foto.error }; return foto; } });
+  const D = {}, oido = dicta && { start: async o => { (window.__inicios = window.__inicios || []).push(o || null); if (dicta.error) { D.s && D.s({ state: 'idle', reason: dicta.error }); throw { code: dicta.error }; } D.on = true; D.s({ state: 'listening' }); },
+    stop: async () => { if (!D.on) return; D.on = false; for (const t of dicta.alParar || []) D.f({ text: t }); D.s({ state: 'idle', reason: 'stopped' }); }, onPartial: f => { D.p = f; }, onFinal: f => { D.f = f; }, onState: f => { D.s = f; } };
+  window.__di = (k, text) => D[k]({ text });
   window.__bajado = [];
-  window.claude = { use: async n => n === 'db' ? (conDb ? { doc, collection: c => new Q(c) } : null) : n === 'sample' ? (foto ? sample : null) : n === 'downloads' ? { save: async x => { window.__bajado.push(x); return { status: 'saved' }; } } : null };
+  window.claude = { use: async n => n === 'db' ? (conDb ? { doc, collection: c => new Q(c) } : null) : n === 'sample' ? (foto ? sample : null) : n === 'dictation' ? oido || null : n === 'downloads' ? { save: async x => { window.__bajado.push(x); return { status: 'saved' }; } } : null };
 }
 let nav, base; const errores = [];
 async function telefono(nube, o = {}) {
@@ -29,7 +32,7 @@ async function telefono(nube, o = {}) {
   p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errores.push(m.text()));
   await p.route(/googleapis|gstatic/, r => o.fuentes ? r.continue() : r.abort());
   await p.exposeFunction('__escribe', async (r, d) => { if (nube.modo === 'cae') return 'unavailable'; if (nube.modo === 'cuelga') return new Promise(() => {}); nube.escrituras++; d === null ? nube.d.delete(r) : nube.d.set(r, JSON.parse(d)); nube.avisa(); return null; });
-  await p.addInitScript(falso, { foto: o.foto, conDb: o.conDb }); await p.goto(base); nube.pags.add(p);
+  await p.addInitScript(falso, { foto: o.foto, conDb: o.conDb, dicta: o.dicta }); await p.goto(base); nube.pags.add(p);
   if (!o.espera) { await p.waitForFunction(() => window.__llega); nube.avisa(); await p.waitForTimeout(80); }
   return p;
 }

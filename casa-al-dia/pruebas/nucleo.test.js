@@ -262,6 +262,16 @@ test('contar la despensa y subir la factura del mismo día no suma doble', () =>
   ok.deepEqual(N.contadoAntes(v, T0 + 36e5).map(p => p.name), ['Arroz']); v.orden = 'antes'; v.at = T0 - 1; N.revisar(v.lineas, 'intake', c.e, v.at); c.guardar(v, T0 + 36e5); ok.equal(c.p('arroz').stock, 2000); ok.equal(c.p('sal').stock, 1000);
   ok.equal(N.contadoAntes(c.rev('1 arroz', 'intake', T0 + 4e6), T0 + 4e6).length, 0, 'una compra suelta escrita a mano no pregunta');
 });
+test('hablado de corrido: cada verbo abre su frase y no hace falta elegir antes', () => {
+  const v = t => { const r = N.entenderTexto(t); return [r.modo, ...r.lineas.map(l => [l.name, l.q === null ? null : l.q / 1000, l.t || (l.fin ? 'fin' : l.hay ? 'hay' : '')].join(' ').trim())]; };
+  ok.deepEqual(v('compré dos leches se acabó el cloro usé dos huevos'), ['intake', 'Leche 2', 'Cloro 0 fin', 'Huevo 2 CONSUMED']);
+  ok.deepEqual(v('compré 2 leches y quedan 3 rollos de papel'), ['intake', 'Leche 2', 'Papel 3 hay']);
+  ok.deepEqual(v('tengo dos arroces y tres atunes ya no hay café'), ['count', 'Arroz 2 hay', 'Atun 3 hay', 'Café 0 fin']);
+  ok.deepEqual(v('eh bueno compré dos arroces'), ['intake', 'Arroz 2']); ok.deepEqual(v('dos arroces tres atunes'), [null, 'Arroz 2', 'Atun 3']);
+  ok.deepEqual(v('1 bote de crema'), [null, 'Crema 1']); ok.deepEqual(v('boté una leche'), ['count', 'Leche 1 WASTE']); ok.deepEqual(v('me regalaron dos vinos'), ['intake', 'Vino 2']);
+  const c = new Casa(); c.meter('8 rollos de papel higiénico, 1 leche, 2 cloro', 'count', T0); const r = c.rev('compré 2 leches y quedan 3 rollos de papel higiénico se acabó el cloro', 'intake', T0 + 9); ok.equal(r.res.preguntas, 0); const id = c.guardar(r, T0 + 9);
+  ok.deepEqual(['leche', 'papel', 'cloro'].map(x => c.p(x).stock), [3000, 3000, 0]); c.deshacer(id, T0 + 10); ok.deepEqual(['leche', 'papel', 'cloro'].map(x => c.p(x).stock), [1000, 8000, 2000]);
+});
 test('10. volumen: 2.000 productos, 50.000 movimientos y 500 líneas', () => {
   const c = new Casa(), u = i => 'p' + (i % 2000); let r = 0;
   for (let d = 0; d < 5000; d++) c.regs.set('d' + d, { v: 1, t: d < 200 ? 'PURCHASE' : ['PURCHASE', 'COUNT', 'CONSUMED'][d % 3], at: T0 + d * 6e5, rec: T0 + d * 6e5, src: 'other',

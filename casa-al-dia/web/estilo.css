@@ -75,11 +75,17 @@ ul{list-style:none;margin:0;padding:0}
 .tic:has(:checked) b{text-decoration:line-through;color:var(--suave)}
 pre{overflow-x:auto;background:var(--panel);padding:12px;border-radius:12px;font-size:13px}
 
-#barra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(124px,1.5fr);gap:4px;padding:8px max(10px,calc(50vw - 346px));border-top:1px solid var(--raya);background:var(--bg)}
+#barra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(112px,1.5fr);gap:4px;padding:8px max(10px,calc(50vw - 346px));border-top:1px solid var(--raya);background:var(--bg)}
 #barra[hidden]{display:none}
 #barra button{background:none;display:grid;justify-items:center;align-content:center;font-size:13px;padding:4px 2px;min-height:52px;color:var(--suave)}
 #barra svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 #barra [aria-current]{color:var(--ink);font-weight:600}#barra [aria-current] svg{fill:var(--sol)}
+#barra .voz{color:var(--ink)}#barra .voz svg{background:var(--sol);color:var(--solink);border-radius:50%;padding:3px}
+@media (max-width:350px){#barra{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(96px,1.3fr);gap:2px}#barra button{font-size:12px}#barra .mas{font-size:14px}}
+.micro{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:20px 14px;border-radius:18px;background:var(--sol);color:var(--solink);font-size:18px;font-weight:600;margin-block:14px}
+.micro svg{width:48px;height:48px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.micro[aria-pressed=true]{background:var(--rojo);color:#fff}.micro[aria-pressed=true] svg{animation:late 1.2s ease-in-out infinite}@keyframes late{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.micro[aria-pressed=true] svg{animation:none}}
 #barra .mas{background:var(--rojo);color:#fff;font-size:16px;font-weight:600;border-radius:16px}
 body:has(#aviso>div) main:not(:has(.pieg)){padding-bottom:104px}
 #aviso{position:fixed;inset-inline:max(12px,calc(50vw - 340px));bottom:80px;z-index:5;pointer-events:none}

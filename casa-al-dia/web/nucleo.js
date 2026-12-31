@@ -162,13 +162,17 @@ function sacarMedidas(l, s) {
   }
   return s;
 }
-const SALIO = [[/^(?:me |nos )?(?:us[eé]|usamos|gast[eé]|gastamos|consum[ií]|consumimos)\s+/i, 'CONSUMED'], [/^(?:bot[eé]|botamos|tir[eé]|tiramos|se da[ñn](?:ó|o|aron))\s+/i, 'WASTE'], [/^(?:regal[eé]|regalamos)\s+/i, 'GIFT_OUT']];
+// Verbos que abren otra frase aunque no haya pausa: «compré dos leches se acabó el cloro usé dos huevos».
+const VERBOS = 'se acab(?:ó|o|aron)|ya no hay|ya no quedan?|no hay|no quedan?|no tengo|usé|usamos|gasté|gastamos|boté|botamos|tiré|tiramos|regalé|regalamos|compr[eé]|compramos|me regalaron|nos regalaron|me dieron|tengo|tenemos|quedan?|hay';
+const SALIO = [[/^(?:me |nos )?(?:us[eé]|usamos|gast[eé]|gastamos|consum[ií]|consumimos)\s+/i, 'CONSUMED'], [/^(?:bot[eé](?!\s+de\s)|botamos|tir[eé]|tiramos|se da[ñn](?:ó|o|aron))\s+/i, 'WASTE'], [/^(?:regal[eé]|regalamos)\s+/i, 'GIFT_OUT']];
 function entenderUno(txt) {
   let s = txt.trim().replace(/^[-•*·\s]+/, '').replace(/[.\s]+$/, '');
   if (!s) return null;
   const l = lineaVacia();
   let m;
-  const s0 = s; s = s.replace(/^(compr[eéo]|compramos|me regalaron|nos regalaron|me dieron|tengo|tenemos|hay|quedan?)\s+/i, ''); if (s !== s0) l.verbo = true;
+  s = s.replace(/^(?:(?:eh+|em+|mm+|este|bueno|pues|a ver|ok(?:ay)?|entonces|tambi[eé]n|adem[aá]s|y)\s+)+(?=\S)/i, '');   // muletillas al hablar
+  if (/^(?:eh+|em+|mm+|este|bueno|pues|a ver|ok(?:ay)?|entonces|tambi[eé]n|adem[aá]s|y)$/i.test(s)) return null;
+  if ((m = /^(compr[eéo]|compramos|me regalaron|nos regalaron|me dieron|tengo|tenemos|hay|quedan?)\s+/i.exec(s))) { s = s.slice(m[0].length); l.verbo = true; if (/^[thq]/i.test(m[1])) l.hay = true; else l.llego = true; }
   for (const [re, t] of SALIO) if (re.test(s)) { s = s.replace(re, ''); l.t = t; l.verbo = true; }
   if ((m = /^(no hay|no quedan?|no tengo|ya no hay|se acab(?:ó|o|aron)|sin|nada de)\s+(?:el |la |los |las |m[aá]s )?/i.exec(s))) { l.q = 0; l.fin = true; l.verbo = true; s = s.slice(m[0].length); }
   s = s.replace(/^(?:el|la|los|las)\s+(?=\S)/i, '');
@@ -230,7 +234,8 @@ function leerFactura(t) {
 // ¿Conviene pedir ayuda a la IA? Solo si quedó un número o demasiadas palabras dentro de un nombre.
 const enredado = r => !r.key && r.lineas.some(l => l.name.split(' ').length > 6 || new RegExp('(?:^|\\s)(?:\\d+(?:[.,]\\d+)?|' + ESCRITO.replace(/\|?una?\b|\|?uno\b/g, '').replace(/^\|/, '') + ')\\s', 'i').test(l.name.replace(FIJOS, '') + ' '));
 function entenderTexto(texto) {
-  let t = cortarDictado(String(texto).replace(/\r/g, ''));
+  let t = String(texto).replace(/\r/g, '').replace(new RegExp('([^\\s,;.]+)[ \\t]+(?=(?:' + VERBOS + ')\\s)', 'gi'), (m, w) => /^(?:no|ya|me|nos|se|y|e|que|lo|la|le|les|los|las)$/i.test(w) ? m : w + ', ');
+  t = cortarDictado(t);
   const res = { modo: null, tipo: null, lineas: [] };
   const ini = sinTilde(t.trim());
   if (/^(me|nos) (regal|dieron)/.test(ini)) { res.modo = 'intake'; res.tipo = 'gift'; }
@@ -241,16 +246,19 @@ function entenderTexto(texto) {
     const c = t[i], entre = /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '');
     limpio += c === ';' || (c === ',' && !entre) ? '\u0001' : c === '.' && /\s/.test(t[i + 1] || '') ? '\n' : c;
   }
-  limpio = limpio.replace(new RegExp('\\s+y\\s+(?=(?:' + NUM + '|el|la|los|las)\\s|no hay\\s|se acab|us[eé]\\s|bot[eé]\\s|compr[eé]\\s)', 'gi'), '\u0001');
+  limpio = limpio.replace(new RegExp('\\s+y\\s+(?=(?:' + NUM + '|el|la|los|las)\\s|no hay\\s|se acab|us[eé]\\s|bot[eé]\\s|compr[eé]\\s|(?:' + VERBOS + ')\\s)', 'gi'), '\u0001');
   for (const frase of limpio.split('\n')) {                              // «usé 2 huevos y 1 leche»: el verbo vale para toda la frase
     let antes = null;
     for (const parte of frase.split('\u0001')) {
       const l = entenderUno(parte); if (!l) continue;
-      if (!l.verbo && antes) { if (antes.t) l.t = antes.t; else if (antes.fin && l.q === null) { l.fin = true; l.q = 0; } }
+      if (!l.verbo && antes) { if (antes.t) l.t = antes.t; else if (antes.fin) { if (l.q === null) { l.fin = true; l.q = 0; } } else if (antes.hay) l.hay = true; }
       if (l.verbo) antes = l; delete l.verbo; res.lineas.push(l);
     }
   }
-  if (res.lineas.length && res.lineas.every(l => l.fin || l.t)) { res.modo = 'count'; res.salio = true; }
+  const llego = res.lineas.some(l => l.llego); res.lineas.forEach(l => { delete l.llego; });
+  // «compré 2 leches, quedan 3 rollos»: es una compra, y cada «quedan» lleva su propio recuento (hay).
+  if (llego) { res.modo = 'intake'; res.tipo = res.tipo || 'purchase'; }
+  else if (res.lineas.length && res.lineas.every(l => l.fin || l.t || l.hay)) { res.modo = 'count'; res.salio = res.lineas.every(l => l.fin || l.t); }
   return res;
 }
 
@@ -550,7 +558,7 @@ function revisar(lineas, modo, est, at) {
     const ref = p || (previo && previo.def) || { u: c.u, w: l.w };
     r.ref = ref;
     if (!r.ask && l.t && !p) r.ask = 'noesta';
-    if (!r.ask && !l.t && !l.fin && modo === 'intake' && l.q === 0) r.ask = 'cero';
+    if (!r.ask && !l.t && !l.fin && !l.hay && modo === 'intake' && l.q === 0) r.ask = 'cero';
     if (!r.ask && c.pide) r.ask = c.pide;
     if (!r.ask && c.q !== null && c.q > TOPE[familia(c.u)] && !l.okCant) r.ask = 'mucho';
     if (!r.ask && l.t && (!c.q || p.raro || p.stock === null || c.q > p.stock)) r.ask = 'sobra';
@@ -562,7 +570,7 @@ function revisar(lineas, modo, est, at) {
     r.nuevo ? (previo ? 0 : res.nuevos++) : res.tuyos++;
     r.tarde = !!(p && p.contado !== null && p.contado > at); if (r.tarde) res.tarde++;
     r.antes = p ? (p.raro ? null : p.stock) : null;
-    r.despues = r.q === null ? null : r.tarde ? p.stock  : l.t ? (r.antes ?? 0) - r.q : modo === 'count' || l.fin ? r.q : p && p.raro ? null : (r.antes ?? 0) + r.q;
+    r.despues = r.q === null ? null : r.tarde ? p.stock  : l.t ? (r.antes ?? 0) - r.q : modo === 'count' || l.fin || l.hay ? r.q : p && p.raro ? null : (r.antes ?? 0) + r.q;
     r.sello = p ? p.ev.length + '/' + p.stock : '';
   }
   return res;
@@ -583,7 +591,7 @@ const TIPO = { purchase: 'PURCHASE', gift: 'GIFT_IN', other: 'OTHER_IN' };
 // ¿Se contó hoy algo de lo que ahora llega? Entonces la compra pudo estar ya en la despensa contada.
 function contadoAntes(rev, at) {
   if (rev.modo !== 'intake' || rev.orden) return [];
-  const l = rev.lineas.filter(x => { const p = x.r && x.r.p; if (!p || x.t || x.fin || x.r.ask || p.contado === null || p.contado > at || dia(p.contado) !== dia(at)) return false;
+  const l = rev.lineas.filter(x => { const p = x.r && x.r.p; if (!p || x.t || x.fin || x.hay || x.r.ask || p.contado === null || p.contado > at || dia(p.contado) !== dia(at)) return false;
     const e = p.ev.filter(y => CUENTA[y.t] && y.at === p.contado).pop(); return !!e && e.q > 0; });
   return l.length >= (rev.src === 'manual' ? 3 : 1) ? l.map(x => x.r.p) : [];
 }
@@ -600,7 +608,7 @@ function armar(rev, est, ahora) {
     }
     const o = { p: r.id, q: r.q, u: r.u, al: clave(l), oq: l.q, ou: l.u };
     for (const k of ['sv', 'su', 'pk', 'bc', 'pl', 'exp']) if (l[k]) o[k] = l[k];
-    if (l.t) o.t = l.t; else if (l.fin && rev.modo === 'intake') o.t = 'COUNT';
+    if (l.t) o.t = l.t; else if ((l.fin || l.hay) && rev.modo === 'intake') o.t = 'COUNT';
     if (l.g && l.pick === r.id) o.g = 1;
     if (rev.modo === 'intake' && !o.t && l.price !== null) o.price = l.price;
     if (r.nuevo && !ya) o.d = definicion(l, r.u);
